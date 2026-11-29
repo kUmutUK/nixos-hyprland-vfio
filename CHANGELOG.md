@@ -499,9 +499,9 @@ This file summarizes notable changes in English. The separate Turkish release-by
 
 ### Release and source provenance
 
-- Published by Release run #68 (`45664211940`), GitHub Release ID `458419724`, from exact source commit `10855920163a545f3e407e16c2352ff52ca5eff1`.
-- GitHub records the canonical source ZIP as 612,292 bytes with SHA-256 `f121cae7b4bed1ffb71de65b74c9a6f5888ad675bb67fdc89f80080dadf2ac47`; Normal CI #1832 (`45662641897`) passed on the exact tag source.
-- Release #68 accepted the separate target-host and VM XML attestation inputs for this exact source. These are maintainer declarations; their supporting transcripts are not committed. Full-system Build #25 is an ancestor build, not an exact build of the v1.6.3 source.
+- Published by Release run #72 (`45793332403`), GitHub Release ID `459201762`, from exact source commit `4739690976a200dcfed1f4ddfdd5aa4a3c3b8618`.
+- GitHub records the canonical source ZIP as 616,211 bytes with SHA-256 `13ba00334bb5a5f4451a45c160c5e13a2206afaa6aeb3e2abb014877134a32ae`; Normal CI #1832 (`45662641897`) passed on the exact tag source.
+- Release #72 accepted the separate target-host and VM XML attestation inputs for this exact source. These are maintainer declarations; their supporting transcripts are not committed. Full-system Build #25 is an ancestor build, not an exact build of the v1.6.3 source.
 
 ### Highlights
 
@@ -1045,6 +1045,15 @@ The heading date follows the v1.4.2 publication date. Full-system Build #11 itse
 ## [v1.4.1] - 2026-11-04
 
 - Published Release ID `433672805` from tag commit `480972a235655f6d1e9ec6137f85ad3f30b8655a`. The listed asset is 354,216 bytes, SHA-256 `c430c3f339ee98559ae6f9599782c39e1ee371ba4c021ab7837523f8e8152f6e`. Its generated release-body heading starts at v1.4.0, a retained version-heading mismatch.
+
+## [v1.3.9] - 2026-11-01
+
+### Release and source provenance
+
+- Published Release ID `430527720` from tag commit `02af927601c081f17d5b1a7b594ebbc0f18db8af` (annotated tag created through the GitHub API).
+- The listed asset is 294,415 bytes, SHA-256 `cfe4d941ea7952ef15c2bafd05625ed6b9bf1ab46c0abed1d18565d74c72bdf0`.
+- Release run #2 (`41300586427`) published this tag after run #1 (`41300281131`) stopped at release-input validation; no Nix build or CI failure caused that first attempt to stop.
+- This section was added retroactively on 29 November 2026: the tag and its release predate this changelog entry, which was previously missing (documented gap, now closed).
 
 ## [v1.4.0] - 2026-11-01
 

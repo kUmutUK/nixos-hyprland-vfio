@@ -776,17 +776,17 @@ git -C /tmp/repo show "$SOURCE_REVISION:nixos/flake.lock" |
   sudo tee /mnt/etc/nixos/nixos/flake.lock >/dev/null
 ```
 
-> **Latest published release:** [v1.6.3](https://github.com/kUmutUK/nixos-hyprland-vfio/releases/tag/v1.6.3), GitHub Release ID `458419724`, Release run #68 (`45664211940`), exact source `10855920163a545f3e407e16c2352ff52ca5eff1`. GitHub records the 612,292-byte source ZIP with SHA-256 `f121cae7b4bed1ffb71de65b74c9a6f5888ad675bb67fdc89f80080dadf2ac47`.
+> **Latest published release:** [v1.6.3](https://github.com/kUmutUK/nixos-hyprland-vfio/releases/tag/v1.6.3), GitHub Release ID `459201762`, Release run #72 (`45793332403`), exact source `4739690976a200dcfed1f4ddfdd5aa4a3c3b8618`. GitHub records the 616,211-byte source ZIP with SHA-256 `13ba00334bb5a5f4451a45c160c5e13a2206afaa6aeb3e2abb014877134a32ae`.
 >
-> **Current main and CI:** `main` is `92bc86da731a3678cf20124e10a37de891a8ed90`. No open PRs were returned. Normal CI #1834 [run](https://github.com/kUmutUK/nixos-hyprland-vfio/actions/runs/45668780272) passed on that exact commit. The immediately prior upload snapshot failed only the Hypridle timeout documentation assertion; #1834 is green after that assertion was corrected.
+> **Current main and CI:** `main` is `8bf936f681f16957b937f97f86980ff029b92cd5` (merge commit of PR #50, 29 November 2026). No open PRs remain after that merge. Normal CI #1854 [run](https://github.com/kUmutUK/nixos-hyprland-vfio/actions/runs/46304036549) passed on that exact commit. PR #50 added the project Cachix cache settings to the clean-install command in this guide; the earlier transient Hypridle timeout documentation assertion was corrected before these snapshots.
 >
-> **Latest successful full-system build:** Build #25 [run](https://github.com/kUmutUK/nixos-hyprland-vfio/actions/runs/45510714565) succeeded on exact commit `56ed16581bb45d22b4c24186fb00e0c6e11439de`. It includes the merged PR #30 lock and Serpantinum, but current main is 107 commits and 22 changed files beyond that source, so it does not validate current main. A fresh full-system build on the current main is still required.
+> **Latest successful full-system build:** Build #25 [run](https://github.com/kUmutUK/nixos-hyprland-vfio/actions/runs/45510714565) succeeded on exact commit `56ed16581bb45d22b4c24186fb00e0c6e11439de`. It includes the merged PR #30 lock and Serpantinum, but current main is 153 commits and 23 changed files beyond that source, so it does not validate current main. A fresh full-system build on the current main is still required.
 >
-> **Release #68 attestation boundary:** the release workflow accepted `TARGET_HOST_VALIDATED=true` and `VM_XML_VALIDATED=true` for exact v1.6.3 source `10855920163a545f3e407e16c2352ff52ca5eff1`. These are maintainer attestations; the supporting target-host and guest transcripts are not committed and cannot be independently reproduced from this repository.
+> **Release #72 attestation boundary:** the release workflow accepted `TARGET_HOST_VALIDATED=true` and `VM_XML_VALIDATED=true` for exact v1.6.3 source `4739690976a200dcfed1f4ddfdd5aa4a3c3b8618`. These are maintainer attestations; the supporting target-host and guest transcripts are not committed and cannot be independently reproduced from this repository.
 >
 > **Historical CI records:** v1.6.0 exact-tag Normal CI #1663 and re-published-source Normal CI #1683 remain historical. Consult the live [main-branch workflow history](https://github.com/kUmutUK/nixos-hyprland-vfio/actions/workflows/check.yml) for the current SHA and result.
 >
-> **Current full-system build boundary:** Build #25 is the latest completed full-system run and passed on `56ed16581bb45d22b4c24186fb00e0c6e11439de`. Current main is 107 commits and 22 changed files beyond that build; the current tree has not yet had its own full-system build. Build success does not prove physical-host boot or guest lifecycle.
+> **Current full-system build boundary:** Build #25 is the latest completed full-system run and passed on `56ed16581bb45d22b4c24186fb00e0c6e11439de`. Current main is 153 commits and 23 changed files beyond that build; the current tree has not yet had its own full-system build. Build success does not prove physical-host boot or guest lifecycle.
 >
 > **Release #54 target-host attestation:** the successful Release #54 log records `TARGET_HOST_VALIDATED=true` and confirms that the manual target-host attestation was accepted for exact re-published source `d845ccfb5dec3daf705b59bc29f2e5f14e4ee767`. The input asserts exact-source clean installation, host boot, Windows VM start/shutdown, GPU handback, and Hyprland recovery. The repository does not contain the underlying test transcript, so this is maintainer-attestation evidence, not an independently reproducible CI test. The audited main baseline is six commits and 15 changed paths after the original v1.6.0 tag; `install.sh` changed by 36 insertions and one deletion. The earlier Release #52 declaration covered only the `3c518e45` tag source and did not validate the x86-64-v3 preflight added later; Release #54's source scope includes that installer revision.
 >
@@ -979,7 +979,7 @@ VM only after the first successful boot.
 > with `sudo virsh define /var/lib/libvirt/win10.xml`. The template declares four USB
 > `<hostdev>` entries in total: these two required devices (Razer mouse `1532:0098`, Apple
 > keyboard `05ac:024f`) plus two optional passthrough slots for `12d1:107d` (Huawei USB
-> composite device) and `18d1:d00d` (Google ADB/Fastboot device). The two optional entries
+> composite device) and `18d1:d00d` (Google ADB/Fastboot device).
 > Both optional entries are active XML elements with `startupPolicy='optional'` on
 > their `<source>` elements. libvirt may skip an optional device when it is absent;
 > they are not commented out and do not need to be removed solely because a device

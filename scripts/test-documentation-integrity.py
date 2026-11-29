@@ -2033,8 +2033,10 @@ require(
 )
 require("update_qemu_hook_pci()" in INSTALLER and "if ! update_qemu_hook_pci" in INSTALLER, "installer must use the checked QEMU hook PCI updater and fail closed on error")
 require(
-    "## [v1.3.9]" not in CHANGELOG,
-    "CHANGELOG must preserve the verified absence of a v1.3.9 release section until its historical notes are sourced",
+    "## [v1.3.9] - 2026-11-01" in CHANGELOG
+    and "430527720" in CHANGELOG
+    and "cfe4d941ea7952ef15c2bafd05625ed6b9bf1ab46c0abed1d18565d74c72bdf0" in CHANGELOG,
+    "CHANGELOG must carry the retroactively sourced v1.3.9 release section with its verified provenance (added 29 November 2026, closing the documented gap)",
 )
 require(
     "## Follow-up fixes — documented 2026-10-23 (includes earlier changes)" in CHANGELOG
@@ -3116,10 +3118,10 @@ require(
 )
 require(
     "Fetching `README.md` at Git ref `v1.3.9` succeeds" in REPAIR
-    and "## [v1.3.9]" not in CHANGELOG
+    and "## [v1.3.9] - 2026-11-01" in CHANGELOG
     and "B7 — DEGISIKLIK_GECMISI heading/parenthesis (not reproduced)" in REPAIR
     and "B5 — exact CI for b384 (resolved by Normal CI #1609)" in REPAIR,
-    "the missing v1.3.9 changelog heading, unreproduced B7, and qualified exact-CI gap must not be overstated",
+    "the retroactively sourced v1.3.9 changelog heading, unreproduced B7, and qualified exact-CI gap must not be overstated",
 )
 require(
     "only retained historical audit register alongside the `README.md` directory index" in CHANGELOG
@@ -3362,17 +3364,17 @@ require(
     and CHANGELOG.index("## [v1.6.3]") < CHANGELOG.index("## [v1.6.2]")
     < CHANGELOG.index("## [v1.6.1]") < CHANGELOG.index("## [v1.6.0]")
     < CHANGELOG.index("## [v1.5.9]")
-    and "10855920163a545f3e407e16c2352ff52ca5eff1" in CHANGELOG
-    and "f121cae7b4bed1ffb71de65b74c9a6f5888ad675bb67fdc89f80080dadf2ac47" in CHANGELOG,
+    and "4739690976a200dcfed1f4ddfdd5aa4a3c3b8618" in CHANGELOG
+    and "13ba00334bb5a5f4451a45c160c5e13a2206afaa6aeb3e2abb014877134a32ae" in CHANGELOG,
     "published release sections must be present in strict newest-first order with exact provenance",
 )
 require(
     "v1.6.3" in README
-    and "458419724" in README
-    and "92bc86da731a3678cf20124e10a37de891a8ed90" in README
-    and "45668780272" in README
+    and "459201762" in README
+    and "8bf936f681f16957b937f97f86980ff029b92cd5" in README
+    and "46304036549" in README
     and "56ed16581bb45d22b4c24186fb00e0c6e11439de" in README
-    and "107 commits and 22 changed files" in README,
+    and "153 commits and 23 changed files" in README,
     "README current release, main CI, and exact full-system build boundary must match the latest verified GitHub records",
 )
 require(
@@ -3401,13 +3403,14 @@ require(
     "TARGET_HOST_VALIDATED=true" in REPAIR
     and "VM_XML_VALIDATED=true" in REPAIR
     and "supporting transcripts are not committed" in REPAIR
-    and "107 commits and 22 changed files" in REPAIR,
+    and "153 commits and 23 changed files" in REPAIR,
     "repair report must preserve release-attestation and current-main full-system-build boundaries",
 )
 require(
     "PR #48" in README
     and "PR #48" in STATE_INDEX
-    and "PR #48" in REPAIR,
+    and "PR #48" in REPAIR
+    and "PR #50" in README,
     "the current-state documents must identify the in-progress audit reconciliation PR",
 )
 require(
