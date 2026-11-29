@@ -2,7 +2,7 @@
 
 ## Current release, source, and verification status — 2026-11-25
 
-**Latest published release:** [v1.6.3](https://github.com/kUmutUK/nixos-hyprland-vfio/releases/tag/v1.6.3), GitHub Release ID `459201762`, published by Release run #72 (`45793332403`) on 25 November 2026. The exact release source is `4739690976a200dcfed1f4ddfdd5aa4a3c3b8618`. GitHub records the canonical source ZIP as 616,211 bytes with SHA-256 `13ba00334bb5a5f4451a45c160c5e13a2206afaa6aeb3e2abb014877134a32ae`.
+**Latest published release:** [v1.6.3](https://github.com/kUmutUK/nixos-hyprland-vfio/releases/tag/v1.6.3), GitHub Release ID `459201762`, published by Release run #72 (`45793332403`) on 26 November 2026. The exact release source is `4739690976a200dcfed1f4ddfdd5aa4a3c3b8618`. GitHub records the canonical source ZIP as 616,211 bytes with SHA-256 `13ba00334bb5a5f4451a45c160c5e13a2206afaa6aeb3e2abb014877134a32ae`.
 
 **Current main:** `8bf936f681f16957b937f97f86980ff029b92cd5` (merge commit of PR #50, 29 November 2026). GitHub returned no open PRs after that merge; the earlier audit reconciliation PR #48 is merged. Normal Nix Flake Check #1854 [run](https://github.com/kUmutUK/nixos-hyprland-vfio/actions/runs/46304036549) passed on this exact SHA. PR #50 changed documentation only (Cachix cache settings for the clean installer); the earlier transient Hypridle documentation-assertion failure on `1dc04eb0` was corrected before these snapshots and is not the current CI status.
 
