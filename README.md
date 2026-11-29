@@ -690,7 +690,9 @@ decision and requires a new `vm_xml_validated` attestation before release.
 | `SUPER` + `SHIFT+E` | Exit session |
 | `SUPER` + `SHIFT+C` | Hyprpicker color picker |
 | `SUPER` + `G` | Toggle window group |
-| `SUPER` + `Tab` | Previous workspace |
+| `SUPER` + `Tab` | Cycle focus to the next window on the workspace (alt-tab) |
+| `SUPER` + `SHIFT+Tab` | Cycle focus to the previous window on the workspace |
+| `SUPER` + `` ` `` | Previous workspace |
 | `SUPER` + arrow keys / `H J K L` | Move focus between windows |
 | `SUPER` + `SHIFT` + arrows / `H J K L` | Move a window |
 | `SUPER` + `CTRL` + arrows / `H J K L` | Resize a window |
@@ -721,7 +723,7 @@ The OCR script now checks that the model is available before beginning; it repor
 
 The desktop shell is [Serpantinum](https://github.com/ilyamiro/serpantinum), a Quickshell-based bar, notification daemon, launcher, clipboard overlay, system panel, and optional dock for Wayland compositors. It is imported as a Flake input (`serpantinum`), enabled through its NixOS module (`programs.serpantinum.enable`) and configured through its Home Manager module in `home.nix` (`programs.serpantinum`). The daemon runs as a `systemd --user` service bound to `graphical-session.target`; it is not exec'd from `hyprland.lua`.
 
-It replaces Waybar, Dunst, Rofi, and `nm-applet` as the running shell; those packages stay installed in the system profile as an explicit manual fallback (`waybar`, `dunst`, `rofi -show drun` in a terminal). Hyprlock and hypridle remain the lock/idle authority, mpvpaper keeps owning the live wallpaper, and Pypr scratchpads are unchanged. The integration details, keybind map, settings model, and update/fallback procedures are documented in [the Serpantinum integration guide](docs/SERPANTINUM.md).
+It replaces Waybar, Dunst, Rofi, and `nm-applet` as the running shell; those packages stay installed in the system profile as an explicit manual fallback (`waybar`, `dunst`, `rofi -show drun` in a terminal). Hyprlock and hypridle remain the lock/idle authority, mpvpaper keeps owning the live wallpaper, and Pypr scratchpads are unchanged. The bar mirrors the reference desktop layout recorded on 2026-11-28: the launcher menu button and MPRIS media widget sit on the left, the tappable workspace pills (click to switch, animated active-pill fill) are centered, and the clock with weather, tray, keyboard/Wi-Fi/volume cluster, and the sysmon readout stack on the right. Workspace transitions glide horizontally with a long ease-out `workspaceFlow` curve, and window cycling (`SUPER+Tab`) gives the classic alt-tab flow. The integration details, keybind map, settings model, and update/fallback procedures are documented in [the Serpantinum integration guide](docs/SERPANTINUM.md).
 
 ## Gaming stack
 

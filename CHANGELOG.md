@@ -4,6 +4,15 @@ This file summarizes notable changes in English. The separate Turkish release-by
 
 ## [Unreleased]
 
+### Reference-desktop animations and bar layout — 2026-11-29
+
+- Rework the Hyprland animation set to mirror the reference desktop recording from 2026-11-28: a new long ease-out `workspaceFlow` bezier drives the workspace slide (speed 6) so transitions glide instead of snapping, and window open/close animations soften to speed 6.
+- Add classic alt-tab window cycling: `SUPER+Tab` cycles focus forward through the windows of the focused workspace (`hl.dsp.window.cycle_next`), `SUPER+SHIFT+Tab` cycles backward, both repeating while held. The previous-workspace jump moves from `SUPER+Tab` to `SUPER+grave`.
+- Rearrange the Serpantinum bar to the reference layout: launcher menu button and MPRIS media widget left, the clickable workspace pills centered, and clock+weather, tray, kb/wifi/vol, and sysmon right. The pills were already click-to-switch (`PillsFace.focusWorkspace`); they now sit in the center like the reference's numbered indicators.
+- README keyboard-shortcut table and the Serpantinum integration guide document the new binds and layout.
+
+No VM, flake input, UUID, or installer change; this is a host-desktop (Home Manager) change and still requires a full-system build before release.
+
 ### Documentation cleanup — 2026-11-29
 
 - Remove the retired English current-state index `DEGISIKLIK_GECMISI.md`, the legacy `KURULUM.md` compatibility pointer, the internal `docs/REPAIR-AND-VALIDATION-REPORT.md`, the dated `docs/AUDIT-2026-10-28-VM-XML-VFIO.md`, and the whole `docs/archive/` snapshot directory from the current tree. Their historical content remains available in Git history; this changelog is the single change record going forward.

@@ -98,9 +98,11 @@ one; only entries that differ from upstream defaults are declared in
   repository's documentation language.
 - `general.location` — Istanbul coordinates, mirroring the (currently
   disabled) `services.wlsunset` values, used by the weather module.
-- `bar.modules` — the closest mapping of the previous Waybar layout:
-  workspaces + media left, clock + weather centered, tray with kb/wifi/vol
-  and sysmon clusters right.
+- `bar.modules` — mirrors the reference desktop layout from the 2026-11-28
+  recording: launcher menu button + media (MPRIS) left, the tappable
+  workspace pills centered, clock + weather, tray with kb/wifi/vol, and
+  sysmon right. The pills are clickable (Serpantinum's `PillsFace` calls
+  `focusWorkspace`), matching the reference's click-to-switch indicators.
 - `theme.fontFamily = "JetBrainsMono Nerd Font"` and `matugen = true` —
   keeps the font used by Kitty/GTK/Rofi and enables Material You color
   generation from the current wallpaper (same idea as the manual `wal -i`

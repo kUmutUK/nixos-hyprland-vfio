@@ -337,13 +337,17 @@ let
     })
 
     -- Current Lua API equivalent of the old bezier and animation declarations.
+    -- The "workspaceFlow" curve mirrors the Niri/Noctalia reference desktop's
+    -- horizontal workspace gliding seen in the 2026-11-28 recording: a longer
+    -- ease-out keeps the slide smooth instead of the abrupt overshoot snap.
     hl.curve("smoothOut", { type = "bezier", points = { { 0.25, 0.05 }, { 0.1, 1.0 } } })
     hl.curve("overshot", { type = "bezier", points = { { 0.05, 0.9 }, { 0.1, 1.1 } } })
     hl.curve("bounce", { type = "bezier", points = { { 0.3, 1.6 }, { 0.6, 1.0 } } })
-    hl.animation({ leaf = "windowsIn", enabled = true, speed = 7, bezier = "smoothOut", style = "slide" })
-    hl.animation({ leaf = "windowsOut", enabled = true, speed = 7, bezier = "smoothOut", style = "slide" })
+    hl.curve("workspaceFlow", { type = "bezier", points = { { 0.22, 0.61 }, { 0.36, 1.0 } } })
+    hl.animation({ leaf = "windowsIn", enabled = true, speed = 6, bezier = "smoothOut", style = "slide" })
+    hl.animation({ leaf = "windowsOut", enabled = true, speed = 6, bezier = "smoothOut", style = "slide" })
     hl.animation({ leaf = "fade", enabled = true, speed = 4, bezier = "smoothOut" })
-    hl.animation({ leaf = "workspaces", enabled = true, speed = 5, bezier = "overshot", style = "slide" })
+    hl.animation({ leaf = "workspaces", enabled = true, speed = 6, bezier = "workspaceFlow", style = "slide" })
     hl.animation({ leaf = "layers", enabled = true, speed = 6, bezier = "overshot", style = "fade" })
     hl.animation({ leaf = "border", enabled = true, speed = 10, bezier = "smoothOut" })
     hl.animation({ leaf = "specialWorkspace", enabled = true, speed = 6, bezier = "overshot", style = "slidevert" })
@@ -418,7 +422,13 @@ let
         hl.bind(mainMod .. " + SHIFT + " .. key, hl.dsp.window.move({ workspace = i, follow = false }))
     end
     hl.bind(mainMod .. " + G", hl.dsp.group.toggle({}))
-    hl.bind(mainMod .. " + Tab", hl.dsp.focus({ workspace = "previous" }))
+    -- Window cycling mirrors the reference desktop's switcher overlay: Super+Tab
+    -- walks forward through windows on the focused workspace, Super+SHIFT+Tab
+    -- walks back. The previous-workspace jump moves to a free key so the
+    -- classic alt-tab muscle memory keeps working.
+    hl.bind(mainMod .. " + Tab", hl.dsp.window.cycle_next({ next = true }), { repeating = true })
+    hl.bind(mainMod .. " + SHIFT + Tab", hl.dsp.window.cycle_next({ next = false }), { repeating = true })
+    hl.bind(mainMod .. " + grave", hl.dsp.focus({ workspace = "previous" }))
 
     -- Multimedia keys route through the Serpantinum CLI so the bar's volume
     -- module and on-screen feedback stay in step; repeating binds retain the
@@ -907,20 +917,27 @@ in
         # Hyprland workspaces are bound Super+1..0 (10 total, Super+0 = 10).
         workspaceCount = 10;
         modules = {
-          # Closest mapping of the previous Waybar layout: workspaces and
-          # media (MPRIS) left, clock and weather centered, tray with the
-          # kb/wifi/vol and sysmon (cpu/ram/temp) clusters right.
+          # Mirrors the reference desktop's bar layout (2026-11-28 recording):
+          # menu/launcher button with the MPRIS media widget on the left,
+          # the tappable workspace pills centered like the reference's
+          # numbered indicators, and the clock, weather, tray, status cluster,
+          # and sysmon stacked right. The pills are clickable
+          # (PillsFace.focusWorkspace) just like the reference's workspace
+          # indicators, so the same click-to-switch flow works here.
           left = [
-            "workspaces"
+            "left"
             "media"
           ];
           center = [
             [
-              "timedate"
-              "weather"
+              "workspaces"
             ]
           ];
           right = [
+            [
+              "timedate"
+              "weather"
+            ]
             "tray"
             [
               "kb"
