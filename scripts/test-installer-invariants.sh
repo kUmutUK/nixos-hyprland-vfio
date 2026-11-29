@@ -1226,9 +1226,9 @@ if ! grep -Fq 'nix flake update --flake /etc/nixos/nixos cachyos-kernel' "$READM
   exit 1
 fi
 if grep -Fq 'nixos-install --flake /mnt/etc/nixos/nixos#nixos --accept-flake-config' \
-    "$README" "$ROOT/INSTALLATION.md" "$ROOT/DEGISIKLIK_GECMISI.md" "$ROOT/docs/REPAIR-AND-VALIDATION-REPORT.md" \
+    "$README" "$ROOT/INSTALLATION.md" \
   || grep -Fq 'nix flake update cachyos-kernel --accept-flake-config' \
-    "$README" "$ROOT/INSTALLATION.md" "$ROOT/DEGISIKLIK_GECMISI.md" "$ROOT/docs/REPAIR-AND-VALIDATION-REPORT.md"; then
+    "$README" "$ROOT/INSTALLATION.md"; then
   echo "FAIL: active install/update guidance must not silently bypass flake cache-trust prompts." >&2
   exit 1
 fi
@@ -1323,13 +1323,13 @@ PY
 
 # Verify that the configured upstream CachyOS branch, flake lock, and current
 # operator-facing instructions agree. Historical changelog entries are excluded.
-python3 - "$FLAKE" "$ROOT/nixos/flake.lock" "$README" "$ROOT/INSTALLATION.md" "$ROOT/CHANGELOG.md" "$ROOT/DEGISIKLIK_GECMISI.md" "$ROOT/docs/REPAIR-AND-VALIDATION-REPORT.md" <<'PY_KERNEL_REF'
+python3 - "$FLAKE" "$ROOT/nixos/flake.lock" "$README" "$ROOT/INSTALLATION.md" "$ROOT/CHANGELOG.md" <<'PY_KERNEL_REF'
 import json
 import re
 import sys
 from pathlib import Path
 
-flake_path, lock_path, readme_path, setup_path, changelog_path, tr_history_path, report_path = sys.argv[1:]
+flake_path, lock_path, readme_path, setup_path, changelog_path = sys.argv[1:]
 flake = Path(flake_path).read_text(encoding="utf-8")
 lock = json.loads(Path(lock_path).read_text(encoding="utf-8"))
 match = re.search(r'cachyos-kernel\.url\s*=\s*"github:xddxdd/nix-cachyos-kernel/([^"/]+)"', flake)
@@ -1356,14 +1356,6 @@ if f"upstream `{branch}` branch" not in unreleased:
     raise SystemExit("FAIL: the current CHANGELOG section does not describe the configured CachyOS branch.")
 if f"CachyOS `{branch}` input" not in unreleased:
     raise SystemExit("FAIL: the current CHANGELOG validation notes do not match the configured CachyOS branch.")
-
-tr_history = Path(tr_history_path).read_text(encoding="utf-8")
-if f"CachyOS upstream `{branch}` input" not in tr_history:
-    raise SystemExit("FAIL: DEGISIKLIK_GECMISI.md's English current-state summary does not match the CachyOS flake branch.")
-
-report = Path(report_path).read_text(encoding="utf-8")
-if f"from the upstream `{branch}` input" not in report.split("## Corrections applied", 1)[0]:
-    raise SystemExit("FAIL: the active status in docs/REPAIR-AND-VALIDATION-REPORT.md does not match the CachyOS flake branch.")
 
 config = Path(Path(flake_path).parent / "hosts" / "nixos" / "configuration.nix").read_text(encoding="utf-8")
 if 'networking.hostName = "nixos";' not in config:

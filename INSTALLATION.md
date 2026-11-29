@@ -1,6 +1,5 @@
 # NixOS Hyprland + VFIO Installation Guide
 
-Legacy filename: [KURULUM.md](KURULUM.md) (English pointer to this guide)
 
 This guide walks through an AMD-oriented **NixOS + LUKS2 + Btrfs + Hyprland + VFIO** installation.
 

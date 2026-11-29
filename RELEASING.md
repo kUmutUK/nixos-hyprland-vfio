@@ -23,39 +23,24 @@ The dual-guest VM definitions (`vm-xml/win10.xml` and the `vm-xml/win11.xml` Win
    ancestor of it.
 4. If the full-system build is from an ancestor, the release workflow checks every later changed path against the **literal, exhaustive allowlist** below. The category descriptions are explanatory only: there are no wildcard rules or blanket exemptions for all documentation, CI files, or helper scripts.
 
-   The nine superseded one-off archive snapshots and the retired Turkish release-history file are listed only to permit deletion. The workflow requires Git status `D` for all ten paths; editing or reintroducing any of them is rejected.
+   The superseded archive snapshots, the retired Turkish release-history file, the retired English current-state index, the legacy `KURULUM.md` compatibility pointer, the retired repair/validation report, and the retired 2026-10-28 VM XML audit are listed only to permit deletion. The workflow requires Git status `D` for all of those paths; editing or reintroducing any of them is rejected.
 
-   **Current allowlist size:** the documented list below contains 76 matching unique literal paths and must match the release workflow's 76-path array exactly; the documentation-integrity suite enforces this equality.
+   **Current allowlist size:** the editable list below contains 60 unique literal paths and must match the release workflow's editable case exactly; the documentation-integrity suite enforces this equality. The 16 deletion-only paths are separate.
 
-   **Exact release allowlist (literal paths only):**
+   **Editable-after-build allowlist (60 unique literal paths; must match the release workflow's editable case exactly):**
    `.git-cliff.toml`,
    `RELEASING.md`,
    `README.md`,
    `INSTALLATION.md`,
-   `KURULUM.md`,
-   `DEGISIKLIK_GECMISI.md`,
    `CONTRIBUTING.md`,
    `CHANGELOG.md`,
    `DISCLAIMER.md`,
-   `docs/REPAIR-AND-VALIDATION-REPORT.md`,
    `docs/UUID-AND-MACHINE-IDENTITY.md`,
    `docs/OPTISCALER.md`,
    `docs/OPTISCALER-MANAGER.md`,
    `docs/MAKO.md`,
    `docs/SERPANTINUM.md`,
    `docs/BTRFS-AND-KERNEL-MANAGEMENT.md`,
-   `docs/archive/DEGISIKLIK_GECMISI.md`,
-   `docs/archive/README.md`,
-   `docs/archive/HISTORICAL-AUDITS.md`,
-   `docs/archive/ANALYSIS-2026-10-05-ZIP3-SUPERSEDED.md`,
-   `docs/archive/APPLIED-FIXES.md`,
-   `docs/archive/FIX-REPORT-2026-10-13.md`,
-   `docs/archive/INSTALL-SAFETY-FIXES-2026-10-12.md`,
-   `docs/archive/NIXOS-HYPRLAND-VFIO-ANALYSIS.md`,
-   `docs/archive/POST-FIX-VALIDATION-2026-10-12.md`,
-   `docs/archive/REMAINING-ISSUES-AUDIT-2026-10-09.md`,
-   `docs/archive/nixos-hyprland-vfio-analysis-v2-SUPERSEDED.md`,
-   `docs/archive/nixos-hyprland-vfio-review-report.md`,
    `scripts/check-home-snapper-layout.py`,
    `scripts/test-home-snapper-layout.py`,
    `scripts/check-vm-iso-paths.py`,
@@ -101,9 +86,27 @@ The dual-guest VM definitions (`vm-xml/win10.xml` and the `vm-xml/win11.xml` Win
    `docs/GAMING.md`,
    `.envrc`,
    `.gitignore`,
-   `docs/AUDIT-2026-10-28-VM-XML-VFIO.md`,
    `nixos/hosts/.template/configuration.nix`,
-   `nixos/hosts/.template/host-settings.nix`
+   `nixos/hosts/.template/host-settings.nix`,
+
+   **Deletion-only paths (16; the workflow requires Git status `D` for each of these):**
+   `docs/archive/DEGISIKLIK_GECMISI.md`,
+   `docs/archive/README.md`,
+   `docs/archive/HISTORICAL-AUDITS.md`,
+   `docs/archive/ANALYSIS-2026-10-05-ZIP3-SUPERSEDED.md`,
+   `docs/archive/APPLIED-FIXES.md`,
+   `docs/archive/FIX-REPORT-2026-10-13.md`,
+   `docs/archive/INSTALL-SAFETY-FIXES-2026-10-12.md`,
+   `docs/archive/NIXOS-HYPRLAND-VFIO-ANALYSIS.md`,
+   `docs/archive/POST-FIX-VALIDATION-2026-10-12.md`,
+   `docs/archive/REMAINING-ISSUES-AUDIT-2026-10-09.md`,
+   `docs/archive/nixos-hyprland-vfio-analysis-v2-SUPERSEDED.md`,
+   `docs/archive/nixos-hyprland-vfio-review-report.md`,
+   `KURULUM.md`,
+   `DEGISIKLIK_GECMISI.md`,
+   `docs/REPAIR-AND-VALIDATION-REPORT.md`,
+   `docs/AUDIT-2026-10-28-VM-XML-VFIO.md`
+
 
    The nine superseded one-off archive reports listed above are included solely as deletion paths. The release workflow verifies that each has Git diff status `D`; editing or recreating one remains outside this exception.
 

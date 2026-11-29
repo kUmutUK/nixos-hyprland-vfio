@@ -1,8 +1,16 @@
 # Changelog
 
-This file summarizes notable changes in English. The separate Turkish release-by-release history file formerly kept at `docs/archive/DEGISIKLIK_GECMISI.md` was removed from the current tree on 15 November 2026; its last committed version remains available [in Git history at the pre-removal commit](https://github.com/kUmutUK/nixos-hyprland-vfio/blob/a0fa8ca557c53810230eb8d42b2edd1e79365460/docs/archive/DEGISIKLIK_GECMISI.md). The root `DEGISIKLIK_GECMISI.md` is an English current-state index. Dated third-level headings under `[Unreleased]` are editorial event labels, not dated release sections; the top-level `[Unreleased]` bucket itself remains undated. The retained external-audit sequence begins at audit five because records for audits 1–4 are not retained; the broad 3 November 2026 cross-check is intentionally unnumbered. Detailed event notes are retained as a development worklog; published versions below record the exact release cut, source commit, and archive provenance.
+This file summarizes notable changes in English. The separate Turkish release-by-release history file formerly kept at `docs/archive/DEGISIKLIK_GECMISI.md` was removed from the current tree on 15 November 2026; its last committed version remains available [in Git history at the pre-removal commit](https://github.com/kUmutUK/nixos-hyprland-vfio/blob/a0fa8ca557c53810230eb8d42b2edd1e79365460/docs/archive/DEGISIKLIK_GECMISI.md). The root `DEGISIKLIK_GECMISI.md` current-state index was removed from the current tree on 29 November 2026 as part of the documentation cleanup; use this changelog as the single change record. Dated third-level headings under `[Unreleased]` are editorial event labels, not dated release sections; the top-level `[Unreleased]` bucket itself remains undated. The retained external-audit sequence begins at audit five because records for audits 1–4 are not retained; the broad 3 November 2026 cross-check is intentionally unnumbered. Detailed event notes are retained as a development worklog; published versions below record the exact release cut, source commit, and archive provenance.
 
 ## [Unreleased]
+
+### Documentation cleanup — 2026-11-29
+
+- Remove the retired English current-state index `DEGISIKLIK_GECMISI.md`, the legacy `KURULUM.md` compatibility pointer, the internal `docs/REPAIR-AND-VALIDATION-REPORT.md`, the dated `docs/AUDIT-2026-10-28-VM-XML-VFIO.md`, and the whole `docs/archive/` snapshot directory from the current tree. Their historical content remains available in Git history; this changelog is the single change record going forward.
+- Rewrite the README as a clean technical README: drop the 75-line provenance/status preamble and keep the verified technical content (requirements, installation paths, VM preparation, shortcuts, gaming stack, configuration decisions, repository map, validation, and release procedure).
+- Update the release allowlist: the editable-after-build list shrinks to 60 unique literal paths; the 16 deletion-only paths (retired docs and archive snapshots) are listed separately and require Git status `D`.
+- Reduce `scripts/test-documentation-integrity.py` to the checks that do not depend on the removed documents; retire its Git-ancestry baseline gate (release-time build gating lives in `.github/workflows/release.yml` and `RELEASING.md`).
+- Update `scripts/test-installer-invariants.sh` to stop reading the removed current-state index and repair report.
 
 ### Native Qt NixOS Kernel Manager application — 2026-11-25
 
@@ -1121,4 +1129,4 @@ This is the date the consolidated note was recorded, not a claim that every list
 
 ## Historical releases
 
-The detailed Turkish release entries were formerly retained below a dated status preface in `docs/archive/DEGISIKLIK_GECMISI.md`; that archive was removed from the current tree on 15 November 2026, and its last committed version remains available through the Git-history link in the introduction. This English changelog intentionally avoids restating historical claims as if they were re-tested against the current tree; use the root `DEGISIKLIK_GECMISI.md` as a current-state index.
+The detailed Turkish release entries were formerly retained below a dated status preface in `docs/archive/DEGISIKLIK_GECMISI.md`; that archive was removed from the current tree on 15 November 2026, and its last committed version remains available through the Git-history link in the introduction. This English changelog intentionally avoids restating historical claims as if they were re-tested against the current tree.

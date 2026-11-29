@@ -145,7 +145,7 @@ path is intentionally absent).
    the kernel.
 4. On the physical host, run one complete VM start/shutdown cycle and confirm
    GPU handback, as with any system-affecting change.
-5. Record the new verified baseline in `docs/REPAIR-AND-VALIDATION-REPORT.md`
+5. Record the new verified baseline in the repository's `CHANGELOG.md` development worklog
    once the full-system build passes (the existing format: exact SHA + run ID).
 
 ## Known limitations
