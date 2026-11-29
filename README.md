@@ -21,6 +21,7 @@ A flake-based NixOS gaming desktop that passes its single AMD Radeon GPU through
 - [Repository map](#repository-map-selected-entry-points-non-exhaustive)
 - [Validation](#validation)
 - [Releasing](#releasing)
+- [Cachix binary cache](docs/CACHIX-BINARY-CACHE.md)
 - [License](#license)
 
 ## Purpose and safety
