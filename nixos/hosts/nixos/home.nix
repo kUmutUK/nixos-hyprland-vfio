@@ -109,7 +109,7 @@ let
     NOTIFY_SEND="${pkgs.libnotify}/bin/notify-send"
 
     refresh_wallpaper_watchdog() {
-      if [ -n "${lib.escapeShellArg monitorOutput}" ]; then
+      if [ -n ${lib.escapeShellArg monitorOutput} ]; then
         ${pkgs.systemd}/bin/systemctl --user --no-block restart mpvpaper-watchdog.service >/dev/null 2>&1 || true
       fi
     }
