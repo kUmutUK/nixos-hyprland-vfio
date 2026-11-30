@@ -175,7 +175,7 @@ def extract_release_allowlists(
     releasing: str, workflow: str
 ) -> tuple[list[str], list[str]] | None:
     """Parse the documented and workflow release path lists exactly once."""
-    marker = "**Exact release allowlist (literal paths only):**"
+    marker = "**Editable-after-build allowlist (61 unique literal paths; must match the release workflow's editable case exactly):**"
     if marker not in releasing:
         return None
     documented_block = releasing.partition(marker)[2].partition("\n\n")[0]
@@ -325,8 +325,8 @@ require(
     and len(documented_release_path_list) == len(documented_release_paths)
     and len(workflow_release_path_list) == len(workflow_release_paths)
     and documented_release_paths == workflow_release_paths
-    and len(workflow_release_paths) == 77,
-    "RELEASING.md and release.yml must contain the same unique exhaustive 76-path literal allowlist",
+    and len(workflow_release_paths) == 61,
+    "RELEASING.md and release.yml must contain the same unique exhaustive 61-path editable allowlist",
 )
 require(
     "no wildcard rules or blanket exemptions" in RELEASING
@@ -500,11 +500,12 @@ require(
     "installation and installer guidance must distinguish host-specific VM template paths from the fresh-VM bootstrap disk path",
 )
 require(
-    "c4e93db604904529654d3b1b8c53db0754ee3dd9" in README
-    and "43935632624" in README
-    and "43936167712" in README
-    and "e1ea3edc75bd061b7460cf3c760ac7e5041b6407ce14f0a6f5c0cc37de0c8eed" in README,
-    "README must retain historical v1.5.6 release, exact-commit CI, and source-archive provenance",
+    "c4e93db604904529654d3b1b8c53db0754ee3dd9" in CHANGELOG
+    and "43935632624" in CHANGELOG
+    and "43936167712" in CHANGELOG
+    and "468,500 bytes" in CHANGELOG
+    and "e1ea3edc75bd061b7460cf3c760ac7e5041b6407ce14f0a6f5c0cc37de0c8eed" in CHANGELOG,
+    "CHANGELOG must retain historical v1.5.6 release, exact-commit CI, and source-archive provenance",
 )
 
 require(
@@ -515,11 +516,12 @@ require(
     "flake.lock must keep root nixos-unstable and CachyOS nested nixos-unstable-small as distinct inputs",
 )
 require(
-    "Current flake input identities" in README
-    and f"`{root_nixpkgs_revision}`" in README
-    and f"`{cachyos_nixpkgs_revision}`" in README
-    and "**not** the root system/userland Nixpkgs" in README,
-    "README must label the root and CachyOS-nested Nixpkgs revisions separately",
+    "nixos/flake.lock" in README
+    and f"`{root_nixpkgs_revision}`" in CHANGELOG
+    and f"`{cachyos_nixpkgs_revision}`" in CHANGELOG
+    and "root Nixpkgs revision is" in CHANGELOG
+    and "nested CachyOS Nixpkgs revision is" in CHANGELOG,
+    "README/CHANGELOG must identify the active lock and distinguish root from CachyOS-nested Nixpkgs revisions",
 )
 require(
     f"`{cachyos_revision}`" in CONTRIBUTING
@@ -541,12 +543,12 @@ require(
     "INSTALLATION must distinguish root/nested locked inputs and retain historical Build #20 provenance",
 )
 require(
-    "f6689bcd5234f29a7cfcfc4151d161727b0658bc" in README
-    and "445492077" in README
-    and "43625112235" in README
-    and "477,863 bytes" in README
-    and "dca1f4ccd365df64d416a029f13ea821a58e4e05cf21a81c4d5bc3d2d65b5e6c" in README,
-    "README must record the exact published v1.5.4 source/tag/release-asset provenance",
+    "f6689bcd5234f29a7cfcfc4151d161727b0658bc" in CHANGELOG
+    and "445492077" in CHANGELOG
+    and "43625112235" in CHANGELOG
+    and "477,863 bytes" in CHANGELOG
+    and "dca1f4ccd365df64d416a029f13ea821a58e4e05cf21a81c4d5bc3d2d65b5e6c" in CHANGELOG,
+    "CHANGELOG must record the exact published v1.5.4 source/tag/release-asset provenance",
 )
 
 readme_top = "\n".join(README.splitlines()[:8])
@@ -556,15 +558,15 @@ require(
     and "/mnt/media/nixos-test.qcow2" in README
     and "90 GiB virtual capacity" in README
     and "/mnt/media/nixos-minimal-26.05.iso" in README
-    and "The source template was not modified" in README
-    and "validation of the unmodified dual-guest" in README,
+    and "The original Windows source template remained unchanged" in README
+    and "canonical dual-guest XML release gate stays open" in CHANGELOG,
     "README must preserve the scope and non-destructive boundary of the 11 November NixOS-only smoke test",
 )
 require(
-    "v1.5.0 source-archive snapshot note" in README
-    and "8818bd86dd55f8b456708902f16b01bf2052fbd8" in README
-    and "The v1.5.0 asset will not be rewritten" in README,
-    "README must distinguish the immutable v1.5.0 release ZIP from later main-branch documentation",
+    "immutable v1.5.0 source-archive snapshot" in CHANGELOG
+    and "8818bd86dd55f8b456708902f16b01bf2052fbd8" in CHANGELOG
+    and "The v1.5.0 asset will not be rewritten" in CHANGELOG,
+    "CHANGELOG must distinguish the immutable v1.5.0 release ZIP from later main-branch documentation",
 )
 require(
     "VMXML-E-CDROM-SATA" in VM_XML_VALIDATOR
