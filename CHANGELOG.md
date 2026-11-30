@@ -4,6 +4,11 @@ This file summarizes notable changes in English. The separate Turkish release-by
 
 ## [Unreleased]
 
+### GameMode wallpaper watchdog synchronization — 2026-11-30
+
+- Relay both GameMode `GameRegistered` and `GameUnregistered` D-Bus transitions to the live-wallpaper watchdog. The watchdog now reevaluates the active GameMode client count even when no Hyprland window event occurs, while the refresh is disabled when no live-wallpaper monitor is configured.
+- Add a documentation-integrity regression assertion for the two event paths and their non-blocking watchdog restart.
+
 ### Audit follow-up — 2026-11-30
 
 - Make `scripts/test-documentation-integrity.py` exit non-zero when any accumulated `require()` check fails, and add a self-test proving a synthetic failure is surfaced. Previously, failed assertions were recorded but never converted into a failing process status.
