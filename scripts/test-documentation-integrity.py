@@ -1456,6 +1456,18 @@ require(
     "mpvpaper must use layer-shell bottom above Serpantinum's background wallpaper surface while retaining auto-pause",
 )
 require('Description = "Stop the live wallpaper while Brave windows or GameMode are active."' in HOME_NIX, "mpvpaper watchdog description must cover Brave and GameMode")
+gamemode_notify_script = (
+    HOME_NIX.partition('gamemodeNotifyScript = pkgs.writeShellScriptBin "gamemode-notify"')[2]
+    .partition("'';")[0]
+)
+require(
+    "GameRegistered" in gamemode_notify_script
+    and "GameUnregistered" in gamemode_notify_script
+    and gamemode_notify_script.count("refresh_wallpaper_watchdog") == 3
+    and 'if [[ -n ${lib.escapeShellArg monitorOutput} ]]; then' in gamemode_notify_script
+    and "--no-block restart mpvpaper-watchdog.service" in gamemode_notify_script,
+    "GameMode D-Bus transitions must asynchronously refresh the live-wallpaper watchdog only when a monitor is configured",
+)
 hypridle_start = HOME_NIX.index("listener = [")
 hypridle_listeners = HOME_NIX[hypridle_start:HOME_NIX.index("\n      ];", hypridle_start)]
 

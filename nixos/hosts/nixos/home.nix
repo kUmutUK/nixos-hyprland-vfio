@@ -103,13 +103,23 @@ let
   wallpaperMissingCommand = "${pkgs.bash}/bin/bash -c 'if [ -n \"$2\" ] && [ ! -e \"$1\" ]; then notify-send -t 15000 -u critical \"mpvpaper\" \"Live wallpaper file not found: $1. Change wallpaperVideo in nixos/hosts/nixos/host-settings.nix, then restart mpvpaper-watchdog.\"; fi' sh ${lib.escapeShellArg wallpaperVideo} ${lib.escapeShellArg monitorOutput}";
   monitorValidationCommand = "${pkgs.bash}/bin/bash -c 'if [ -n \"$1\" ] && ! hyprctl monitors 2>/dev/null | grep -Fq -- \"Monitor $1 (\"; then notify-send -t 15000 -u critical \"mpvpaper\" \"Monitor output not found: $1. Set monitorOutput in nixos/hosts/nixos/host-settings.nix to the exact hyprctl monitors name.\"; fi' sh ${lib.escapeShellArg monitorOutput}";
 
+  # GameMode D-Bus transitions can happen without a Hyprland window event.
+  # Recheck the live-wallpaper policy immediately so mpvpaper cannot stay stale.
   gamemodeNotifyScript = pkgs.writeShellScriptBin "gamemode-notify" ''
     NOTIFY_SEND="${pkgs.libnotify}/bin/notify-send"
+
+    refresh_wallpaper_watchdog() {
+      if [[ -n ${lib.escapeShellArg monitorOutput} ]]; then
+        ${pkgs.systemd}/bin/systemctl --user --no-block restart mpvpaper-watchdog.service >/dev/null 2>&1 || true
+      fi
+    }
+
     ${pkgs.dbus}/bin/dbus-monitor --session \
       "type='signal',interface='com.feralinteractive.GameMode'" |
     while read -r line; do
       if echo "$line" | grep -q 'GameRegistered'; then
         $NOTIFY_SEND -i games "🎮 GameMode" "Active — high performance" -t 3000
+        refresh_wallpaper_watchdog
       elif echo "$line" | grep -q 'GameUnregistered'; then
         count=$(${pkgs.systemd}/bin/busctl --user get-property com.feralinteractive.GameMode \
                   /com/feralinteractive/GameMode com.feralinteractive.GameMode ClientCount \
@@ -117,6 +127,7 @@ let
         if [ "$count" = "0" ]; then
           $NOTIFY_SEND -i games "🎮 GameMode" "Disabled — normal mode" -t 3000
         fi
+        refresh_wallpaper_watchdog
       fi
     done
   '';
