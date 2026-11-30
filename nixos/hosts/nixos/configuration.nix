@@ -197,7 +197,7 @@ in
 
   # Media partition
   fileSystems."/mnt/media" = {
-    device = "/dev/disk/by-uuid/be7e5220-974b-4d0a-8082-3fe4cd882bcc";
+    device = "/dev/disk/by-uuid/a358a774-deac-4598-905c-d842c53b6334";
     fsType = "ext4";
     options = [
       "nofail"
