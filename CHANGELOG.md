@@ -4,6 +4,12 @@ This file summarizes notable changes in English. The separate Turkish release-by
 
 ## [Unreleased]
 
+### Audit follow-up — 2026-11-30
+
+- Make `scripts/test-documentation-integrity.py` exit non-zero when any accumulated `require()` check fails, and add a self-test proving a synthetic failure is surfaced. Previously, failed assertions were recorded but never converted into a failing process status.
+- Make `scripts/vfio-health.sh` query `virsh domstate` before running `qemu-img check`. A live/paused guest now skips the disk check; an unknown state fails closed. Extend the mock regression suite for stopped, running, and unreadable VM states.
+- Align the gaming guide with the health-check behavior, update stale release/main/build/cache metadata, and add the Cachix guide to the matching release allowlists.
+
 ### Reference-desktop animations and bar layout — 2026-11-29
 
 - Rework the Hyprland animation set to mirror the reference desktop recording from 2026-11-28: a new long ease-out `workspaceFlow` bezier drives the workspace slide (speed 6) so transitions glide instead of snapping, and window open/close animations soften to speed 6.
@@ -11,13 +17,13 @@ This file summarizes notable changes in English. The separate Turkish release-by
 - Rearrange the Serpantinum bar to the reference layout: launcher menu button and MPRIS media widget left, the clickable workspace pills centered, and clock+weather, tray, kb/wifi/vol, and sysmon right. The pills were already click-to-switch (`PillsFace.focusWorkspace`); they now sit in the center like the reference's numbered indicators.
 - README keyboard-shortcut table and the Serpantinum integration guide document the new binds and layout.
 
-No VM, flake input, UUID, or installer change; this is a host-desktop (Home Manager) change and still requires a full-system build before release.
+No VM, flake input, UUID, or installer change; this is a host-desktop (Home Manager) change. The release policy still requires a successful full-system build baseline; a manual target-host attestation is the separately documented maintainer override for post-build paths.
 
 ### Documentation cleanup — 2026-11-29
 
 - Remove the retired English current-state index `DEGISIKLIK_GECMISI.md`, the legacy `KURULUM.md` compatibility pointer, the internal `docs/REPAIR-AND-VALIDATION-REPORT.md`, the dated `docs/AUDIT-2026-10-28-VM-XML-VFIO.md`, and the whole `docs/archive/` snapshot directory from the current tree. Their historical content remains available in Git history; this changelog is the single change record going forward.
 - Rewrite the README as a clean technical README: drop the 75-line provenance/status preamble and keep the verified technical content (requirements, installation paths, VM preparation, shortcuts, gaming stack, configuration decisions, repository map, validation, and release procedure).
-- Update the release allowlist: the editable-after-build list shrinks to 60 unique literal paths; the 16 deletion-only paths (retired docs and archive snapshots) are listed separately and require Git status `D`.
+- Update the release allowlist: the editable-after-build list shrinks to 61 unique literal paths; the 16 deletion-only paths (retired docs and archive snapshots) are listed separately and require Git status `D`.
 - Reduce `scripts/test-documentation-integrity.py` to the checks that do not depend on the removed documents; retire its Git-ancestry baseline gate (release-time build gating lives in `.github/workflows/release.yml` and `RELEASING.md`).
 - Update `scripts/test-installer-invariants.sh` to stop reading the removed current-state index and repair report.
 
@@ -39,7 +45,7 @@ No VM, flake input, UUID, or installer change; this is a host-desktop (Home Mana
 ### Publish all CachyOS kernel outputs to Cachix — 2026-11-25
 
 - Change the manual cache publisher from the kernel's default `out` output to all declared outputs using Nix's `^*` selector. The workflow first consumes the existing project cache read-only, then builds and supplies the `out`, `modules`, and `dev` paths as a whitespace-separated `pathsToPush` list, with each output's runtime closure.
-- The existing cache run published the default output only. Re-run the manual cache workflow after this change is merged to backfill the split outputs for the current lock; then verify all three paths and the full-system dry-build before another activation.
+- Cache workflow run #6 on 25 November 2026 successfully resolved and published the locked kernel's `out`, `modules`, and `dev` outputs. This supersedes the earlier run #3, which published only the default output. A future kernel input or derivation change needs a new cache run for its new store paths.
 - No kernel options, flake inputs, VM XML, PCI/USB identities, UUIDs, or runtime preferences are changed.
 
 ### Make Cachix signature trust daemon-owned — 2026-11-25

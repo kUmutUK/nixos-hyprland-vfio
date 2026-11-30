@@ -14,6 +14,7 @@
 #   VFIO_HEALTH_SYS_ROOT (default /sys)
 #   VFIO_HEALTH_LOG      (default /var/log/libvirt/vfio.log)
 #   VFIO_HEALTH_DISK     (default /mnt/media/win10new.qcow2)
+#   VFIO_HEALTH_VM_NAME  (default win10; qemu-img check requires state "shut off")
 #   VFIO_HEALTH_GPU_PCI  (default 0000:0b:00.0, hook GPU_PCI)
 #   VFIO_HEALTH_GPU_AUDIO (default 0000:0b:00.1, hook GPU_AUDIO)
 set -euo pipefail
@@ -21,6 +22,7 @@ set -euo pipefail
 SYS_ROOT="${VFIO_HEALTH_SYS_ROOT:-/sys}"
 VFIO_LOG="${VFIO_HEALTH_LOG:-/var/log/libvirt/vfio.log}"
 VM_DISK="${VFIO_HEALTH_DISK:-/mnt/media/win10new.qcow2}"
+VM_NAME="${VFIO_HEALTH_VM_NAME:-win10}"
 GPU_PCI="${VFIO_HEALTH_GPU_PCI:-0000:0b:00.0}"
 GPU_AUDIO="${VFIO_HEALTH_GPU_AUDIO:-0000:0b:00.1}"
 
@@ -82,15 +84,22 @@ for device in "$GPU_PCI" "$GPU_AUDIO"; do
   fi
 done
 
-# 4. Read-only qcow2 structural check of the Windows disk.
-if command -v qemu-img >/dev/null 2>&1 && [ -f "$VM_DISK" ]; then
+# 4. qemu-img check is safe only after libvirt confirms the guest is shut off.
+# Never inspect a disk that QEMU may be writing. If the VM state is unknown,
+# fail closed instead of assuming the image is idle.
+if ! command -v virsh >/dev/null 2>&1; then
+  warn "virsh unavailable; cannot confirm VM '$VM_NAME' is stopped, so the disk check was skipped"
+elif ! vm_state="$(virsh domstate "$VM_NAME" 2>&1)"; then
+  warn "could not determine VM '$VM_NAME' state; the disk check was skipped: $(printf '%s\n' "$vm_state" | tail -1)"
+elif [ "$vm_state" != "shut off" ]; then
+  report "disk: qemu-img check skipped because VM '$VM_NAME' state is '$vm_state'; shut down the VM before checking its disk"
+elif command -v qemu-img >/dev/null 2>&1 && [ -f "$VM_DISK" ]; then
   check_output="$(qemu-img check "$VM_DISK" 2>&1)" \
     && report "disk: qemu-img check OK for $VM_DISK" \
     || warn "qemu-img check failed for $VM_DISK: $(printf '%s\n' "$check_output" | tail -1)"
 else
   report "disk: $VM_DISK missing or qemu-img unavailable; skipped"
 fi
-
 if [ "$anomaly_count" -gt 0 ]; then
   report "health: $anomaly_count anomaly(ies) found"
   exit 1

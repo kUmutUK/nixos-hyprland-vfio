@@ -15,6 +15,9 @@ mkdir -m 700 -- "$BIN_DIR"
 # qemu-img stub: `check` fails on images whose content marks them corrupt.
 cat > "$BIN_DIR/qemu-img" <<'STUB'
 #!/usr/bin/env bash
+if [ -n "${VFIO_HEALTH_TEST_QEMU_LOG:-}" ]; then
+  printf '%s\n' "$*" >> "$VFIO_HEALTH_TEST_QEMU_LOG"
+fi
 if [ "${1-}" = "check" ] && [ $# -eq 2 ]; then
   if grep -q "CORRUPT" "$2"; then
     echo "stub: image corruption detected" >&2
@@ -28,16 +31,36 @@ exit 1
 STUB
 chmod 700 -- "$BIN_DIR/qemu-img"
 
+# virsh stub: the health check may inspect the qcow2 only when the guest is shut off.
+cat > "$BIN_DIR/virsh" <<'STUB'
+#!/usr/bin/env bash
+if [ "${1-}" = "domstate" ] && [ $# -eq 2 ]; then
+  if [ "${VFIO_HEALTH_TEST_VM_STATE:-shut off}" = "query-error" ]; then
+    echo "stub: could not query VM state" >&2
+    exit 1
+  fi
+  printf '%s\n' "${VFIO_HEALTH_TEST_VM_STATE:-shut off}"
+  exit 0
+fi
+echo "virsh-stub: unsupported invocation: $*" >&2
+exit 1
+STUB
+chmod 700 -- "$BIN_DIR/virsh"
+
 fail_test() {
   echo "FAIL: $*" >&2
   exit 1
 }
 
 run_health() {
+  local vm_state="${1:-shut off}"
   PATH="$BIN_DIR:$PATH" \
     VFIO_HEALTH_SYS_ROOT="$CASE_SYS" \
     VFIO_HEALTH_LOG="$CASE_LOG" \
     VFIO_HEALTH_DISK="$CASE_DISK" \
+    VFIO_HEALTH_VM_NAME="win10" \
+    VFIO_HEALTH_TEST_VM_STATE="$vm_state" \
+    VFIO_HEALTH_TEST_QEMU_LOG="$CASE_QEMU_LOG" \
     bash "$SCRIPT"
 }
 
@@ -45,6 +68,8 @@ new_case() {
   CASE_SYS="$TMP_DIR/$2-sys"
   CASE_LOG="$TMP_DIR/$2.log"
   CASE_DISK="$TMP_DIR/$2.qcow2"
+  CASE_QEMU_LOG="$TMP_DIR/$2-qemu.log"
+  : > "$CASE_QEMU_LOG"
   mkdir -p -- "$CASE_SYS/kernel/iommu_groups" "$CASE_SYS/bus/pci/devices"
 }
 
@@ -88,19 +113,42 @@ case "$OUTPUT" in
 esac
 case "$OUTPUT" in
   *"disk: qemu-img check OK"*) ;;
-  *) fail_test "healthy host must pass the disk check" ;;
+  *) fail_test "a shut-off VM must pass the disk check" ;;
 esac
+grep -Fxq "check $CASE_DISK" "$CASE_QEMU_LOG" ||
+  fail_test "qemu-img must run after virsh confirms that the VM is shut off"
 
-# 2. VM running: functions on vfio-pci is NOT an anomaly; still exit 0.
+# 2. VM running: report vfio-pci as healthy but never inspect its live disk.
 new_case running running
 add_pci_device "0000:0b:00.0" 12 vfio-pci
 add_pci_device "0000:0b:00.1" 12 vfio-pci
 printf 'healthy-image\n' > "$CASE_DISK"
-OUTPUT="$(run_health)" || fail_test "a running VM (vfio-pci drivers) must not be flagged"
+OUTPUT="$(run_health running)" || fail_test "a running VM (vfio-pci drivers) must not be flagged"
 case "$OUTPUT" in
   *"driver: 0000:0b:00.1 -> vfio-pci"*) ;;
   *) fail_test "the audio function driver must still be reported while the VM runs" ;;
 esac
+case "$OUTPUT" in
+  *"disk: qemu-img check skipped because VM 'win10' state is 'running'"*) ;;
+  *) fail_test "the running VM disk check must be explicitly skipped" ;;
+esac
+[ ! -s "$CASE_QEMU_LOG" ] ||
+  fail_test "qemu-img must never inspect a disk while its VM is running"
+
+# 2b. An unknown VM state must fail closed and skip qemu-img.
+new_case unknownstate unknownstate
+add_pci_device "0000:0b:00.0" 12 amdgpu
+add_pci_device "0000:0b:00.1" 12 snd_hda_intel
+printf 'healthy-image\n' > "$CASE_DISK"
+if OUTPUT="$(run_health query-error 2>&1)"; then
+  fail_test "an unreadable VM state must be reported as an incomplete health check"
+fi
+case "$OUTPUT" in
+  *"could not determine VM 'win10' state"*"disk check was skipped"*) ;;
+  *) fail_test "an unknown VM state must explain why the disk check was skipped" ;;
+esac
+[ ! -s "$CASE_QEMU_LOG" ] ||
+  fail_test "qemu-img must not run when the VM state cannot be determined"
 
 # 3. IOMMU missing entirely: anomaly, exit 1.
 new_case noiommu noiommu
