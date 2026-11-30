@@ -105,17 +105,13 @@ let
 
   # GameMode D-Bus transitions can happen without a Hyprland window event.
   # Recheck the live-wallpaper policy immediately so mpvpaper cannot stay stale.
-  wallpaperWatchdogRefresh =
-    if monitorOutput != "" then
-      "${pkgs.systemd}/bin/systemctl --user --no-block restart mpvpaper-watchdog.service >/dev/null 2>&1 || true"
-    else
-      ":";
-
   gamemodeNotifyScript = pkgs.writeShellScriptBin "gamemode-notify" ''
     NOTIFY_SEND="${pkgs.libnotify}/bin/notify-send"
 
     refresh_wallpaper_watchdog() {
-      ${wallpaperWatchdogRefresh}
+      if [ -n "${lib.escapeShellArg monitorOutput}" ]; then
+        ${pkgs.systemd}/bin/systemctl --user --no-block restart mpvpaper-watchdog.service >/dev/null 2>&1 || true
+      fi
     }
 
     ${pkgs.dbus}/bin/dbus-monitor --session \
