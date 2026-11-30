@@ -1464,7 +1464,7 @@ require(
     "GameRegistered" in gamemode_notify_script
     and "GameUnregistered" in gamemode_notify_script
     and gamemode_notify_script.count("refresh_wallpaper_watchdog") == 3
-    and 'if [ -n "${lib.escapeShellArg monitorOutput}" ]; then' in gamemode_notify_script
+    and 'if [ -n ${lib.escapeShellArg monitorOutput} ]; then' in gamemode_notify_script
     and "--no-block restart mpvpaper-watchdog.service" in gamemode_notify_script,
     "GameMode D-Bus transitions must asynchronously refresh the live-wallpaper watchdog only when a monitor is configured",
 )
