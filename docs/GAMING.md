@@ -155,15 +155,14 @@ the monitor HDMI sink while retaining the separate VG27AQ1A no-suspend rule.
 A previously saved user default may override the priority; run
 `wpctl clear-default` once if necessary, then reconnect the headphones.
 
-`scripts/vfio-health.sh` is the read-only counterpart for between VM runs: it
-reports the resolved IOMMU groups and the current driver behind both GPU PCI
-functions, scans the vfio hook log for ERROR/CRITICAL lines since the last VM
-release record, and runs a read-only `qemu-img check` over the Windows disk.
-It exits non-zero when a check flags an anomaly (a function with no driver
-bound, a missing IOMMU group, hook errors after the last release, or a
-corrupt disk image) and never writes anywhere. Run it any time, including
-while the VM runs — vfio-pci on both functions is reported as the healthy
-in-VM state, not an anomaly.
+`scripts/vfio-health.sh` is a read-only health report for the host and VFIO
+handoff. It reports IOMMU groups, current drivers, and hook-log errors. The
+Windows disk check runs only when `virsh domstate win10` confirms that the
+guest is `shut off`; while the VM is running or paused, the disk check is
+explicitly skipped so `qemu-img` never inspects a live image. If libvirt is
+unavailable or the VM state cannot be determined, the report marks that
+check as an anomaly and fails closed. Run it at any time; a live VM's
+`vfio-pci` bindings are still reported as healthy.
 
 ## Host file share and the Windows 11 template
 
