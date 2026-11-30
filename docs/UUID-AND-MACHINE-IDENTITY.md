@@ -2,19 +2,20 @@
 
 This repository contains **two different kinds of UUIDs**. Do not treat them as interchangeable, and do not regenerate them merely to make the configuration look generic.
 
-## 1. Host storage identifiers — verified deployed mapping
+## 1. Host storage identifiers — current reference-host mapping
 
 The committed `nixos/hosts/nixos/hardware-configuration.nix` is specific to the currently deployed host. Its storage identifiers are intentional, not placeholders, and remain specific to this machine—not portable values.
 
-The mapping below was rechecked against the running reference host on **2026-11-24** using `lsblk -f` and `sudo blkid`:
+The four storage identifiers below were supplied by the project owner on **2026-11-30** as the current values for `nixos/hosts/nixos/hardware-configuration.nix`. This repository update copies those supplied values into the host module; it does not independently read the running host's block devices with `lsblk` or `blkid`.
 
-- Root Btrfs filesystem (`cryptroot`): `5d1d4f59-cb3d-438b-bb92-c327b2977b5f`.
-- LUKS container on the root partition: `87ac025e-2596-44ad-9653-24e2885ba05e`.
-- EFI system partition mounted at `/boot`: `123E-4144`.
-- Encrypted swap source partition: PARTUUID `82142abb-4e41-4eb4-a9d7-34acee3b11aa`.
-- Optional ext4 media filesystem mounted at `/mnt/media`: `be7e5220-974b-4d0a-8082-3fe4cd882bcc` (declared separately in `configuration.nix`).
+- Root Btrfs filesystem (`cryptroot`): `11a77c86-020e-4db5-b608-418993db3cb9`.
+- LUKS container on the root partition: `efef7072-ce1b-4ef9-b333-4a669e52d6db`.
+- EFI system partition mounted at `/boot`: `E59C-50A4`.
+- Encrypted swap source partition: PARTUUID `33e971ec-4328-4cbb-93bc-b157489e054d`.
 
-The earlier committed identifiers had drifted from the devices currently present on the reference host. This update restores the observed mapping without changing Btrfs subvolume names, mount options, encrypted-swap behavior, VM identity, or kernel settings.
+The optional ext4 media filesystem mounted at `/mnt/media` remains declared separately in `nixos/hosts/nixos/configuration.nix`, with configured UUID `be7e5220-974b-4d0a-8082-3fe4cd882bcc`. That identifier was not included in the newly supplied hardware-configuration mapping and is intentionally unchanged by this update. Recheck it separately with `lsblk -f` and `sudo blkid` if the media disk was also replaced or repartitioned.
+
+The previously committed root, LUKS, EFI, and swap identifiers differed from the values supplied for the current reference host. This update aligns the committed hardware mapping with the supplied values without changing Btrfs subvolume names, mount options, encrypted-swap behavior, the separate media mount, VM identity, or kernel settings.
 
 - `rootDev` selects the Btrfs filesystem used by the NixOS mount definitions.
 - `boot.initrd.luks.devices."cryptroot".device` identifies the encrypted LUKS block device that is opened during boot.
