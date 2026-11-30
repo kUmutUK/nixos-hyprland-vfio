@@ -6,7 +6,7 @@
 }:
 
 let
-  rootDev = "/dev/disk/by-uuid/5d1d4f59-cb3d-438b-bb92-c327b2977b5f";
+  rootDev = "/dev/disk/by-uuid/11a77c86-020e-4db5-b608-418993db3cb9";
   commonOpts = [
     "noatime"
     "compress=zstd:1"
@@ -28,7 +28,7 @@ in
   ];
 
   boot.initrd.luks.devices."cryptroot" = {
-    device = "/dev/disk/by-uuid/87ac025e-2596-44ad-9653-24e2885ba05e";
+    device = "/dev/disk/by-uuid/efef7072-ce1b-4ef9-b333-4a669e52d6db";
     allowDiscards = true;
     bypassWorkqueues = true;
   };
@@ -89,7 +89,7 @@ in
   };
 
   fileSystems."/boot" = {
-    device = "/dev/disk/by-uuid/123E-4144";
+    device = "/dev/disk/by-uuid/E59C-50A4";
     fsType = "vfat";
     options = [
       "fmask=0077"
@@ -99,7 +99,7 @@ in
 
   swapDevices = [
     {
-      device = "/dev/disk/by-partuuid/82142abb-4e41-4eb4-a9d7-34acee3b11aa";
+      device = "/dev/disk/by-partuuid/33e971ec-4328-4cbb-93bc-b157489e054d";
       randomEncryption.enable = true;
       priority = 10;
     }
