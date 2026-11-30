@@ -13,7 +13,7 @@ The four storage identifiers below were supplied by the project owner on **2026-
 - EFI system partition mounted at `/boot`: `E59C-50A4`.
 - Encrypted swap source partition: PARTUUID `33e971ec-4328-4cbb-93bc-b157489e054d`.
 
-The optional ext4 media filesystem mounted at `/mnt/media` remains declared separately in `nixos/hosts/nixos/configuration.nix`, with configured UUID `be7e5220-974b-4d0a-8082-3fe4cd882bcc`. That identifier was not included in the newly supplied hardware-configuration mapping and is intentionally unchanged by this update. Recheck it separately with `lsblk -f` and `sudo blkid` if the media disk was also replaced or repartitioned.
+The optional ext4 media filesystem mounted at `/mnt/media` is declared separately in `nixos/hosts/nixos/configuration.nix`, with configured UUID `a358a774-deac-4598-905c-d842c53b6334`. This value was taken from the `configuration.nix` content supplied by the project owner on **2026-11-30**. This repository update copies that supplied value; it does not independently read the live host's block devices with `lsblk` or `blkid`. Recheck it separately with `lsblk -f` and `sudo blkid` if the media disk is replaced or repartitioned.
 
 The previously committed root, LUKS, EFI, and swap identifiers differed from the values supplied for the current reference host. This update aligns the committed hardware mapping with the supplied values without changing Btrfs subvolume names, mount options, encrypted-swap behavior, the separate media mount, VM identity, or kernel settings.
 
