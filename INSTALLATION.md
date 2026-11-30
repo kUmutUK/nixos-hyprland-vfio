@@ -775,17 +775,17 @@ git -C /tmp/repo show "$SOURCE_REVISION:nixos/flake.lock" |
   sudo tee /mnt/etc/nixos/nixos/flake.lock >/dev/null
 ```
 
-> **Latest published release:** [v1.6.3](https://github.com/kUmutUK/nixos-hyprland-vfio/releases/tag/v1.6.3), GitHub Release ID `459201762`, Release run #72 (`45793332403`), exact source `4739690976a200dcfed1f4ddfdd5aa4a3c3b8618`. GitHub records the 616,211-byte source ZIP with SHA-256 `13ba00334bb5a5f4451a45c160c5e13a2206afaa6aeb3e2abb014877134a32ae`.
+> **Latest published release:** [v1.6.5](https://github.com/kUmutUK/nixos-hyprland-vfio/releases/tag/v1.6.5), GitHub Release ID `462680681`, Release run #74 (`46312370502`), exact source `4d8f2fad6a6a058a9afd2d67c465749e54b0424d`. GitHub records the 461,127-byte source ZIP with SHA-256 `ea49cc61f77ce4655aed9924096e3ea456d5d3fb6b5c5be06cd42c6ffa8f3ed1`.
 >
-> **Current main and CI:** `main` is `8bf936f681f16957b937f97f86980ff029b92cd5` (merge commit of PR #50, 29 November 2026). No open PRs remain after that merge. Normal CI #1854 [run](https://github.com/kUmutUK/nixos-hyprland-vfio/actions/runs/46304036549) passed on that exact commit. PR #50 added the project Cachix cache settings to the clean-install command in this guide; the earlier transient Hypridle timeout documentation assertion was corrected before these snapshots.
+> **Current main and CI:** `main` is `4d8f2fad6a6a058a9afd2d67c465749e54b0424d` (29 November 2026). Normal CI #1860 [run](https://github.com/kUmutUK/nixos-hyprland-vfio/actions/runs/46312052958) passed on that exact commit. This is a Normal CI result; it is not a full-system build or physical-host validation.
 >
-> **Latest successful full-system build:** Build #25 [run](https://github.com/kUmutUK/nixos-hyprland-vfio/actions/runs/45510714565) succeeded on exact commit `56ed16581bb45d22b4c24186fb00e0c6e11439de`. It includes the merged PR #30 lock and Serpantinum, but current main is 153 commits and 23 changed files beyond that source, so it does not validate current main. A fresh full-system build on the current main is still required.
+> **Latest successful full-system build:** Build #25 [run](https://github.com/kUmutUK/nixos-hyprland-vfio/actions/runs/45510714565) succeeded on exact commit `56ed16581bb45d22b4c24186fb00e0c6e11439de`. It includes the merged PR #30 lock and Serpantinum, but current main is 159 commits and 29 changed files beyond that source, so it does not validate current main. A fresh full-system build on the current main is still required.
 >
-> **Release #72 attestation boundary:** the release workflow accepted `TARGET_HOST_VALIDATED=true` and `VM_XML_VALIDATED=true` for exact v1.6.3 source `4739690976a200dcfed1f4ddfdd5aa4a3c3b8618`. These are maintainer attestations; the supporting target-host and guest transcripts are not committed and cannot be independently reproduced from this repository.
+> **Release #74 attestation boundary:** the release workflow accepted `TARGET_HOST_VALIDATED=true` and `VM_XML_VALIDATED=true` for exact v1.6.5 source `4d8f2fad6a6a058a9afd2d67c465749e54b0424d`. These are maintainer attestations; the supporting target-host and guest transcripts are not committed and cannot be independently reproduced from this repository.
 >
 > **Historical CI records:** v1.6.0 exact-tag Normal CI #1663 and re-published-source Normal CI #1683 remain historical. Consult the live [main-branch workflow history](https://github.com/kUmutUK/nixos-hyprland-vfio/actions/workflows/check.yml) for the current SHA and result.
 >
-> **Current full-system build boundary:** Build #25 is the latest completed full-system run and passed on `56ed16581bb45d22b4c24186fb00e0c6e11439de`. Current main is 153 commits and 23 changed files beyond that build; the current tree has not yet had its own full-system build. Build success does not prove physical-host boot or guest lifecycle.
+> **Current full-system build boundary:** Build #25 is the latest completed full-system run and passed on `56ed16581bb45d22b4c24186fb00e0c6e11439de`. Current main is 159 commits and 29 changed files beyond that build; the current tree has not yet had its own full-system build. Build success does not prove physical-host boot or guest lifecycle.
 >
 > **Release #54 target-host attestation:** the successful Release #54 log records `TARGET_HOST_VALIDATED=true` and confirms that the manual target-host attestation was accepted for exact re-published source `d845ccfb5dec3daf705b59bc29f2e5f14e4ee767`. The input asserts exact-source clean installation, host boot, Windows VM start/shutdown, GPU handback, and Hyprland recovery. The repository does not contain the underlying test transcript, so this is maintainer-attestation evidence, not an independently reproducible CI test. The audited main baseline is six commits and 15 changed paths after the original v1.6.0 tag; `install.sh` changed by 36 insertions and one deletion. The earlier Release #52 declaration covered only the `3c518e45` tag source and did not validate the x86-64-v3 preflight added later; Release #54's source scope includes that installer revision.
 >
@@ -874,12 +874,14 @@ until the installed system profile exists and the root password has been set.
 > them; do not use `--accept-flake-config` to bypass the review. The Fish `nup` shortcut
 > performs the same targeted update from any directory and does not automatically accept
 > settings. Do not switch the system until `dry-activate` succeeds.
-> **The RT-Bore-LTO LTO variant is not published in the upstream binary cache**; the kernel
-> is expected to build locally, which may take a long time or fail due to source/toolchain
-> issues. `overlays.pinned` selects the kernel package from the CachyOS flake's own locked
-> nixpkgs input. In the current `flake.lock`, that input is distinct from the root system
-> flake's `nixpkgs` input, so the overlay does not align those revisions. It also cannot
-> create a missing cache artifact.
+> **The RT-Bore-LTO LTO variant is not published in the upstream binary cache.** The
+> project Cachix workflow #6 successfully published the locked kernel's `out`, `modules`,
+> and `dev` outputs on 25 November 2026. A cache hit can substitute those exact derivations;
+> after a kernel input or derivation change, run the project's manual cache workflow again.
+> If the matching outputs are absent or their signatures are not trusted, Nix may need to
+> build the kernel locally. `overlays.pinned` selects the kernel package from the CachyOS
+> flake's own locked nixpkgs input, which remains distinct from the root system flake's
+> `nixpkgs` input.
 
 **CS2 / LSFG-VK profile:** CS2 is intentionally excluded from the generated LSFG-VK v2 profiles so frame generation is not automatically applied to competitive play. The global low-latency layer remains enabled; its separate Source 2 frame-pacing caveat is below.
 
