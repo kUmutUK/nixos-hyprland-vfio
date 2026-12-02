@@ -86,7 +86,7 @@
         MODULE_SIG_FORCE = yes;
         MODULE_SIG_SHA512 = yes;
         MODULE_SIG_HASH = freeform "sha512";
-        INTEGRITY_MACHINE_KEYRING = no;
+        INTEGRITY_MACHINE_KEYRING = cachyosPkgs.lib.mkForce no;
         SECONDARY_TRUSTED_KEYRING = yes;
         SECONDARY_TRUSTED_KEYRING_SIGNED_BY_BUILTIN = yes;
 
