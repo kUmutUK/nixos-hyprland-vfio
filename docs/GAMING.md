@@ -1,9 +1,9 @@
 # Gaming guide
 
 How the host-side gaming stack in this repository is wired, and which knobs
-are per-game. This guide documents the behavior introduced and pinned by the
-2026-11-24 feature waves; the README keeps provenance and validation records,
-and INSTALLATION.md keeps the machine setup steps.
+are per-game. This guide documents the behavior introduced by the 24 November
+feature waves and the later Flake lock refresh; the README keeps provenance and
+validation records, and INSTALLATION.md keeps the machine setup steps.
 
 ## NTSync (kernel-side game synchronization)
 
@@ -25,7 +25,7 @@ absent, so NTSync is an optimization, not a dependency.
 ## GE Proton (declarative, per game)
 
 `programs.steam.extraCompatPackages = [ pkgs.proton-ge-bin ]` installs the
-nixpkgs GE Proton binary package (GE-Proton11-12 at the currently locked
+nixpkgs GE Proton binary package (GE-Proton11-15 at the 2 December locked
 nixpkgs revision) as a Steam compatibility tool. Select it per game: Steam →
 game Properties → Compatibility → force the use of a specific Steam Play
 compatibility tool → GE-Proton. Valve's Proton remains the global default, and

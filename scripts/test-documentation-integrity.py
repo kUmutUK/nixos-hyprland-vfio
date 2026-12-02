@@ -177,7 +177,7 @@ def extract_release_allowlists(
     releasing: str, workflow: str
 ) -> tuple[list[str], list[str]] | None:
     """Parse the documented and workflow release path lists exactly once."""
-    marker = "**Editable-after-build allowlist (61 unique literal paths; must match the release workflow's editable case exactly):**"
+    marker = "**Editable-after-build allowlist (62 unique literal paths; must match the release workflow's editable case exactly):**"
     if marker not in releasing:
         return None
     documented_block = releasing.partition(marker)[2].partition("\n\n")[0]
@@ -327,8 +327,8 @@ require(
     and len(documented_release_path_list) == len(documented_release_paths)
     and len(workflow_release_path_list) == len(workflow_release_paths)
     and documented_release_paths == workflow_release_paths
-    and len(workflow_release_paths) == 61,
-    "RELEASING.md and release.yml must contain the same unique exhaustive 61-path editable allowlist",
+    and len(workflow_release_paths) == 62,
+    "RELEASING.md and release.yml must contain the same unique exhaustive 62-path editable allowlist",
 )
 require(
     "no wildcard rules or blanket exemptions" in RELEASING
@@ -990,6 +990,7 @@ verification_metadata_paths = {
     "docs/SERPANTINUM.md",
     "docs/BTRFS-AND-KERNEL-MANAGEMENT.md",
     "docs/CACHIX-BINARY-CACHE.md",
+    "docs/EAC-RT-BORE-LTO.md",
     "docs/MIGRATION-GUIDE.md",
     "nixos/hosts/.template/configuration.nix",
     "nixos/hosts/.template/host-settings.nix",
@@ -1976,8 +1977,12 @@ require(
     and "docs/CACHIX-BINARY-CACHE.md" in README
     and "docs/CACHIX-BINARY-CACHE.md" in RELEASING
     and "docs/CACHIX-BINARY-CACHE.md" in RELEASE_WORKFLOW
-    and "docs/CACHIX-BINARY-CACHE.md" in verification_metadata_paths,
-    "Btrfs/kernel and Cachix guides must be reflected in README and both matching documentation-only allowlists",
+    and "docs/CACHIX-BINARY-CACHE.md" in verification_metadata_paths
+    and "docs/EAC-RT-BORE-LTO.md" in README
+    and "docs/EAC-RT-BORE-LTO.md" in RELEASING
+    and "docs/EAC-RT-BORE-LTO.md" in RELEASE_WORKFLOW
+    and "docs/EAC-RT-BORE-LTO.md" in verification_metadata_paths,
+    "Btrfs/kernel, Cachix, and EAC guides must be reflected in README and both matching documentation-only allowlists",
 )
 require(
     "nixosKernelManager = pkgs.callPackage ../../kernel-manager.nix { };" in HOME_NIX

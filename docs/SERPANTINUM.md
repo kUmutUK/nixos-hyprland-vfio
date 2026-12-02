@@ -13,6 +13,16 @@ installation and Nix module reference, the
 and the settings reference. Upstream is licensed AGPL-3.0; this repository
 only consumes it as a pinned input and remains under its own license.
 
+## Current locked input snapshot
+
+At the 2 December 2026 lock snapshot, `nixos/flake.lock` pins the Serpantinum
+source to commit `39664d3a6e974c60466c3d4b39320ea105cc8d0f`; that source's
+`version.txt` reports upstream version 2.6.4. Its nested Nixpkgs input is
+`e713fda5ec9fad59317d86214b1ee646a11896ea`, with Ski at
+`da86be971132601ab1ac3ea39600fc4c002dac2d` and shell wallpapers at
+`ba8e03a6b556550f6261c09590435a0b84182d63`. These are independent locked
+inputs; the shell intentionally does not follow the root system Nixpkgs.
+
 ## What changed and what did not
 
 | Session component | Before | Now |

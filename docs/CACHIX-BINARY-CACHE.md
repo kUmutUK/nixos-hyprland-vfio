@@ -1,6 +1,8 @@
 # Cachix binary cache
 
-This repository uses a project-owned Cachix cache for the custom CachyOS RT-Bore-LTO kernel artifacts.
+This repository uses a project-owned Cachix cache for custom CachyOS kernel
+artifacts. The cache is an optimization only: a missing or untrusted path falls
+back to a local Nix build.
 
 ## Cache dashboard
 
@@ -18,6 +20,50 @@ The URL configured for Nix is:
 https://kumutuk-nixos-hyprland-vfio.cachix.org
 ```
 
-**Important:** the dashboard URL (`app.cachix.org`) is a web interface, not the Nix substituter endpoint. Keep the `.cachix.org` endpoint in `nixConfig.extra-substituters` and the daemon-level `nix.settings.substituters` configuration. Keep the trusted signing public key in the root-managed NixOS `nix.settings.trusted-public-keys` configuration.
+The dashboard URL (`app.cachix.org`) is a web interface, not the Nix
+substituter endpoint. Keep the `.cachix.org` endpoint in
+`nixConfig.extra-substituters` and the daemon-level
+`nix.settings.substituters` configuration. Keep the trusted signing public
+key in the root-managed NixOS `nix.settings.trusted-public-keys` configuration.
 
-The cache workflow and verification commands are documented in the [README's maintainer binary-cache section](../README.md#maintainer-binary-cache-cachix-activation).
+## What the manual publisher caches
+
+The manual **CachyOS kernel binary cache** workflow
+(`.github/workflows/cache.yml`) builds every declared output
+(`out`, `modules`, and `dev`) of:
+
+```nix
+nixosConfigurations.nixos.config.specialisation."eac-rt-bore-lto".configuration.boot.kernelPackages.kernel
+```
+
+It pushes those outputs and their runtime closures. It does **not** publish the
+daily/default kernel or the complete NixOS system toplevel. The separate
+**CachyOS Kernel Build (manual)** workflow builds both the default kernel and
+the EAC specialisation, but it does not publish to Cachix.
+
+At the 2 December 2026 lock snapshot, the CachyOS source is pinned to
+`74cacfa307a5632b0959ad548b7e80a60e637ce7`; its RT-Bore kernel package is
+7.3.7. The EAC specialisation uses a distinct
+`-cachyos-lto-eac` release/module suffix and therefore has store paths
+different from the daily kernel.
+
+The historical Cachix run [#6](https://github.com/kUmutUK/nixos-hyprland-vfio/actions/runs/45585464741)
+completed on 25 November 2026 and published the then-selected daily
+RT-Bore-LTO 7.3.5 outputs. It predates the EAC specialisation and the 2 December
+lock refresh; it does not prove that the current 7.3.7 daily kernel or EAC
+outputs are present. After a kernel input or derivation change, dispatch the
+manual publisher again and verify the exact store paths before relying on a
+cache hit.
+
+## Credentials and verification
+
+The publisher is manual and requires a GitHub Actions secret named
+`CACHIX_AUTH_TOKEN` with write permission. The signing public key is read-only
+in the workflow; restricted daemon trust remains in
+`nixos/hosts/nixos/configuration.nix`, not in a client-supplied flake setting.
+
+Use the [README maintainer binary-cache section](../README.md#maintainer-binary-cache-cachix-activation)
+for the Fish commands that inspect every declared EAC kernel output through
+the local store and the remote Cachix store, and for the dry-run check. A
+successful remote `nix path-info --store` query proves that Cachix advertises
+the path; it does not alone prove that Nix will choose it during a build.
