@@ -225,7 +225,7 @@ Verify the resulting mount with `findmnt /mnt/media` before building or activati
 
 The shipped configuration requires both a real Btrfs `@home` subvolume and an existing child `@home/.snapshots` subvolume. Their target hardware-configuration entries must use the same Btrfs UUID, the expected `subvol=` values, and `neededForBoot = true` for the snapshot mount. A separately mounted `/home/.snapshots` is optional, but the subvolume itself is not. Do not copy sample UUIDs.
 
-For the supported Btrfs Assistant 2.3.x launch path and Flake-based CachyOS kernel management, see [Btrfs and kernel management](docs/BTRFS-AND-KERNEL-MANAGEMENT.md).
+For the supported Btrfs Assistant 2.3.x launch path and Flake-based CachyOS kernel management, see [Btrfs and kernel management](docs/BTRFS-AND-KERNEL-MANAGEMENT.md). The experimental EAC + RT-Bore + ThinLTO boot profile and its Secure Boot limitations are documented in [EAC RT-Bore-LTO](docs/EAC-RT-BORE-LTO.md).
 
 Use the repository checker below in its strict default mode. It validates the configured UUIDs, active `/home` mount, actual Btrfs subvolume names, and the optional exact `/home/.snapshots` mount. The installer calls the same checker with `--allow-missing-snapshots`: a truly absent child is allowed at the early preflight because the installer creates it later inside its rollback-protected transaction; an existing path that is not a Btrfs subvolume is still rejected. The checker uses `sudo` only for privileged `blkid`/Btrfs inspection.
 
@@ -914,6 +914,7 @@ This is a curated map of selected entry points, not a complete inventory of the 
 └── docs/
     ├── GAMING.md
     ├── BTRFS-AND-KERNEL-MANAGEMENT.md
+    ├── EAC-RT-BORE-LTO.md
     ├── MIGRATION-GUIDE.md
     ├── OPTISCALER-MANAGER.md
     └── SERPANTINUM.md
@@ -930,6 +931,7 @@ The root files provide the project entry point, installation guidance, contribut
 - `docs/SERPANTINUM.md`: Serpantinum desktop-shell integration — what it replaces, what it keeps, the keybind map, the settings model, and update/fallback procedures.
 - `docs/MIGRATION-GUIDE.md`: the 2026-11-19 hosts/ restructure — what moved, how to migrate a deployed host, and the post-merge validation sequence.
 - `docs/BTRFS-AND-KERNEL-MANAGEMENT.md`: Btrfs Assistant's Polkit launcher/agent and declarative CachyOS kernel management on NixOS.
+- `docs/EAC-RT-BORE-LTO.md`: experimental EAC kernel specialisation, kernel configuration, separate boot entry, and remaining Secure Boot/signing/Measured Boot prerequisites.
 - `docs/CACHIX-BINARY-CACHE.md`: project Cachix dashboard, Nix substituter endpoint, and trust configuration.
 - `nixos/hosts/.template/`: new-host template with the AMD/VFIO review checklist; copy it to add a second machine.
 - `.git-cliff.toml`, `RELEASING.md`, and `.github/workflows/release.yml`: release-note generation, release procedure, and automated release workflow.
