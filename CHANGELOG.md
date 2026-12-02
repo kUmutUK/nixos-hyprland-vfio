@@ -28,7 +28,7 @@ This file summarizes notable changes in English. The separate Turkish release-by
 ### Documentation and release-status reconciliation — 2026-12-02
 
 - Refresh the release, contributor, and installation records to the latest published v1.6.6 release (Release ID `463398803`, run #75, exact source `9756540f7fc8f33915e4eb7df576ded7580514fb`, source ZIP 463,236 bytes, SHA-256 `7d3af2e83e986ebe223ac1267455315ac42112f79124084302cfb7a80bc74e49`).
-- Document the current CachyOS 7.3.7 pin, Serpantinum 2.6.4, and GE-Proton11-15. Clarify that the Cachix manual workflow publishes the EAC specialisation outputs only, and align the README's cache-inspection commands with that exact specialisation path.
+- Document the current CachyOS 7.3.7 pin, Serpantinum 2.6.4, and GE-Proton11-15. At this documentation-refresh checkpoint, the Cachix workflow targeted only the EAC specialisation; the later 2 December dual-kernel cache update supersedes that scope and aligns the README verification commands with both daily and EAC derivations.
 - Add `docs/EAC-RT-BORE-LTO.md` to the literal documentation-only release allowlist and keep `RELEASING.md`, `release.yml`, and the documentation-integrity regression set synchronized at 62 unique paths.
 - Normal CI #1886 [run](https://github.com/kUmutUK/nixos-hyprland-vfio/actions/runs/46921086552) passed on the pre-refresh `main` source `a09f17c117a71cc82d0b1680ef6997f0f4b84681`. This confirms the normal evaluation/static/regression workflow, not a full system build. Build #26 remains the latest successful full-system result and predates the 2 December lock refresh and EAC profile; a fresh full-system build remains required for those inputs.
 

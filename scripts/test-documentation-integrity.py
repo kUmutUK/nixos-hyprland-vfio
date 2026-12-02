@@ -1817,6 +1817,7 @@ require(
     and "eac_outputs" in CACHE_WORKFLOW
     and "kernel_outputs" in CACHE_WORKFLOW
     and "pathsToPush: ${{ steps.kernel.outputs.paths }}" in CACHE_WORKFLOW
+    and "Build and publish both RT-Bore-LTO kernel profiles" in CACHE_WORKFLOW
     and "Consume existing Cachix kernel outputs (read-only)" in CACHE_WORKFLOW
     and "both the daily/default and EAC RT-Bore-LTO kernel profiles" in CACHE_WORKFLOW
     and "both" in README[README.index("Maintainer binary cache (Cachix) activation"):README.index("Verify every kernel output before a rebuild")]

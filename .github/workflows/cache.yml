@@ -33,7 +33,7 @@ concurrency:
 
 jobs:
   push-kernel:
-    name: Build and publish selected kernel only
+    name: Build and publish both RT-Bore-LTO kernel profiles
     runs-on: ubuntu-24.04
     timeout-minutes: 360
     steps:
