@@ -1,6 +1,6 @@
 # Experimental EAC RT-Bore-LTO kernel profile
 
-This branch adds an opt-in NixOS specialisation named `eac-rt-bore-lto`. It derives a second kernel from the same pinned CachyOS `linux-cachyos-rt-bore-lto` package used by the daily profile.
+This branch adds an opt-in NixOS specialisation named `eac-rt-bore-lto`. It derives a second kernel from the same pinned CachyOS `linux-cachyos-rt-bore-lto` package used by the daily profile. The branch intentionally leaves `nixos/flake.lock` unchanged; the current main-branch lock snapshot resolves the kernel package source to CachyOS 7.3.5. It does not bump the source to match a separately installed or currently running 7.3.6 kernel.
 
 ## What the profile changes
 

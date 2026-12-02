@@ -78,6 +78,8 @@ OPTISCALER_MANAGER_DOC = (ROOT / "docs/OPTISCALER-MANAGER.md").read_text(encodin
 OPTISCALER_MANAGER_SCRIPT = (ROOT / "scripts/optiscaler_manager.py").read_text(encoding="utf-8")
 OPTISCALER_MANAGER_TEST = (ROOT / "scripts/test-optiscaler-manager.py").read_text(encoding="utf-8")
 BTRFS_KERNEL_GUIDE = (ROOT / "docs/BTRFS-AND-KERNEL-MANAGEMENT.md").read_text(encoding="utf-8")
+EAC_KERNEL_GUIDE = (ROOT / "docs/EAC-RT-BORE-LTO.md").read_text(encoding="utf-8")
+CACHE_WORKFLOW = (ROOT / ".github/workflows/cache.yml").read_text(encoding="utf-8")
 KERNEL_MANAGER_SCRIPT = (ROOT / "nixos/kernel-manager.sh").read_text(encoding="utf-8")
 KERNEL_MANAGER_PACKAGE = (ROOT / "nixos/kernel-manager.nix").read_text(encoding="utf-8")
 KERNEL_MANAGER_GUI = (ROOT / "nixos/kernel-manager.cpp").read_text(encoding="utf-8")
@@ -1982,6 +1984,16 @@ require(
     and 'xdg.desktopEntries."nixos-kernel-manager"' in HOME_NIX
     and 'icon = "nixos-kernel-manager";' in HOME_NIX,
     "Home Manager must install the native Qt Kernel Manager and expose its desktop entry",
+)
+
+require(
+    'specialisation."eac-rt-bore-lto".configuration' in FLAKE
+    and "docs/EAC-RT-BORE-LTO.md" in README
+    and 'specialisation."eac-rt-bore-lto"' in KERNEL_BUILD
+    and 'specialisation."eac-rt-bore-lto"' in CACHE_WORKFLOW
+    and "does **not** provide the complete Secure Boot chain" in EAC_KERNEL_GUIDE
+    and "leaves `nixos/flake.lock` unchanged" in EAC_KERNEL_GUIDE,
+    "the experimental EAC RT-Bore-LTO profile, separate build/cache paths, pinned-source boundary, and Secure Boot limitation must remain documented",
 )
 
 if __name__ == "__main__":
