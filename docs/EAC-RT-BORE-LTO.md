@@ -76,7 +76,7 @@ The manual **CachyOS Kernel Build** workflow builds both the default and EAC ker
 
 A successful workflow therefore proves that the locked source evaluates, the generated kernel configuration matches these assertions, and the kernel outputs build. It does **not** prove that the EFI image is signed with an Epic-accepted key, that Secure Boot/TPM measurements pass, or that Fortnite launches.
 
-The manual Cachix publisher caches the EAC kernel's declared `out`, `modules`, and `dev` outputs. It does not sign those outputs for Secure Boot and does not publish a signed boot manager.
+The manual Cachix publisher caches the daily/default RT-Bore-LTO kernel and the EAC kernel, including each derivation's declared `out`, `modules`, and `dev` outputs. Cachix signatures authenticate Nix store paths only; they do not sign either EFI kernel image for Secure Boot or publish a signed boot manager.
 
 ## Required next steps before claiming EAC readiness
 

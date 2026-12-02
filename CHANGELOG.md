@@ -4,6 +4,11 @@ This file summarizes notable changes in English. The separate Turkish release-by
 
 ## [Unreleased]
 
+### Both RT-Bore-LTO kernels published to Cachix — 2026-12-02
+
+- Expand the manual Cachix publisher to build and publish every declared `out`, `modules`, and `dev` output for both the daily/default RT-Bore-LTO kernel and the separate EAC RT-Bore-LTO specialisation, including each output's runtime closure.
+- Update README and cache/EAC guides plus regression assertions to verify both derivations and their separate dry-run substitution paths. Existing cache entries are retained; the manual workflow backfills missing outputs when dispatched.
+
 ### EAC kernel configuration validation and signing boundary — 2026-12-02
 
 - Extend the manual kernel-build workflow to build the generated `kernel.configfile` outputs and assert RT-Bore, PREEMPT_RT, ThinLTO, and the EAC Kconfig requirements before compiling the kernel images.

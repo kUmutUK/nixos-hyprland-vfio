@@ -1023,24 +1023,31 @@ Normal CI also runs the archive, installer, VM, VFIO hook, generated Lua, ShellC
 
 ### Maintainer binary cache (Cachix) activation
 
-The manual `CachyOS kernel binary cache (manual)` workflow (`.github/workflows/cache.yml`) builds every declared output of the `eac-rt-bore-lto` specialisation (`out`, `modules`, and `dev`) with the Nix `^*` output selector, then publishes those store paths and their runtime closures. It targets the EAC specialisation only; it does not publish the daily/default kernel or the complete NixOS system toplevel. Workflow run [#6](https://github.com/kUmutUK/nixos-hyprland-vfio/actions/runs/45585464741) completed successfully on 25 November 2026 for the earlier default RT-Bore-LTO 7.3.5 derivation, before the EAC specialisation and the 2 December lock refresh. That historical run does not prove that the currently locked 7.3.7 daily kernel or EAC outputs are cached. The current EAC derivation has a separate module/version suffix and distinct store paths; run the updated manual workflow from `main` and verify the remote paths before relying on substitution. The project cache remains focused on custom kernels that upstream binary caches do not publish. After any kernel input or derivation change, run the manual workflow again. The cache URL is listed in the `nixConfig.extra-substituters` block of `nixos/flake.nix` and the daemon-level `nix.settings.substituters` list in `nixos/hosts/nixos/configuration.nix`. The Cachix public key is trusted only through the root-managed `nix.settings.trusted-public-keys` list in that NixOS configuration; it is not passed as a flake setting because Nix restricts untrusted clients from changing daemon trust settings. The system toplevel, the pinned LSFG-VK v2 / MAKO Renderer packages, and unrelated packages stay out of this cache.
+The manual `CachyOS kernel binary cache (manual)` workflow (`.github/workflows/cache.yml`) builds every declared output (`out`, `modules`, and `dev`) of **both** the daily/default RT-Bore-LTO kernel and the `eac-rt-bore-lto` specialisation with the Nix `^*` output selector, then publishes both sets of store paths and their runtime closures. It does not publish the complete NixOS system toplevel. Workflow run [#6](https://github.com/kUmutUK/nixos-hyprland-vfio/actions/runs/45585464741) completed successfully on 25 November 2026 for the earlier daily RT-Bore-LTO 7.3.5 derivation; it predates the 2 December 7.3.7 lock refresh and the EAC specialisation, so it does not prove that either current profile's outputs are cached. The updated manual workflow must be dispatched from `main` after a kernel input or derivation change, and the remote paths for both derivations must be verified before relying on substitution. The project cache remains focused on the two custom kernel profiles that upstream binary caches do not publish. The cache URL is listed in the `nixConfig.extra-substituters` block of `nixos/flake.nix` and the daemon-level `nix.settings.substituters` list in `nixos/hosts/nixos/configuration.nix`. The Cachix public key is trusted only through the root-managed `nix.settings.trusted-public-keys` list in that NixOS configuration; it is not passed as a flake setting because Nix restricts untrusted clients from changing daemon trust settings. The system toplevel, the pinned LSFG-VK v2 / MAKO Renderer packages, and unrelated packages stay out of this cache.
 
 **Verify every kernel output before a rebuild.** Run these from the deployed `/etc/nixos/nixos` flake directory (or the repository's `nixos/` directory). Nix 2.33's derivation JSON reports output path basenames here, so prepend `/nix/store/` before querying them. Run the remote query as root so the restricted `store` setting is not discarded by the client.
 
 ```fish
 set CACHE "https://kumutuk-nixos-hyprland-vfio.cachix.org"
+set DEFAULT_KERNEL_DRV (sudo nix eval --raw '.#nixosConfigurations.nixos.config.boot.kernelPackages.kernel.drvPath')
 set EAC_KERNEL_DRV (sudo nix eval --raw '.#nixosConfigurations.nixos.config.specialisation."eac-rt-bore-lto".configuration.boot.kernelPackages.kernel.drvPath')
-for OUTPUT in (sudo nix derivation show "$EAC_KERNEL_DRV" | jq -r '.derivations[] | .outputs[] | .path')
-    set STORE_PATH "/nix/store/$OUTPUT"
-    echo "=== $STORE_PATH"
-    sudo nix path-info "$STORE_PATH"; or echo "LOCAL MISSING"
-    sudo nix path-info --store "$CACHE" "$STORE_PATH"; or echo "CACHIX MISSING"
+
+for KERNEL_DRV in $DEFAULT_KERNEL_DRV $EAC_KERNEL_DRV
+    for OUTPUT in (sudo nix derivation show "$KERNEL_DRV" | jq -r '.derivations[] | .outputs[] | .path')
+        set STORE_PATH "/nix/store/$OUTPUT"
+        echo "=== $STORE_PATH"
+        sudo nix path-info "$STORE_PATH"; or echo "LOCAL MISSING"
+        sudo nix path-info --store "$CACHE" "$STORE_PATH"; or echo "CACHIX MISSING"
+    end
 end
+
+# Check substitutions for both kernel derivations independently.
+sudo nix build --dry-run --no-link --no-update-lock-file '.#nixosConfigurations.nixos.config.boot.kernelPackages.kernel^*'
 sudo nix build --dry-run --no-link --no-update-lock-file '.#nixosConfigurations.nixos.config.specialisation."eac-rt-bore-lto".configuration.boot.kernelPackages.kernel^*'
 sudo nixos-rebuild dry-build --flake /etc/nixos/nixos#nixos
 ```
 
-All three EAC-specialisation outputs should resolve from Cachix after a successful run of the updated publisher. A successful `nix path-info --store` query proves that the remote cache advertises a path; it does not alone prove that Nix will choose it during a build. The EAC-specific `nix build --dry-run` should plan substitutions rather than local EAC-kernel builds when all required outputs are available and trusted. The separate `nixos-rebuild dry-build` checks the normal system/default-kernel path; the EAC-only publisher does not guarantee that the daily default kernel's 7.3.7 outputs are cached. Dependent system derivations may still need building. Keep signature verification enabled; do not add ordinary desktop users to `trusted-users` to work around a cache miss.
+All declared outputs of both the daily/default and EAC specialisation should resolve from Cachix after a successful run of the updated publisher. A successful `nix path-info --store` query proves that the remote cache advertises a path; it does not alone prove that Nix will choose it during a build. Run both `nix build --dry-run` checks: each should plan substitutions rather than local kernel builds when all required outputs are available and trusted. The separate `nixos-rebuild dry-build` checks the normal system/default-kernel path; dependent system derivations may still need building. Keep signature verification enabled; do not add ordinary desktop users to `trusted-users` to work around a cache miss.
 
 After a kernel flake-input bump, re-run the workflow once so the cache serves all outputs for the new revision before hosts rebuild. The `CachyOS Kernel Build (manual)` and `Full NixOS System Build` workflows consume the cache read-only with the same pinned public key, so kernel phases can substitute when each required output is present and trusted (changed kernel inputs or configuration produce new store paths and require a new cache entry or a local build). The write token stays in the `CACHIX_AUTH_TOKEN` secret; the run fails fast with a clear error if that secret is missing. If the cache is ever recreated, update the cache URL in the flake's `extra-substituters` and the NixOS `substituters` list, and update the signing key only in the NixOS `trusted-public-keys` list and the read-only workflow configuration.
 

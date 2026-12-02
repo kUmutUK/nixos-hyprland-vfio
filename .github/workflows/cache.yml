@@ -1,11 +1,10 @@
 name: CachyOS kernel binary cache (manual)
 
-# Build the EAC RT-Bore-LTO specialisation kernel's complete set of declared outputs
-# (out, modules, and dev) and publish those output paths plus their runtime
-# closures. Publishing only the default "out" leaves split outputs unavailable
-# to NixOS system builds. Do not cache the complete NixOS toplevel or unrelated
-# packages: this keeps the project's 5 GB Cachix allocation focused on the
-# custom kernel.
+# Build both the daily/default and EAC RT-Bore-LTO kernel profiles, collecting
+# every declared output (out, modules, and dev) from each derivation. Publish
+# those kernel output paths plus their runtime closures. Do not cache the full
+# NixOS toplevel or unrelated packages: this keeps the project's 5 GB Cachix
+# allocation focused on the two custom kernel profiles.
 # Cachix signatures authenticate Nix store paths only. They do not sign the EFI
 # kernel image or boot manager and do not make these outputs EAC-ready.
 #
@@ -57,9 +56,9 @@ jobs:
       - name: Report available disk space
         run: df -h "$GITHUB_WORKSPACE" "$RUNNER_TEMP"
 
-      - name: Consume the existing Cachix kernel output (read-only)
-        # Reuse the already-published default output while filling the missing
-        # split outputs, rather than downloading/building it again on the runner.
+      - name: Consume existing Cachix kernel outputs (read-only)
+        # Reuse any outputs already published for either kernel profile.
+        # Missing outputs are built locally and published below.
         run: |
           sudo mkdir -p /etc/nix
           {
@@ -68,19 +67,34 @@ jobs:
           } | sudo tee -a /etc/nix/nix.conf
           sudo systemctl restart nix-daemon
 
-      - name: Build every declared EAC RT-Bore-LTO specialisation output
+      - name: Build every declared output of both RT-Bore-LTO kernel profiles
         id: kernel
         working-directory: nixos
         run: |
           set -euo pipefail
-          kernel_outputs="$(nix build --no-link --print-out-paths --show-trace \
+          default_outputs="$(nix build --no-link --print-out-paths --show-trace \
+            --no-update-lock-file \
+            '.#nixosConfigurations.nixos.config.boot.kernelPackages.kernel^*')"
+          eac_outputs="$(nix build --no-link --print-out-paths --show-trace \
             --no-update-lock-file \
             '.#nixosConfigurations.nixos.config.specialisation."eac-rt-bore-lto".configuration.boot.kernelPackages.kernel^*')"
-          test -n "$kernel_outputs"
-          while IFS= read -r kernel_path; do
+          test -n "$default_outputs"
+          test -n "$eac_outputs"
+
+          printf '%s\n' "$default_outputs" | while IFS= read -r kernel_path; do
             test -e "$kernel_path"
-            printf 'Kernel output: %s\n' "$kernel_path"
-          done <<< "$kernel_outputs"
+            printf 'Daily kernel output: %s\n' "$kernel_path"
+          done
+          printf '%s\n' "$eac_outputs" | while IFS= read -r kernel_path; do
+            test -e "$kernel_path"
+            printf 'EAC kernel output: %s\n' "$kernel_path"
+          done
+
+          # Combine all declared outputs from both profiles without duplicates.
+          kernel_outputs="$(printf '%s\n%s\n' "$default_outputs" "$eac_outputs" | awk 'NF && !seen[$0]++')"
+          test -n "$kernel_outputs"
+          kernel_output_count="$(printf '%s\n' "$kernel_outputs" | wc -l)"
+          echo "Collected $kernel_output_count unique kernel output paths from both profiles."
 
           # cachix-action's pathsToPush accepts a whitespace-separated list.
           kernel_paths="$(printf '%s\n' "$kernel_outputs" | paste -sd ' ' -)"

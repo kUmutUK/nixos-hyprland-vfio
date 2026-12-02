@@ -1811,11 +1811,17 @@ require(
     and "CachyOS kernel binary cache (manual)" in README
     and "cachix-action" in CACHE_WORKFLOW
     and "secrets.CACHIX_AUTH_TOKEN" in CACHE_WORKFLOW
-    and "boot.kernelPackages.kernel" in CACHE_WORKFLOW
-    and "kernel^*" in CACHE_WORKFLOW
+    and ".#nixosConfigurations.nixos.config.boot.kernelPackages.kernel^*" in CACHE_WORKFLOW
+    and "specialisation.\"eac-rt-bore-lto\".configuration.boot.kernelPackages.kernel^*" in CACHE_WORKFLOW
+    and "default_outputs" in CACHE_WORKFLOW
+    and "eac_outputs" in CACHE_WORKFLOW
     and "kernel_outputs" in CACHE_WORKFLOW
     and "pathsToPush: ${{ steps.kernel.outputs.paths }}" in CACHE_WORKFLOW
-    and "Consume the existing Cachix kernel output (read-only)" in CACHE_WORKFLOW
+    and "Consume existing Cachix kernel outputs (read-only)" in CACHE_WORKFLOW
+    and "both the daily/default and EAC RT-Bore-LTO kernel profiles" in CACHE_WORKFLOW
+    and "both" in README[README.index("Maintainer binary cache (Cachix) activation"):README.index("Verify every kernel output before a rebuild")]
+    and "DEFAULT_KERNEL_DRV" in README
+    and "nix build --dry-run --no-link --no-update-lock-file" in README
     and CACHE_URL in CACHE_WORKFLOW
     and CACHE_KEY in CACHE_WORKFLOW
     and "CachyOS kernel binary cache (manual)" in CACHE_WORKFLOW
