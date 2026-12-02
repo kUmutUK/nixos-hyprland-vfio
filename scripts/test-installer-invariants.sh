@@ -1119,8 +1119,16 @@ if ! grep -Fq 'boot.kernelPackages = rtBoreLtoV3KernelPackagesFor config.kumutuk
   || ! grep -Fq 'linux-cachyos-rt-bore-lto.override {' "$FLAKE" \
   || ! grep -Fq 'bbr3 = true;' "$FLAKE" \
   || ! grep -Fq 'inherit kcfi;' "$FLAKE" \
-  || ! grep -Fq 'processorOpt = "x86_64-v3";' "$FLAKE"; then
-  echo "FAIL: the flake must derive the RT-Bore-LTO x86-64-v3 kernel with built-in BBRv3 and opt-in KCFI." >&2
+  || ! grep -Fq 'processorOpt = "x86_64-v3";' "$FLAKE" \
+  || ! grep -Fq 'pname = "linux-cachyos-rt-bore-lto-eac";' "$FLAKE" \
+  || ! grep -Fq 'structuredExtraConfig = eacKernelStructuredExtraConfig;' "$FLAKE" \
+  || ! grep -Fq 'specialisation."eac-rt-bore-lto".configuration' "$FLAKE" \
+  || ! grep -Fq 'LOCK_DOWN_KERNEL_FORCE_INTEGRITY = yes;' "$FLAKE" \
+  || ! grep -Fq 'MODULE_SIG_FORCE = yes;' "$FLAKE" \
+  || ! grep -Fq 'SECONDARY_TRUSTED_KEYRING_SIGNED_BY_BUILTIN = yes;' "$FLAKE" \
+  || ! grep -Fq '"sysctl.kernel.kexec_load_disabled=1"' "$FLAKE" \
+  || ! grep -Fq '"iommu.passthrough=0"' "$FLAKE"; then
+  echo "FAIL: the flake must preserve the daily RT-Bore-LTO kernel and provide a separate EAC + RT-Bore + ThinLTO x86-64-v3 profile with enforced lockdown/module signatures." >&2
   exit 1
 fi
 

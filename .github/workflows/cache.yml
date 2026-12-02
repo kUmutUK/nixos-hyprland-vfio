@@ -1,6 +1,6 @@
 name: CachyOS kernel binary cache (manual)
 
-# Build the selected RT-Bore-LTO kernel's complete set of declared outputs
+# Build the EAC RT-Bore-LTO specialisation kernel's complete set of declared outputs
 # (out, modules, and dev) and publish those output paths plus their runtime
 # closures. Publishing only the default "out" leaves split outputs unavailable
 # to NixOS system builds. Do not cache the complete NixOS toplevel or unrelated
@@ -66,14 +66,14 @@ jobs:
           } | sudo tee -a /etc/nix/nix.conf
           sudo systemctl restart nix-daemon
 
-      - name: Build every declared RT-Bore-LTO kernel output
+      - name: Build every declared EAC RT-Bore-LTO specialisation output
         id: kernel
         working-directory: nixos
         run: |
           set -euo pipefail
           kernel_outputs="$(nix build --no-link --print-out-paths --show-trace \
             --no-update-lock-file \
-            '.#nixosConfigurations.nixos.config.boot.kernelPackages.kernel^*')"
+            '.#nixosConfigurations.nixos.config.specialisation."eac-rt-bore-lto".configuration.boot.kernelPackages.kernel^*')"
           test -n "$kernel_outputs"
           while IFS= read -r kernel_path; do
             test -e "$kernel_path"

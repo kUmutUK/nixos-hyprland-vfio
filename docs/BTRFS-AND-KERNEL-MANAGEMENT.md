@@ -48,6 +48,8 @@ Kernel selection remains declarative in `nixos/flake.nix`:
 boot.kernelPackages = rtBoreLtoV3KernelPackagesFor config.kumutuk.host.kernelKcfi;
 ```
 
+The experimental `eac-rt-bore-lto` specialisation adds a separate EAC-configured RT-Bore + ThinLTO boot entry without replacing the daily kernel. It is a kernel-configuration experiment, not a completed Secure Boot deployment; signing, trusted bootloader enrollment, and measured UKI setup remain separate prerequisites. See [EAC RT-Bore-LTO](EAC-RT-BORE-LTO.md) before selecting that entry.
+
 The repository includes a **native Qt 6 NixOS Kernel Manager desktop app**. Its layout follows the compact, table-first approach of CachyOS Kernel Manager: one main window, a kernel/version/category/status table, a short status line, and a small row of action buttons. System information and the Flake kernel expression open in separate read-only dialogs rather than occupying permanent navigation pages. The layout borrows the visual simplicity, not CachyOS's Arch package-install behavior: this app manages the single kernel declared by the NixOS Flake and does not install or remove arbitrary kernel packages. Launch it from the application menu (**NixOS Kernel Manager**) or run:
 
 ```bash

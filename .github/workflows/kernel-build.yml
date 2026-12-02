@@ -41,14 +41,18 @@ jobs:
       - name: Report available disk space
         run: df -h "$GITHUB_WORKSPACE" "$RUNNER_TEMP"
 
-      - name: Build only the configured kernel package
+      - name: Build the default and EAC RT-Bore-LTO kernel packages
         working-directory: nixos
         run: |
           set -euo pipefail
           kernel_out="$(nix build --no-link --print-out-paths --show-trace \
             --no-update-lock-file \
             .#nixosConfigurations.nixos.config.boot.kernelPackages.kernel)"
-          printf 'Built kernel output: %s\n' "$kernel_out"
+          eac_kernel_out="$(nix build --no-link --print-out-paths --show-trace \
+            --no-update-lock-file \
+            '.#nixosConfigurations.nixos.config.specialisation."eac-rt-bore-lto".configuration.boot.kernelPackages.kernel')"
+          printf 'Built default kernel output: %s\n' "$kernel_out"
+          printf 'Built EAC kernel output: %s\n' "$eac_kernel_out"
 
       - name: Verify the lock file was not rewritten
         run: |

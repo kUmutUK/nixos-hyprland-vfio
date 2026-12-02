@@ -4,6 +4,12 @@ This file summarizes notable changes in English. The separate Turkish release-by
 
 ## [Unreleased]
 
+### Experimental EAC RT-Bore-LTO kernel profile — 2026-12-02
+
+- Add a separate `eac-rt-bore-lto` NixOS specialisation derived from the repository's pinned CachyOS RT-Bore-LTO kernel, retaining x86-64-v3, BBRv3, optional KCFI, and ThinLTO while enabling EAC lockdown, BPF-LSM, signed-module, translated-IOMMU, and kexec restrictions.
+- Keep the existing daily RT-Bore-LTO kernel as the default boot entry and fallback. Extend the manual kernel-build and Cachix workflows to build/check and publish the EAC specialisation outputs, and add regression coverage for the specialisation, workflow targets, pinned-source boundary, and signing caveats.
+- This branch does not contain private signing material, enroll firmware keys, sign systemd-boot, or enable measured UKI/TPM boot. It is not a claim of complete Fortnite/EAC eligibility or target-host validation; consult `docs/EAC-RT-BORE-LTO.md`.
+
 ### GameMode wallpaper watchdog synchronization — 2026-11-30
 
 - Relay both GameMode `GameRegistered` and `GameUnregistered` D-Bus transitions to the live-wallpaper watchdog. The watchdog now reevaluates the active GameMode client count even when no Hyprland window event occurs, while the refresh is disabled when no live-wallpaper monitor is configured.

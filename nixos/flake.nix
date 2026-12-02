@@ -68,6 +68,55 @@
         cachyosKernelHelpers.kernelModuleLLVMOverride (
           cachyosPkgs.linuxKernel.packagesFor (rtBoreLtoV3KernelFor kcfi)
         );
+
+      # Derive the EAC profile from the same pinned RT-Bore-LTO source.
+      # Signing credentials and firmware keys are deliberately not stored here.
+      eacKernelStructuredExtraConfig =
+        with cachyosPkgs.lib.kernel;
+        {
+          SECURITY_LOCKDOWN_LSM = yes;
+          SECURITY_LOCKDOWN_LSM_EARLY = yes;
+          LOCK_DOWN_KERNEL_FORCE_NONE = no;
+          LOCK_DOWN_KERNEL_FORCE_INTEGRITY = yes;
+          LOCK_DOWN_KERNEL_FORCE_CONFIDENTIALITY = no;
+
+          BPF_SYSCALL = yes;
+          BPF_LSM = yes;
+
+          MODULE_SIG = yes;
+          MODULE_SIG_ALL = yes;
+          MODULE_SIG_FORCE = yes;
+          MODULE_SIG_SHA512 = yes;
+          MODULE_SIG_HASH = freeform "sha512";
+          INTEGRITY_MACHINE_KEYRING = no;
+          SECONDARY_TRUSTED_KEYRING = yes;
+          SECONDARY_TRUSTED_KEYRING_SIGNED_BY_BUILTIN = yes;
+
+          HIBERNATION = no;
+          ACPI_TABLE_UPGRADE = no;
+          IOMMU_DEFAULT_PASSTHROUGH = no;
+          PCI_ACS_OVERRIDE = no;
+
+          LOCALVERSION = freeform "-cachyos-lto-eac";
+        };
+      rtBoreLtoV3EacKernelFor =
+        kcfi:
+        let
+          baseKernel = cachyos-kernel.legacyPackages.${system}.linux-cachyos-rt-bore-lto;
+        in
+        baseKernel.override {
+          pname = "linux-cachyos-rt-bore-lto-eac";
+          modDirVersion = "${baseKernel.version}-cachyos-lto-eac";
+          processorOpt = "x86_64-v3";
+          bbr3 = true;
+          inherit kcfi;
+          structuredExtraConfig = eacKernelStructuredExtraConfig;
+        };
+      rtBoreLtoV3EacKernelPackagesFor =
+        kcfi:
+        cachyosKernelHelpers.kernelModuleLLVMOverride (
+          cachyosPkgs.linuxKernel.packagesFor (rtBoreLtoV3EacKernelFor kcfi)
+        );
       # LSFG-VK v2 is licensed CC BY-NC-ND 4.0, so allow it explicitly for this
       # standalone package output while keeping the main package set unchanged.
       pkgsUnfree = import nixpkgs {
@@ -103,6 +152,33 @@
             # remain enabled; only the kernel CPU baseline is raised.
             nixpkgs.overlays = [ cachyos-kernel.overlays.pinned ];
             boot.kernelPackages = rtBoreLtoV3KernelPackagesFor config.kumutuk.host.kernelKcfi;
+
+            # Keep the daily profile as the default boot entry; EAC experiments
+            # use a separate, explicitly selectable RT-Bore-LTO specialisation.
+            specialisation."eac-rt-bore-lto".configuration =
+              { config, lib, ... }:
+              {
+                boot.kernelPackages = lib.mkForce (
+                  rtBoreLtoV3EacKernelPackagesFor config.kumutuk.host.kernelKcfi
+                );
+
+                # Preserve AppArmor, add lockdown/integrity, and keep BPF last.
+                security.lsm = lib.mkForce [
+                  "landlock"
+                  "lockdown"
+                  "yama"
+                  "integrity"
+                  "apparmor"
+                  "bpf"
+                ];
+
+                boot.kernelParams = lib.mkAfter [
+                  "lockdown=integrity"
+                  "iommu.passthrough=0"
+                  "module.sig_enforce=1"
+                  "sysctl.kernel.kexec_load_disabled=1"
+                ];
+              };
             # Hyprland, its companion tools, and xdg-desktop-portal-hyprland
             # come from the same nixpkgs revision to keep their ABI consistent.
             # Keep shared system packages declared in configuration.nix only;
