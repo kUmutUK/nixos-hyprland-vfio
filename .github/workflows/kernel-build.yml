@@ -55,46 +55,46 @@ jobs:
           test -s "$eac_config"
 
           require_enabled() {
-            local config_file="$1" option="$2"
-            if ! grep -Fxq "CONFIG_$option=y" "$config_file"; then
-              echo "::error::Expected CONFIG_$option=y in $config_file"
-              grep -E "^(CONFIG_$option=|# CONFIG_$option is not set)" "$config_file" || true
+            local config_file="$1" symbol="$2"
+            if ! grep -Fxq "$symbol=y" "$config_file"; then
+              echo "::error::Expected $symbol=y in $config_file"
+              grep -E "^($symbol=|# $symbol is not set)" "$config_file" || true
               exit 1
             fi
           }
           require_disabled() {
-            local config_file="$1" option="$2"
-            if ! grep -Fxq "# CONFIG_$option is not set" "$config_file"; then
-              echo "::error::Expected CONFIG_$option to be disabled in $config_file"
-              grep -E "^(CONFIG_$option=|# CONFIG_$option is not set)" "$config_file" || true
+            local config_file="$1" symbol="$2"
+            if ! grep -Fxq "# $symbol is not set" "$config_file"; then
+              echo "::error::Expected $symbol to be disabled in $config_file"
+              grep -E "^($symbol=|# $symbol is not set)" "$config_file" || true
               exit 1
             fi
           }
           require_string() {
-            local config_file="$1" option="$2" value="$3"
-            if ! grep -Fxq "CONFIG_$option=\"$value\"" "$config_file"; then
-              echo "::error::Expected CONFIG_$option=\"$value\" in $config_file"
+            local config_file="$1" symbol="$2" value="$3"
+            if ! grep -Fxq "$symbol=\"$value\"" "$config_file"; then
+              echo "::error::Expected $symbol=\"$value\" in $config_file"
               exit 1
             fi
           }
 
           for config_file in "$default_config" "$eac_config"; do
-            require_enabled "$config_file" SCHED_BORE
-            require_enabled "$config_file" PREEMPT_RT
-            require_enabled "$config_file" LTO_CLANG_THIN
+            require_enabled "$config_file" CONFIG_SCHED_BORE
+            require_enabled "$config_file" CONFIG_PREEMPT_RT
+            require_enabled "$config_file" CONFIG_LTO_CLANG_THIN
           done
 
-          for option in SECURITY_LOCKDOWN_LSM SECURITY_LOCKDOWN_LSM_EARLY \
-                        LOCK_DOWN_KERNEL_FORCE_INTEGRITY BPF_SYSCALL BPF_LSM \
-                        MODULE_SIG MODULE_SIG_ALL MODULE_SIG_FORCE MODULE_SIG_SHA512 \
-                        SECONDARY_TRUSTED_KEYRING SECONDARY_TRUSTED_KEYRING_SIGNED_BY_BUILTIN; do
-            require_enabled "$eac_config" "$option"
+          for symbol in CONFIG_SECURITY_LOCKDOWN_LSM CONFIG_SECURITY_LOCKDOWN_LSM_EARLY \
+                        CONFIG_LOCK_DOWN_KERNEL_FORCE_INTEGRITY CONFIG_BPF_SYSCALL CONFIG_BPF_LSM \
+                        CONFIG_MODULE_SIG CONFIG_MODULE_SIG_ALL CONFIG_MODULE_SIG_FORCE CONFIG_MODULE_SIG_SHA512 \
+                        CONFIG_SECONDARY_TRUSTED_KEYRING CONFIG_SECONDARY_TRUSTED_KEYRING_SIGNED_BY_BUILTIN; do
+            require_enabled "$eac_config" "$symbol"
           done
-          require_string "$eac_config" MODULE_SIG_HASH sha512
+          require_string "$eac_config" CONFIG_MODULE_SIG_HASH sha512
 
-          for option in INTEGRITY_MACHINE_KEYRING HIBERNATION ACPI_TABLE_UPGRADE \
-                        IOMMU_DEFAULT_PASSTHROUGH PCI_ACS_OVERRIDE; do
-            require_disabled "$eac_config" "$option"
+          for symbol in CONFIG_INTEGRITY_MACHINE_KEYRING CONFIG_HIBERNATION CONFIG_ACPI_TABLE_UPGRADE \
+                        CONFIG_IOMMU_DEFAULT_PASSTHROUGH CONFIG_PCI_ACS_OVERRIDE; do
+            require_disabled "$eac_config" "$symbol"
           done
 
           echo "Default and EAC kernel .config assertions passed."
