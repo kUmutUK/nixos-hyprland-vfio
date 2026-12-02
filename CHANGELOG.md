@@ -10,6 +10,11 @@ This file summarizes notable changes in English. The separate Turkish release-by
 - Keep the existing daily RT-Bore-LTO kernel as the default boot entry and fallback. Extend the manual kernel-build and Cachix workflows to build/check and publish the EAC specialisation outputs, and add regression coverage for the specialisation, workflow targets, pinned-source boundary, and signing caveats.
 - This branch does not contain private signing material, enroll firmware keys, sign systemd-boot, or enable measured UKI/TPM boot. It is not a claim of complete Fortnite/EAC eligibility or target-host validation; consult `docs/EAC-RT-BORE-LTO.md`.
 
+### Weekly Flake lock refresh — 2026-12-02
+
+- Weekly Flake update PR #56 merged as commit `f590489303dca0f60887d423955d3a6ac0a8934a`; the merge changed only `nixos/flake.lock`. The current root Nixpkgs revision is `c555305170f8bdcc9d420912c04cdf3d6d61d08c`, the nested CachyOS Nixpkgs revision is `478c8314389ef60a6286b825d8ab363ab62f73bd`, and the CachyOS kernel source revision is `74cacfa307a5632b0959ad548b7e80a60e637ce7`. Resolve the root node via `root.inputs.nixpkgs` and the nested package set via `cachyos-kernel.inputs.nixpkgs`; the identically named lock nodes are not interchangeable.
+- Full-system Build #26 [run](https://github.com/kUmutUK/nixos-hyprland-vfio/actions/runs/46768639093) succeeded on exact source `9756540f7fc8f33915e4eb7df576ded7580514fb` using the prior 24 November tuple (CachyOS `306480b9096055a06503167f975c027e244dd839`, nested `616ae05a769a23c143b19746b6a3b06366a9a28f`, root `2786a2a72088ecf32aea5b3ec52099e6a7cff78f`). That scheduled build predates PR #56 and the EAC specialisation commit `caef3c074998074a22de0ce190edd6f07696c38c`; it does not validate the refreshed lock or the EAC profile. A full-system build against the refreshed lock and current main remains outstanding.
+
 ### GameMode wallpaper watchdog synchronization — 2026-11-30
 
 - Relay both GameMode `GameRegistered` and `GameUnregistered` D-Bus transitions to the live-wallpaper watchdog. The watchdog now reevaluates the active GameMode client count even when no Hyprland window event occurs, while the refresh is disabled when no live-wallpaper monitor is configured.
