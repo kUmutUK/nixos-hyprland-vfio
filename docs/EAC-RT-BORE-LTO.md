@@ -1,53 +1,94 @@
 # Experimental EAC RT-Bore-LTO kernel profile
 
-The repository's `main` branch contains an opt-in NixOS specialisation named `eac-rt-bore-lto`. It derives a second kernel from the same locked CachyOS `linux-cachyos-rt-bore-lto` package used by the daily profile, while keeping a distinct kernel release/module suffix. The EAC profile was added in PR #55, whose feature branch leaves `nixos/flake.lock` unchanged; the subsequent weekly lock update PR #56 later changed the source inputs. At the 2 December 2026 lock snapshot, `nixos/flake.lock` pins CachyOS source `74cacfa307a5632b0959ad548b7e80a60e637ce7`, whose `kernel-cachyos/version.json` resolves the RT-Bore package to 7.3.7. The nested CachyOS Nixpkgs revision is `478c8314389ef60a6286b825d8ab363ab62f73bd`; the root Nixpkgs revision is `c555305170f8bdcc9d420912c04cdf3d6d61d08c`. The package follows the lock, not an independently installed or currently running kernel.
+## Status
 
-The 2 December Normal CI #1886 [run](https://github.com/kUmutUK/nixos-hyprland-vfio/actions/runs/46921086552) passed on the pre-documentation-refresh `main` SHA `a09f17c117a71cc82d0b1680ef6997f0f4b84681`. That workflow evaluates the flake and runs static/regression checks; it does not build this EAC kernel. Full-system Build #26 [run](https://github.com/kUmutUK/nixos-hyprland-vfio/actions/runs/46768639093) predates PR #55 and PR #56, so it does not validate this profile or the refreshed lock. The manual kernel-build workflow builds the default and EAC kernels; the manual cache workflow publishes the EAC outputs only. Treat EAC compilation, cache publication, target-host selection, and post-boot checks as unverified until those exact actions/results are recorded.
+This repository has an **opt-in kernel-configuration profile** named `eac-rt-bore-lto`. It is derived from the locked CachyOS `linux-cachyos-rt-bore-lto` package and does not replace the daily/default kernel.
 
-## What the profile changes
+**It is not yet an EAC-ready signed boot path.** The Nix derivation enables EAC-related kernel configuration and the build workflow checks the generated `.config`, but the Nix-built EAC kernel image is not signed with an Epic-accepted key. This repository also does not yet provide the matching distribution-signed boot manager or a configured and verified TPM measured-boot chain.
 
-The EAC kernel keeps the repository's existing kernel choices:
+| Area | Repository status |
+|---|---|
+| CachyOS RT-Bore scheduler + PREEMPT_RT | Configured; build validation is required for each locked input |
+| Clang ThinLTO | Configured; build validation is required for each locked input |
+| EAC-oriented kernel Kconfig | Configured and checked by the manual kernel-build workflow |
+| Automatic module signing / mandatory signature enforcement | Kconfig enabled; this does not establish a well-known signing identity |
+| EFI kernel image signed by an Epic-trusted key | **Not implemented** |
+| Matching signed boot manager / Secure Boot chain | **Not implemented** |
+| TPM 2.0 measured-boot verification | **Not implemented** |
+| Fortnite/EAC launch on this NixOS host | **Not validated** |
+
+Do not describe the profile, its kernel image, or the Cachix outputs as Epic-signed or Fortnite-ready.
+
+## Kernel source and configuration
+
+The EAC profile keeps the project's kernel choices:
 
 - CachyOS RT-Bore scheduler patches and `PREEMPT_RT`.
 - Clang ThinLTO.
 - x86-64-v3 CPU baseline.
-- Built-in BBRv3 and the host's existing optional KCFI selection.
-- A distinct kernel release/module directory suffix (`-cachyos-lto-eac`) so modules and boot artifacts do not collide with the daily kernel.
+- BBRv3 and the host's existing optional KCFI selection.
+- A distinct kernel release/module suffix (`-cachyos-lto-eac`) so its artifacts do not collide with the daily kernel.
 
-It additionally sets the EAC-oriented kernel configuration:
+It additionally enables the EAC-oriented kernel configuration:
 
-- Lockdown LSM enabled early, with the default mode forced to integrity.
+- Lockdown LSM enabled early and forced to integrity mode.
 - BPF syscall and BPF LSM enabled.
-- Module signing, automatic signing of built modules, SHA-512 signing, and mandatory signature enforcement.
-- The secondary trusted keyring is restricted to keys built into the kernel; the machine/MOK keyring is disabled.
+- Module signing, signing of built modules, SHA-512, and mandatory signature enforcement.
+- The secondary trusted keyring restricted to built-in keys; the machine/MOK keyring disabled.
 - Hibernation and ACPI table upgrade disabled.
 - IOMMU passthrough and PCI ACS override disabled.
 
-The specialisation also adds boot parameters for integrity lockdown, translated IOMMU operation, module-signature enforcement, and disabling kexec at boot. Its LSM order retains AppArmor and places BPF last.
+The separate specialisation also adds `lockdown=integrity`, `iommu.passthrough=0`, `module.sig_enforce=1`, and `sysctl.kernel.kexec_load_disabled=1`. Its LSM order retains AppArmor and places BPF last.
 
-## Default boot entry and fallback
+### Relationship to CachyOS's EAC PKGBUILD
 
-The existing `boot.kernelPackages` selection remains the default. NixOS generates a separate systemd-boot entry for `eac-rt-bore-lto`; selecting the specialisation is an explicit boot-time choice. The profile does not silently replace the normal desktop kernel.
+CachyOS's current `linux-cachyos-eac/PKGBUILD` exposes `rt-bore` as a scheduler choice and `thin` as an LLVM LTO choice. Those upstream options establish that RT-Bore + PREEMPT_RT + ThinLTO can coexist with the EAC configuration.
 
-The manual **CachyOS Kernel Build (manual)** workflow builds both the default kernel and the EAC specialisation. The manual **CachyOS kernel binary cache (manual)** workflow publishes the EAC profile's declared kernel outputs and runtime closures to the project Cachix cache. Neither workflow activates the kernel on the target machine.
+That PKGBUILD also has a separate Secure Boot signing stage: EAC mode requires `_eac_sbsign_key` and `_eac_sbsign_cert`, stops if either is missing, and uses `sbsign` for the kernel image. Its packaging functions also sign supported out-of-tree modules. The Nix expression in this repository derives from the Nix CachyOS `linux-cachyos-rt-bore-lto` package; it does **not** automatically inherit the Arch PKGBUILD's signing, package-installation, signed-systemd-boot, or `eac-setup` machinery.
 
-## Important: kernel configuration is not complete EAC attestation
+`MODULE_SIG_ALL = yes` means the kernel build signs modules using its configured module-signing certificate. It does not prove that the certificate is one Epic accepts. Cachix signatures authenticate Nix store paths only; they do not sign the EFI kernel image or boot manager.
 
-This specialisation only implements the kernel-side configuration. It does **not** provide the complete Secure Boot chain required by Epic:
+## Signing-key trust: what is known and what remains to confirm
 
-1. The EFI kernel/UKI must be signed using a key accepted by Epic and enrolled in the firmware trust database.
-2. The bootloader must participate in the accepted signed boot chain. A locally generated MOK or self-signed key is not automatically an Epic-trusted key.
-3. TPM 2.0 measured boot / measured UKI must be configured and verified.
-4. The booted system must actually report Secure Boot enabled, integrity lockdown active, kexec disabled, BPF LSM active, and IOMMU in translated (non-passthrough) mode.
-5. Any out-of-tree kernel modules must be signed by a key trusted by this kernel. With `MODULE_SIG_FORCE`, unsigned or untrusted modules will not load.
+Epic's EAC Linux v2 requirements say that the kernel and required kernel modules must be signed with a well-known key, Secure Boot must validate the boot chain, and the boot manager must measure the boot components into the TPM. Epic's published well-known-key list includes Canonical, Fedora, Universal Blue, Debian, openSUSE, SUSE, Rocky Linux, Microsoft UEFI CA, and AlmaLinux. The published list does not name CachyOS.
 
-The repository intentionally does not store private keys or change firmware Secure Boot keys. The last recorded reference-host inspection in the project notes reported Secure Boot disabled, no measured UKI/OS, and `kexec_load_disabled=0`; this is not a live status check. Therefore the profile must **not** be described as EAC-ready until the remaining signing and measured-boot work is completed and verified.
+CachyOS's EAC guide describes a CachyOS EAC CA certificate and a signed kernel/systemd-boot path. Because the name of that CA is not present in Epic's currently published well-known-key list, this repository must not infer that a custom NixOS kernel is accepted. The project needs confirmation from Epic that the exact signing CA and boot-chain arrangement are accepted before claiming eligibility.
 
-The host is AMD. The profile deliberately does not add the Intel-only `intel_iommu=on` flag; the owner's current AMD-Vi logs already show IOMMU initialization and interrupt remapping. The profile requests translated IOMMU operation rather than passthrough.
+Epic invites distribution maintainers to contact `linux-gaming@epicgames.com` about getting signing keys added to its well-known list. The maintainer should seek confirmation for the project/distribution identity and the exact certificate chain before implementing signing.
 
-## Read-only verification after a build/boot
+**Do not** copy a private key into the repository, a Nix derivation, a Cachix cache, a build artifact, or ordinary workflow logs. The future signing design must keep private material outside the Nix store and use a controlled signer (for example, an appropriately protected hardware-backed/PKCS#11 signing service). The current workflows intentionally do not sign EFI images.
 
-After the EAC specialisation has been built and intentionally selected, inspect:
+## Boot profile and fallback
+
+The existing `boot.kernelPackages` selection remains the daily/default boot entry. NixOS generates a separate systemd-boot entry for `eac-rt-bore-lto`; selecting it is an explicit boot-time choice. The profile does not silently replace the normal desktop kernel.
+
+The CachyOS `eac-setup` utility is part of its own distribution packaging and boot integration; it is not a drop-in NixOS installer. This repository does not run it or automatically enroll, delete, or reset firmware keys.
+
+Any future EAC boot integration must preserve the default entry as a recovery path and must not alter firmware keys without a separately reviewed, explicit host-side migration plan. Changing Secure Boot keys can change TPM measurements and can trigger recovery prompts for TPM-bound disk unlock or Windows BitLocker.
+
+## Build and CI validation
+
+The manual **CachyOS Kernel Build** workflow builds both the default and EAC kernel packages. Before compiling the kernel images, it builds the `kernel.configfile` derivations and checks the generated `.config` files:
+
+- Both profiles must contain `CONFIG_SCHED_BORE=y`, `CONFIG_PREEMPT_RT=y`, and `CONFIG_LTO_CLANG_THIN=y`.
+- The EAC profile must contain the lockdown, BPF LSM, module-signing, and secondary-keyring options described above.
+- The EAC profile must leave the machine keyring, hibernation, ACPI table upgrade, IOMMU passthrough, and PCI ACS override disabled.
+
+A successful workflow therefore proves that the locked source evaluates, the generated kernel configuration matches these assertions, and the kernel outputs build. It does **not** prove that the EFI image is signed with an Epic-accepted key, that Secure Boot/TPM measurements pass, or that Fortnite launches.
+
+The manual Cachix publisher caches the EAC kernel's declared `out`, `modules`, and `dev` outputs. It does not sign those outputs for Secure Boot and does not publish a signed boot manager.
+
+## Required next steps before claiming EAC readiness
+
+1. Run the manual kernel-build workflow on the current `main` commit and retain its exact result. Resolve any generated-config or compilation failure before proceeding.
+2. Obtain written confirmation from Epic about the signing CA that may be used for this project's EAC boot path.
+3. Implement a separate, controlled signing pipeline for the kernel image, required modules, and a boot manager accepted by the verified trust chain. Keep private signing material outside Git, Nix store paths, CI artifacts, and Cachix.
+4. Configure and verify UEFI Secure Boot, TPM 2.0, measured boot, translated IOMMU mode, lockdown integrity, active BPF LSM, and disabled kexec on the target host.
+5. Boot the separate EAC entry and record read-only status checks before attempting a protected game. Only then report an actual Fortnite/EAC result.
+
+## Read-only verification after a future signed build/boot
+
+After a signed EAC boot path has been implemented and intentionally selected, inspect:
 
 ```bash
 uname -r
@@ -59,12 +100,14 @@ dmesg | grep -Ei 'AMD-Vi|IOMMU'
 bootctl status
 ```
 
-Expected kernel-side indicators include a release ending in `-cachyos-lto-eac`, `integrity` selected in the lockdown file, `bpf` in the active LSM list, kexec disabled, and AMD-Vi/IOMMU using translated domains. These checks do not prove that Epic accepts the signing key or that TPM measurements satisfy its attestation.
+Expected kernel-side indicators include a release ending in `-cachyos-lto-eac`, `integrity` selected in the lockdown file, `bpf` in the active LSM list, kexec disabled, and AMD-Vi/IOMMU using translated domains. These checks alone do not prove Epic accepts the key or that TPM measurements meet its attestation requirements.
 
-Do not enroll, delete, or reset firmware keys as part of this profile's kernel test. Keep the existing default boot entry available as the recovery path.
+The host is AMD. The profile deliberately does not add the Intel-only `intel_iommu=on` option; it requests translated IOMMU operation rather than passthrough.
 
 ## Upstream references
 
-- [Epic Games: Easy Anti-Cheat Linux v2 / Fortnite Linux Beta requirements](https://www.epicgames.com/site/en-US/news/easy-anti-cheat-linux-v2-fortnite-beta)
-- [CachyOS EAC kernel build configuration](https://github.com/CachyOS/linux-cachyos/blob/master/linux-cachyos-eac/PKGBUILD)
-- [Pinned Nix CachyOS kernel package source used by this repository](https://github.com/xddxdd/nix-cachyos-kernel/tree/74cacfa307a5632b0959ad548b7e80a60e637ce7/kernel-cachyos)
+- [Epic Games: Easy Anti-Cheat Linux v2 requirements and well-known signing keys](https://onlineservices.epicgames.com/news/introducing-easy-anti-cheat-linux-v2)
+- [CachyOS: Easy Anti-Cheat Linux v2 setup and verification](https://wiki.cachyos.org/configuration/easy_anti_cheat/)
+- [CachyOS EAC kernel PKGBUILD](https://github.com/CachyOS/linux-cachyos/blob/master/linux-cachyos-eac/PKGBUILD)
+- [CachyOS November 2026 release notes](https://blog.cachyos.org/blog/2611-november-release/)
+- [Pinned Nix CachyOS kernel package source](https://github.com/xddxdd/nix-cachyos-kernel/tree/74cacfa307a5632b0959ad548b7e80a60e637ce7/kernel-cachyos)

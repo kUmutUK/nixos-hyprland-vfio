@@ -6,6 +6,8 @@ name: CachyOS kernel binary cache (manual)
 # to NixOS system builds. Do not cache the complete NixOS toplevel or unrelated
 # packages: this keeps the project's 5 GB Cachix allocation focused on the
 # custom kernel.
+# Cachix signatures authenticate Nix store paths only. They do not sign the EFI
+# kernel image or boot manager and do not make these outputs EAC-ready.
 #
 # One-time setup:
 #   1. Create a PUBLIC Cachix cache named:

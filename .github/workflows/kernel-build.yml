@@ -41,6 +41,65 @@ jobs:
       - name: Report available disk space
         run: df -h "$GITHUB_WORKSPACE" "$RUNNER_TEMP"
 
+      - name: Generate and validate the default and EAC kernel configurations
+        working-directory: nixos
+        run: |
+          set -euo pipefail
+          default_config="$(nix build --no-link --print-out-paths --show-trace \
+            --no-update-lock-file \
+            .#nixosConfigurations.nixos.config.boot.kernelPackages.kernel.configfile)"
+          eac_config="$(nix build --no-link --print-out-paths --show-trace \
+            --no-update-lock-file \
+            '.#nixosConfigurations.nixos.config.specialisation."eac-rt-bore-lto".configuration.boot.kernelPackages.kernel.configfile')"
+          test -s "$default_config"
+          test -s "$eac_config"
+
+          require_enabled() {
+            local config_file="$1" option="$2"
+            if ! grep -Fxq "CONFIG_$option=y" "$config_file"; then
+              echo "::error::Expected CONFIG_$option=y in $config_file"
+              grep -E "^(CONFIG_$option=|# CONFIG_$option is not set)" "$config_file" || true
+              exit 1
+            fi
+          }
+          require_disabled() {
+            local config_file="$1" option="$2"
+            if ! grep -Fxq "# CONFIG_$option is not set" "$config_file"; then
+              echo "::error::Expected CONFIG_$option to be disabled in $config_file"
+              grep -E "^(CONFIG_$option=|# CONFIG_$option is not set)" "$config_file" || true
+              exit 1
+            fi
+          }
+          require_string() {
+            local config_file="$1" option="$2" value="$3"
+            if ! grep -Fxq "CONFIG_$option=\"$value\"" "$config_file"; then
+              echo "::error::Expected CONFIG_$option=\"$value\" in $config_file"
+              exit 1
+            fi
+          }
+
+          for config_file in "$default_config" "$eac_config"; do
+            require_enabled "$config_file" SCHED_BORE
+            require_enabled "$config_file" PREEMPT_RT
+            require_enabled "$config_file" LTO_CLANG_THIN
+          done
+
+          for option in SECURITY_LOCKDOWN_LSM SECURITY_LOCKDOWN_LSM_EARLY \
+                        LOCK_DOWN_KERNEL_FORCE_INTEGRITY BPF_SYSCALL BPF_LSM \
+                        MODULE_SIG MODULE_SIG_ALL MODULE_SIG_FORCE MODULE_SIG_SHA512 \
+                        SECONDARY_TRUSTED_KEYRING SECONDARY_TRUSTED_KEYRING_SIGNED_BY_BUILTIN; do
+            require_enabled "$eac_config" "$option"
+          done
+          require_string "$eac_config" MODULE_SIG_HASH sha512
+
+          for option in INTEGRITY_MACHINE_KEYRING HIBERNATION ACPI_TABLE_UPGRADE \
+                        IOMMU_DEFAULT_PASSTHROUGH PCI_ACS_OVERRIDE; do
+            require_disabled "$eac_config" "$option"
+          done
+
+          echo "Default and EAC kernel .config assertions passed."
+          echo "This validates Kconfig only; it does not sign the EFI image or attest the Secure Boot/TPM chain."
+
       - name: Build the default and EAC RT-Bore-LTO kernel packages
         working-directory: nixos
         run: |

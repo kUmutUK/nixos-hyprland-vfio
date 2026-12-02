@@ -4,6 +4,12 @@ This repository uses a project-owned Cachix cache for custom CachyOS kernel
 artifacts. The cache is an optimization only: a missing or untrusted path falls
 back to a local Nix build.
 
+Cachix signatures authenticate Nix store paths only. They do **not** sign the
+EFI kernel image or boot manager, establish an Epic-trusted signing identity,
+or satisfy Secure Boot / TPM measured-boot requirements. Publishing an EAC
+kernel derivation to this cache is not the same as publishing an EAC-ready
+signed boot path.
+
 ## Cache dashboard
 
 Open the cache's Cachix web dashboard:

@@ -1996,9 +1996,18 @@ require(
     and "docs/EAC-RT-BORE-LTO.md" in README
     and 'specialisation."eac-rt-bore-lto"' in KERNEL_BUILD
     and 'specialisation."eac-rt-bore-lto"' in CACHE_WORKFLOW
-    and "does **not** provide the complete Secure Boot chain" in EAC_KERNEL_GUIDE
-    and "leaves `nixos/flake.lock` unchanged" in EAC_KERNEL_GUIDE,
-    "the experimental EAC RT-Bore-LTO profile, separate build/cache paths, pinned-source boundary, and Secure Boot limitation must remain documented",
+    and "Nix-built EAC kernel image is not signed with an Epic-accepted key" in EAC_KERNEL_GUIDE
+    and "does **not** automatically inherit the Arch PKGBUILD's signing" in EAC_KERNEL_GUIDE
+    and "linux-gaming@epicgames.com" in EAC_KERNEL_GUIDE
+    and "kernel.configfile" in KERNEL_BUILD
+    and "require_enabled" in KERNEL_BUILD
+    and "require_disabled" in KERNEL_BUILD
+    and "CONFIG_SCHED_BORE" in KERNEL_BUILD
+    and "CONFIG_PREEMPT_RT" in KERNEL_BUILD
+    and "CONFIG_LTO_CLANG_THIN" in KERNEL_BUILD
+    and "Cachix signatures authenticate Nix store paths only" in CACHE_WORKFLOW
+    and "Cachix signatures authenticate Nix store paths only" in EAC_KERNEL_GUIDE,
+    "the experimental EAC RT-Bore-LTO profile, generated-config CI assertions, pinned-source boundary, and Secure Boot signing caveats must remain documented",
 )
 
 if __name__ == "__main__":
