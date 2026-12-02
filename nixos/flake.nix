@@ -71,34 +71,32 @@
 
       # Derive the EAC profile from the same pinned RT-Bore-LTO source.
       # Signing credentials and firmware keys are deliberately not stored here.
-      eacKernelStructuredExtraConfig =
-        with cachyosPkgs.lib.kernel;
-        {
-          SECURITY_LOCKDOWN_LSM = yes;
-          SECURITY_LOCKDOWN_LSM_EARLY = yes;
-          LOCK_DOWN_KERNEL_FORCE_NONE = no;
-          LOCK_DOWN_KERNEL_FORCE_INTEGRITY = yes;
-          LOCK_DOWN_KERNEL_FORCE_CONFIDENTIALITY = no;
+      eacKernelStructuredExtraConfig = with cachyosPkgs.lib.kernel; {
+        SECURITY_LOCKDOWN_LSM = yes;
+        SECURITY_LOCKDOWN_LSM_EARLY = yes;
+        LOCK_DOWN_KERNEL_FORCE_NONE = no;
+        LOCK_DOWN_KERNEL_FORCE_INTEGRITY = yes;
+        LOCK_DOWN_KERNEL_FORCE_CONFIDENTIALITY = no;
 
-          BPF_SYSCALL = yes;
-          BPF_LSM = yes;
+        BPF_SYSCALL = yes;
+        BPF_LSM = yes;
 
-          MODULE_SIG = yes;
-          MODULE_SIG_ALL = yes;
-          MODULE_SIG_FORCE = yes;
-          MODULE_SIG_SHA512 = yes;
-          MODULE_SIG_HASH = freeform "sha512";
-          INTEGRITY_MACHINE_KEYRING = no;
-          SECONDARY_TRUSTED_KEYRING = yes;
-          SECONDARY_TRUSTED_KEYRING_SIGNED_BY_BUILTIN = yes;
+        MODULE_SIG = yes;
+        MODULE_SIG_ALL = yes;
+        MODULE_SIG_FORCE = yes;
+        MODULE_SIG_SHA512 = yes;
+        MODULE_SIG_HASH = freeform "sha512";
+        INTEGRITY_MACHINE_KEYRING = no;
+        SECONDARY_TRUSTED_KEYRING = yes;
+        SECONDARY_TRUSTED_KEYRING_SIGNED_BY_BUILTIN = yes;
 
-          HIBERNATION = no;
-          ACPI_TABLE_UPGRADE = no;
-          IOMMU_DEFAULT_PASSTHROUGH = no;
-          PCI_ACS_OVERRIDE = no;
+        HIBERNATION = no;
+        ACPI_TABLE_UPGRADE = no;
+        IOMMU_DEFAULT_PASSTHROUGH = no;
+        PCI_ACS_OVERRIDE = no;
 
-          LOCALVERSION = freeform "-cachyos-lto-eac";
-        };
+        LOCALVERSION = freeform "-cachyos-lto-eac";
+      };
       rtBoreLtoV3EacKernelFor =
         kcfi:
         let
@@ -158,9 +156,7 @@
             specialisation."eac-rt-bore-lto".configuration =
               { config, lib, ... }:
               {
-                boot.kernelPackages = lib.mkForce (
-                  rtBoreLtoV3EacKernelPackagesFor config.kumutuk.host.kernelKcfi
-                );
+                boot.kernelPackages = lib.mkForce (rtBoreLtoV3EacKernelPackagesFor config.kumutuk.host.kernelKcfi);
 
                 # Preserve AppArmor, add lockdown/integrity, and keep BPF last.
                 security.lsm = lib.mkForce [
