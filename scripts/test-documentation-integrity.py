@@ -1853,6 +1853,21 @@ require(
     "the cache URL in flake.nix and configuration.nix, the daemon-owned public key only in configuration.nix, "
     "and the read-only CI consumption in both build workflows",
 )
+kernel_summary = next(
+    (line for line in README.splitlines() if line.startswith("| Kernel |")),
+    "",
+)
+validation_cache_note = README.partition(
+    "RT-Bore-LTO, active Flake lock, and physical validation (2 December 2026):"
+)[2].splitlines()[0]
+require(
+    "both the daily/default kernel and the EAC specialisation" in kernel_summary
+    and "current 7.3.7 outputs are not confirmed cached" in kernel_summary
+    and "daily/default and EAC derivations together" in validation_cache_note
+    and "no successful post-update manual run is recorded here" in validation_cache_note
+    and "targets that EAC derivation rather than the daily default kernel" not in README,
+    "README kernel summary and historical validation must distinguish the new dual-kernel publisher from the earlier EAC-only workflow state",
+)
 require(
     "### Windows 11 template and the read-only host file share" in README
     and "Windows 11 template" in INSTALLATION
