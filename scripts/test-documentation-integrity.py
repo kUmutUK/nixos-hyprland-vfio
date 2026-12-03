@@ -1876,7 +1876,7 @@ validation_cache_note = README.partition(
 require(
     "linux-cachyos-rt-bore-lto-scx-test" in kernel_summary
     and "NR_CPUS=128" in kernel_summary
-    and "default boot entry" in kernel_summary
+    and "primary/default kernel" in kernel_summary
     and "eac-rt-bore-lto" in kernel_summary
     and "Bpfland 1.1.5" in validation_cache_note
     and "retried" in validation_cache_note
