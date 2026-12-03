@@ -1837,7 +1837,7 @@ require(
     and "Consume existing Cachix EAC outputs (read-only)" in CACHE_WORKFLOW
     and "EAC_KERNEL_DRV" in README
     and 'specialisation."eac-rt-bore-lto"' in README
-    and "scx-cpumask-test" in CACHE_GUIDE
+    and "linux-cachyos-rt-bore-lto-scx-test" in CACHE_GUIDE
     and "daily/default kernel" in CACHE_GUIDE
     and "EAC specialisation" in CACHE_GUIDE
     and "main/default kernel" in CACHE_GUIDE
