@@ -4,6 +4,12 @@ This file summarizes notable changes in English. The separate Turkish release-by
 
 ## [Unreleased]
 
+### Waydroid Binder module-load correction — 2026-12-03
+
+- Remove the obsolete `binder_linux` request from `boot.kernelModules`. The pinned CachyOS 7.3.7 RT-Bore-LTO config enables Rust Binder as a built-in kernel feature and disables the legacy C Binder implementation, so the selected kernel does not provide the `binder_linux.ko` module. The standard Binder device names remain configured in the upstream kernel config.
+- Add a regression assertion and kernel-management documentation for this kernel/module boundary. Keep `kvm-amd`, `vfio-pci`, and `ntsync` unchanged.
+- This removes one concrete invalid module-load request; the complete `systemd-modules-load` status and Waydroid container/device runtime still require verification on the target host after rebuilding.
+
 ### Both RT-Bore-LTO kernels published to Cachix — 2026-12-02
 
 - Expand the manual Cachix publisher to build and publish every declared `out`, `modules`, and `dev` output for both the daily/default RT-Bore-LTO kernel and the separate EAC RT-Bore-LTO specialisation, including each output's runtime closure.
