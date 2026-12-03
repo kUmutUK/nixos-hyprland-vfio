@@ -1123,8 +1123,13 @@ if ! grep -Fq 'boot.kernelPackages = rtBoreLtoV3ScxTestKernelPackagesFor config.
   || ! grep -Fq 'inherit kcfi;' "$FLAKE" \
   || ! grep -Fq 'processorOpt = "x86_64-v3";' "$FLAKE" \
   || ! grep -Fq 'cachyosEacPackages = cachyosPkgs.callPackage "${cachyos-kernel}/eac/default.nix" {' "$FLAKE" \
-  || ! grep -Fq 'cachyosEacHeaderHash = "sha256-HNThw9tamHVjliRUVFL1Tj2ygt66h65daqxw6HcUS5I=";' "$FLAKE" \
-  || ! grep -Fq 'if args.url == cachyosEacHeaderUrl then' "$FLAKE" \
+  || ! grep -Fq 'cachyosEacVersion = "7.3.7-2";' "$FLAKE" \
+  || ! grep -Fq 'cachyosEacKernelHash = "sha256-F0tSYYjsobYz0JxiVoXHLpS7inQElZCSAFJGyK2CUT8=";' "$FLAKE" \
+  || ! grep -Fq 'cachyosEacHeadersHash = "sha256-KTaJTo9D6PPK6Am0BeDYnh1IfO2i34+rwHSuJUw6U4I=";' "$FLAKE" \
+  || ! grep -Fq 'cachyosEacLib = cachyosPkgs.lib // {' "$FLAKE" \
+  || ! grep -Fq 'sourceVersions."linux-cachyos-eac"' "$FLAKE" \
+  || ! grep -Fq 'sourceVersions."linux-cachyos-eac-headers"' "$FLAKE" \
+  || ! grep -Fq 'https://cdn77.cachyos.org/repo/x86_64/cachyos/' "$FLAKE" \
   || ! grep -Fq 'cachyosEacKernelPackages = cachyosEacPackages.linuxPackages-cachyos-eac;' "$FLAKE" \
   || ! grep -Fq 'boot.kernelPackages = lib.mkForce cachyosEacKernelPackages;' "$FLAKE" \
   || ! grep -Fq 'boot.kernelPatches = lib.mkForce [ ];' "$FLAKE" \
