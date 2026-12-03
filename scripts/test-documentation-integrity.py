@@ -1940,9 +1940,14 @@ kernel_summary = next(
     (line for line in README.splitlines() if line.startswith("| Kernel |")),
     "",
 )
-validation_cache_note = README.partition(
-    "Main RT-Bore-LTO kernel, official CachyOS EAC binary selection, and active Flake lock (3 December 2026):"
-)[2].splitlines()[0]
+validation_cache_note = next(
+    (
+        line
+        for line in README.splitlines()
+        if "Main RT-Bore-LTO kernel, official CachyOS EAC binary selection, and active Flake lock" in line
+    ),
+    "",
+)
 require(
     "linux-cachyos-rt-bore-lto-scx-test" in kernel_summary
     and "NR_CPUS=128" in kernel_summary
