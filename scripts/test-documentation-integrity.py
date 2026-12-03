@@ -1824,6 +1824,13 @@ cache_doc_requirements = [
     ("publisher cachix-action", "cachix-action" in CACHE_WORKFLOW),
     ("publisher token secret", "secrets.CACHIX_AUTH_TOKEN" in CACHE_WORKFLOW),
     ("publisher official-artifact description", "official CachyOS EAC artifacts" in CACHE_WORKFLOW),
+    ("publisher CachyOS mirror request helper", "def open_cachyos_url(url, timeout):" in CACHE_WORKFLOW),
+    ("publisher CachyOS mirror User-Agent", 'headers={"User-Agent": "cachyos"}' in CACHE_WORKFLOW),
+    (
+        "publisher uses CachyOS mirror helper for metadata and artifacts",
+        "open_cachyos_url(database_url, timeout=120)" in CACHE_WORKFLOW
+        and "open_cachyos_url(url, timeout=300)" in CACHE_WORKFLOW,
+    ),
     ("publisher EAC kernel outputs selector", ".#cachyos-eac-kernel^*" in CACHE_WORKFLOW),
     ("publisher signed bootloader output", ".#cachyos-eac-systemd-boot" in CACHE_WORKFLOW),
     ("publisher public CA output", ".#cachyos-eac-signing-key" in CACHE_WORKFLOW),
