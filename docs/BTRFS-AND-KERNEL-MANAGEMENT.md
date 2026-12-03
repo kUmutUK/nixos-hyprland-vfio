@@ -48,6 +48,10 @@ Kernel selection remains declarative in `nixos/flake.nix`:
 boot.kernelPackages = rtBoreLtoV3KernelPackagesFor config.kumutuk.host.kernelKcfi;
 ```
 
+### Waydroid Binder on the pinned kernel
+
+The locked CachyOS 7.3.7 RT-Bore-LTO config enables the Rust Binder implementation as a built-in kernel feature (`CONFIG_ANDROID_BINDER_IPC_RUST=y`) and disables the legacy C Binder driver. It retains the standard `binder`, `hwbinder`, and `vndbinder` device names through `CONFIG_ANDROID_BINDER_DEVICES`. There is therefore no legacy `binder_linux.ko` to load: `binder_linux` is intentionally absent from `boot.kernelModules`. This avoids asking `systemd-modules-load` to load a module the selected kernel does not provide; it does not change the selected kernel or Waydroid's userspace configuration.
+
 The `eac-rt-bore-lto` specialisation on `main` adds a separate EAC-configured RT-Bore + ThinLTO boot entry without replacing the daily kernel. The 2 December lock snapshot uses CachyOS source `74cacfa307a5632b0959ad548b7e80a60e637ce7` and resolves the RT-Bore package to 7.3.7. The specialisation is a kernel-configuration experiment, not a completed Secure Boot deployment; signing, trusted bootloader enrollment, and measured UKI setup remain separate prerequisites. See [EAC RT-Bore-LTO](EAC-RT-BORE-LTO.md) before selecting that entry.
 
 The repository includes a **native Qt 6 NixOS Kernel Manager desktop app**. Its layout follows the compact, table-first approach of CachyOS Kernel Manager: one main window, a kernel/version/category/status table, a short status line, and a small row of action buttons. System information and the Flake kernel expression open in separate read-only dialogs rather than occupying permanent navigation pages. The layout borrows the visual simplicity, not CachyOS's Arch package-install behavior: this app manages the daily/default kernel declared by `boot.kernelPackages` and does not install or remove arbitrary kernel packages. The opt-in EAC specialisation is a separate systemd-boot entry, not a second package row or selectable package in this GUI. Launch it from the application menu (**NixOS Kernel Manager**) or run:
