@@ -1,7 +1,8 @@
 ### Pin CachyOS EAC header verification to the locked package — 2026-12-03
 
 - Keep the upstream EAC package factory and the lock-pinned 7.3.5-2 package set. Override the SHA-256 only for the exact linux-cachyos-eac-headers-7.3.5-2 archive URL after the upstream version.json checksum was found stale.
-- The first manual run exposed a mutable-index mismatch: the live CachyOS database had advanced to 7.3.7-2 while this repository's locked upstream EAC metadata still selected 7.3.5-2. Both manual EAC workflows now fetch the exact versioned archive and detached signature, verify the pinned SHA-256 and CachyOS package-signing fingerprint, and fail closed on missing or invalid artifacts. They no longer require the locked version to equal the latest repository database entry.
+- The first manual run exposed a mutable-index mismatch: the live CachyOS database had advanced to 7.3.7-2 while this repository's locked upstream EAC metadata still selected 7.3.5-2. Both manual EAC workflows now fetch the exact versioned archive and detached signature, verify the CachyOS package signature before comparing its SHA-256 with the pinned value, and fail closed on missing or invalid artifacts. They no longer require the locked version to equal the latest repository database entry.
+- Manual cache run #47171058273 downloaded the pinned 7.3.5-2 headers archive but observed SHA-256 SRI `sha256-ER31CRWfpowePVMuLutAoi4W/m2bAeDa927MvLlZ/Ko=`, differing from the pinned `sha256-HNThw9tamHVjliRUVFL1Tj2ygt66h65daqxw6HcUS5I=`. The old gate stopped before PGP verification. The new ordering authenticates the detached signature first; the Nix hash must remain unchanged unless that signature passes.
 - Leave the daily 7.3.7 RT-Bore-LTO SCX kernel, its Kconfig, the EAC package version, and flake.lock unchanged. Cache publication remains unverified until a manual run completes the package checks, Nix output evaluation, and EFI signature checks.
 
 # Changelog
