@@ -1824,12 +1824,21 @@ cache_doc_requirements = [
     ("publisher cachix-action", "cachix-action" in CACHE_WORKFLOW),
     ("publisher token secret", "secrets.CACHIX_AUTH_TOKEN" in CACHE_WORKFLOW),
     ("publisher official-artifact description", "official CachyOS EAC artifacts" in CACHE_WORKFLOW),
-    ("publisher CachyOS mirror request helper", "def open_cachyos_url(url, timeout):" in CACHE_WORKFLOW),
-    ("publisher CachyOS mirror User-Agent", 'headers={"User-Agent": "cachyos"}' in CACHE_WORKFLOW),
+    ("publisher pinned EAC header version", "EXPECTED_HEADER_VERSION: 7.3.5-2" in CACHE_WORKFLOW),
+    ("publisher pinned EAC header filename", "EXPECTED_HEADER_FILENAME: linux-cachyos-eac-headers-7.3.5-2-x86_64.pkg.tar.zst" in CACHE_WORKFLOW),
+    ("publisher pinned EAC header SHA-256", "EXPECTED_HEADER_HASH: sha256-HNThw9tamHVjliRUVFL1Tj2ygt66h65daqxw6HcUS5I=" in CACHE_WORKFLOW),
+    ("publisher upstream CachyOS updater User-Agent", 'user_agent = "https://github.com/xddxdd/nix-cachyos-kernel updater"' in CACHE_WORKFLOW),
+    ("publisher validates pinned EAC archive hash", "Pinned CachyOS EAC headers archive failed SHA-256 validation" in CACHE_WORKFLOW),
+    ("publisher verifies detached CachyOS package signature", "gpg --batch --verify" in CACHE_WORKFLOW),
+    ("publisher does not depend on mutable CachyOS package database", "cachyos.db" not in CACHE_WORKFLOW),
     (
-        "publisher uses CachyOS mirror helper for metadata and artifacts",
-        "open_cachyos_url(database_url, timeout=120)" in CACHE_WORKFLOW
-        and "open_cachyos_url(url, timeout=300)" in CACHE_WORKFLOW,
+        "read-only EAC verification workflow uses the same pinned header gate",
+        "EXPECTED_HEADER_VERSION: 7.3.5-2" in KERNEL_BUILD
+        and "EXPECTED_HEADER_HASH: sha256-HNThw9tamHVjliRUVFL1Tj2ygt66h65daqxw6HcUS5I=" in KERNEL_BUILD
+        and 'user_agent = "https://github.com/xddxdd/nix-cachyos-kernel updater"' in KERNEL_BUILD
+        and "Pinned CachyOS EAC headers archive failed SHA-256 validation" in KERNEL_BUILD
+        and "gpg --batch --verify" in KERNEL_BUILD
+        and "cachyos.db" not in KERNEL_BUILD,
     ),
     ("publisher EAC kernel outputs selector", ".#cachyos-eac-kernel^*" in CACHE_WORKFLOW),
     ("publisher signed bootloader output", ".#cachyos-eac-systemd-boot" in CACHE_WORKFLOW),
