@@ -348,9 +348,8 @@ let
     })
 
     -- Current Lua API equivalent of the old bezier and animation declarations.
-    -- The "workspaceFlow" curve mirrors the Niri/Noctalia reference desktop's
-    -- horizontal workspace gliding seen in the 2026-11-28 recording: a longer
-    -- ease-out keeps the slide smooth instead of the abrupt overshoot snap.
+    -- The "workspaceFlow" curve keeps vertical workspace gliding smooth:
+    -- a longer ease-out avoids an abrupt snap at the end of each slide.
     hl.curve("smoothOut", { type = "bezier", points = { { 0.25, 0.05 }, { 0.1, 1.0 } } })
     hl.curve("overshot", { type = "bezier", points = { { 0.05, 0.9 }, { 0.1, 1.1 } } })
     hl.curve("bounce", { type = "bezier", points = { { 0.3, 1.6 }, { 0.6, 1.0 } } })
@@ -358,7 +357,7 @@ let
     hl.animation({ leaf = "windowsIn", enabled = true, speed = 6, bezier = "smoothOut", style = "slide" })
     hl.animation({ leaf = "windowsOut", enabled = true, speed = 6, bezier = "smoothOut", style = "slide" })
     hl.animation({ leaf = "fade", enabled = true, speed = 4, bezier = "smoothOut" })
-    hl.animation({ leaf = "workspaces", enabled = true, speed = 6, bezier = "workspaceFlow", style = "slide" })
+    hl.animation({ leaf = "workspaces", enabled = true, speed = 6, bezier = "workspaceFlow", style = "slidevert" })
     hl.animation({ leaf = "layers", enabled = true, speed = 6, bezier = "overshot", style = "fade" })
     hl.animation({ leaf = "border", enabled = true, speed = 10, bezier = "smoothOut" })
     hl.animation({ leaf = "specialWorkspace", enabled = true, speed = 6, bezier = "overshot", style = "slidevert" })
