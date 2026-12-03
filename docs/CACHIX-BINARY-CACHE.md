@@ -47,20 +47,23 @@ The locked upstream EAC metadata has a stale SHA-256 for its 7.3.5-2 headers
 archive. The local flake calls the same upstream eac/default.nix package
 factory and changes only the fetch hash for that exact URL. Before either
 manual EAC workflow builds anything, it downloads the exact lock-pinned
-7.3.5-2 archive and detached signature, verifies the detached PGP
-signature with the pinned CachyOS package-signing fingerprint, and only then
-compares the archive with the pinned SHA-256. The download uses the same
-User-Agent convention as upstream's EAC metadata updater. A missing archive,
+7.3.5-2 archive and detached signature from the CachyOS-listed
+`mirrors.lansing2600.org` endpoint, which is currently HEALTHY (10/10) on the
+CachyOS mirrors dashboard. The former `mirror.cachyos.org` endpoint is serving
+a generic HTML setup page, so the flake and both manual workflows now remap
+the upstream EAC URL prefix to the Lansing mirror. The download gate rejects
+HTML, checks the archive's Zstandard magic and minimum size, verifies the
+detached PGP signature with the pinned CachyOS package-signing fingerprint,
+and only then compares the archive with the pinned SHA-256. A missing archive,
 invalid signature, fingerprint mismatch, or digest mismatch aborts before
 Nix build or cache publication.
 
-Manual cache run #47171058273 downloaded the 7.3.5-2 archive but observed
-sha256-ER31CRWfpowePVMuLutAoi4W/m2bAeDa927MvLlZ/Ko= instead of the pinned
-sha256-HNThw9tamHVjliRUVFL1Tj2ygt66h65daqxw6HcUS5I=. The previous gate stopped
-at the digest comparison before PGP verification, so this did not establish
-whether the archive was authentic. The updated workflow verifies its detached
-signature first; do not replace the pinned Nix hash unless that verification
-succeeds.
+Manual cache run #47171058273 stopped on a digest mismatch before PGP
+verification. Run #47172772681 showed that the downloaded response was the
+mirror's HTML setup page rather than a package; its
+sha256-4Tn6Z+ktyxN7ACj8g0WdfLxSbYh783LGjRC+zsuV84M= value is not a package
+checksum. Neither run authenticated the archive, so the pinned Nix hash must
+not be replaced until PGP verification succeeds on the exact package bytes.
 
 The live CachyOS repository database may advertise a newer EAC package than
 the repository's locked upstream Flake input. On 3 December 2026 it reported

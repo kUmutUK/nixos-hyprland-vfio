@@ -59,18 +59,34 @@
       # Official CachyOS EAC artifacts are prebuilt binaries signed by the
       # CachyOS EAC CA. Public Epic key-list acceptance is not independently
       # confirmed; see docs/EAC-RT-BORE-LTO.md. Never rebuild or re-sign them.
-      # The locked upstream EAC version.json has a stale hash for this one
-      # headers archive. Keep the upstream package factory and versions intact,
-      # overriding only this exact fetch URL. Both manual EAC workflows
-      # verify the pinned archive's SHA-256 and detached CachyOS signature;
-      # they do not couple this pin to the mutable latest-package database.
-      cachyosEacHeaderUrl = "https://mirror.cachyos.org/repo/x86_64/cachyos/linux-cachyos-eac-headers-7.3.5-2-x86_64.pkg.tar.zst";
+      # The canonical mirror hostname is currently serving a generic HTML
+      # setup page. Keep the locked upstream package versions intact but redirect
+      # every EAC archive URL to the healthy CachyOS-listed Lansing mirror. Override
+      # only the exact 7.3.5-2 headers hash; both manual workflows validate the
+      # downloaded package bytes and detached CachyOS signature before accepting it.
+      cachyosEacUpstreamRepo = "https://mirror.cachyos.org/repo/x86_64/cachyos/";
+      cachyosEacMirrorRepo = "https://mirrors.lansing2600.org/cachyos/repo/x86_64/cachyos/";
+      cachyosEacHeaderUrl = "${cachyosEacUpstreamRepo}linux-cachyos-eac-headers-7.3.5-2-x86_64.pkg.tar.zst";
       cachyosEacHeaderHash = "sha256-HNThw9tamHVjliRUVFL1Tj2ygt66h65daqxw6HcUS5I=";
       cachyosEacPackages = cachyosPkgs.callPackage "${cachyos-kernel}/eac/default.nix" {
         fetchurl =
           args:
+          let
+            mirroredArgs =
+              if nixpkgs.lib.hasPrefix cachyosEacUpstreamRepo args.url then
+                args // {
+                  url =
+                    cachyosEacMirrorRepo
+                    + (nixpkgs.lib.removePrefix cachyosEacUpstreamRepo args.url);
+                }
+              else
+                args;
+          in
           cachyosPkgs.fetchurl (
-            if args.url == cachyosEacHeaderUrl then args // { hash = cachyosEacHeaderHash; } else args
+            if args.url == cachyosEacHeaderUrl then
+              mirroredArgs // { hash = cachyosEacHeaderHash; }
+            else
+              mirroredArgs
           );
       };
       cachyosEacKernelPackages = cachyosEacPackages.linuxPackages-cachyos-eac;

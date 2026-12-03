@@ -43,26 +43,34 @@ local flake keeps the upstream EAC package factory and overrides only the
 hash for that exact headers URL; the kernel, module tree, signed bootloader,
 public EAC CA, and daily kernel definitions are unchanged.
 
-Before either manual EAC workflow invokes Nix, it downloads that exact
-7.3.5-2 header archive and its detached .sig from the official CachyOS mirror.
-It imports and pins the CachyOS package-signing key fingerprint
+The pinned 7.3.5-2 archives remain listed on
+`mirrors.lansing2600.org` under
+`/cachyos/repo/x86_64/cachyos`; the CachyOS mirror dashboard currently reports
+that mirror as HEALTHY (10/10 checks). The previous canonical
+`mirror.cachyos.org` endpoint returned a generic server-setup HTML page instead
+of package data. Both manual workflows and the flake's EAC fetch adapter now
+redirect every upstream EAC archive URL to the listed Lansing mirror while
+preserving the locked package filenames and versions.
+
+Before accepting any header digest, each workflow checks that the response is
+not HTML, that the archive is a sufficiently large Zstandard file, and that
+the detached signature has a plausible binary size. It imports and pins the
+CachyOS package-signing key fingerprint
 882DCFE48E2051D48E2562ABF3B607488DB35A47, verifies the detached PGP signature,
 and only then compares the archive with the pinned SHA-256
-sha256-HNThw9tamHVjliRUVFL1Tj2ygt66h65daqxw6HcUS5I=. This ordering ensures an
-observed digest from a changed mirror object is never trusted solely because
-it was downloaded. The download uses the same User-Agent convention as
-upstream's EAC metadata updater. A missing archive, invalid signature,
-key-fingerprint mismatch, or digest mismatch stops the workflow before the
-Nix build or Cachix publication.
+sha256-HNThw9tamHVjliRUVFL1Tj2ygt66h65daqxw6HcUS5I=. The download uses the same
+User-Agent convention as upstream's EAC metadata updater. A missing archive,
+HTML response, invalid Zstandard header, invalid signature, key-fingerprint
+mismatch, or digest mismatch stops the workflow before the Nix build or Cachix
+publication.
 
-Manual cache run #47171058273 downloaded the 7.3.5-2 archive but observed
-sha256-ER31CRWfpowePVMuLutAoi4W/m2bAeDa927MvLlZ/Ko= instead of the pinned
-sha256-HNThw9tamHVjliRUVFL1Tj2ygt66h65daqxw6HcUS5I=. That run stopped at the
-digest comparison before attempting PGP verification, so it did not establish
-whether the downloaded archive was authentically signed. Both workflows now
-verify the detached signature before evaluating this digest difference. Do
-not change the Nix hash unless the signature succeeds and the exact archive
-bytes are thereby authenticated.
+Manual cache run #47171058273 first observed a digest mismatch before PGP
+verification. Run #47172772681 then exposed the root cause: the canonical
+mirror endpoint supplied HTML rather than a signed package; its observed
+sha256-4Tn6Z+ktyxN7ACj8g0WdfLxSbYh783LGjRC+zsuV84M= is not a package checksum.
+Neither run authenticated the archive, so the pinned Nix hash remains
+unchanged until a subsequent run verifies the exact package signature and
+matching digest.
 
 The live CachyOS repository database can advance independently of this
 repository's locked upstream Flake input. The 3 December 2026 cache run showed
