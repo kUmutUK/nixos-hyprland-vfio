@@ -28,10 +28,33 @@ primary/default boot entry remains the boot-tested
 
 The upstream Nix package fetches the official CachyOS binary package archives
 and unpacks their already-signed kernel image and module tree. The matching
-`systemd-boot-cachyos-signed` package contains the pre-signed
-`systemd-bootx64.efi`. The public certificate is provided separately as
-`cachyos-eac-ca.der`. The private signing key is not part of these packages
-and must never enter this repository, the Nix store, Cachix, or CI artifacts.
+systemd-boot-cachyos-signed package contains the pre-signed systemd-bootx64.efi.
+The public certificate is provided separately as cachyos-eac-ca.der. The
+private signing key is not part of these packages and must never enter this
+repository, the Nix store, Cachix, or CI artifacts.
+
+### Upstream EAC headers checksum correction
+
+The pinned upstream eac/version.json currently specifies
+sha256-F0nwT1vPCVEtlC9f8vEVgtZYlyl16UaV9VWWkyS51DA= for the
+linux-cachyos-eac-headers-7.3.5-2-x86_64.pkg.tar.zst archive, but the failed
+Nix fetch reported sha256-HNThw9tamHVjliRUVFL1Tj2ygt66h65daqxw6HcUS5I=. The
+local flake keeps the upstream EAC package factory and overrides only the
+hash for that exact headers URL; the kernel, module tree, signed bootloader,
+public EAC CA, and daily kernel definitions are unchanged.
+
+Before either manual EAC workflow invokes Nix, it retrieves the official
+CachyOS cachyos.db, checks the package version, filename, and SHA256SUM
+against the pinned values, downloads the package and detached .sig, and
+verifies the archive hash and CachyOS package-signing key fingerprint
+882DCFE48E2051D48E2562ABF3B607488DB35A47. Any mismatch stops the workflow
+before the Nix build or Cachix publication. This gate follows the metadata
+source used by upstream update-eac.py; it does not silently accept a hash
+copied from a failed fetch log.
+
+The manual metadata/signature gate has not yet completed successfully, so
+the corrected digest is pinned but the EAC cache publication is not yet
+verified. The daily 7.3.7 SCX kernel remains untouched.
 
 ## Epic well-known-key acceptance is not confirmed
 

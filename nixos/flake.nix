@@ -59,7 +59,23 @@
       # Official CachyOS EAC artifacts are prebuilt binaries signed by the
       # CachyOS EAC CA. Public Epic key-list acceptance is not independently
       # confirmed; see docs/EAC-RT-BORE-LTO.md. Never rebuild or re-sign them.
-      cachyosEacPackages = cachyos-kernel.legacyPackages.${system};
+      # The locked upstream EAC version.json has a stale hash for this one
+      # headers archive. Keep the upstream package factory and versions intact,
+      # overriding only this exact fetch URL. Both manual EAC workflows first
+      # verify the replacement digest against CachyOS's repo database and the
+      # detached package signature; a mismatch fails closed before Nix builds.
+      cachyosEacHeaderUrl =
+        "https://mirror.cachyos.org/repo/x86_64/cachyos/linux-cachyos-eac-headers-7.3.5-2-x86_64.pkg.tar.zst";
+      cachyosEacHeaderHash = "sha256-HNThw9tamHVjliRUVFL1Tj2ygt66h65daqxw6HcUS5I=";
+      cachyosEacPackages = cachyosPkgs.callPackage "${cachyos-kernel}/eac/default.nix" {
+        fetchurl = args:
+          cachyosPkgs.fetchurl (
+            if args.url == cachyosEacHeaderUrl then
+              args // { hash = cachyosEacHeaderHash; }
+            else
+              args
+          );
+      };
       cachyosEacKernelPackages = cachyosEacPackages.linuxPackages-cachyos-eac;
       cachyosEacSignedBootloader = cachyosEacPackages.systemd-boot-cachyos-signed;
       cachyosEacSigningKey = cachyosEacPackages.cachyos-eac-signing-key;

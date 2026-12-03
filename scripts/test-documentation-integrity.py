@@ -2046,7 +2046,9 @@ require(
 
 require(
     'specialisation."eac-cachyos-signed".configuration' in FLAKE
-    and 'cachyosEacPackages = cachyos-kernel.legacyPackages.${system};' in FLAKE
+    and 'cachyosEacPackages = cachyosPkgs.callPackage "${cachyos-kernel}/eac/default.nix" {' in FLAKE
+    and 'cachyosEacHeaderHash = "sha256-HNThw9tamHVjliRUVFL1Tj2ygt66h65daqxw6HcUS5I=";' in FLAKE
+    and 'if args.url == cachyosEacHeaderUrl then' in FLAKE
     and 'cachyosEacKernelPackages = cachyosEacPackages.linuxPackages-cachyos-eac;' in FLAKE
     and 'boot.kernelPackages = lib.mkForce cachyosEacKernelPackages;' in FLAKE
     and 'boot.kernelPatches = lib.mkForce [ ];' in FLAKE
@@ -2067,6 +2069,12 @@ require(
     and ".#cachyos-eac-systemd-boot" in KERNEL_BUILD
     and "sbverify --cert" in KERNEL_BUILD
     and "sbverify --cert" in CACHE_WORKFLOW
+    and "Verify the pinned EAC header package against official CachyOS metadata" in CACHE_WORKFLOW
+    and "Verify the pinned EAC header package against official CachyOS metadata" in KERNEL_BUILD
+    and 'CACHYOS_PACKAGE_SIGNING_FINGERPRINT: 882DCFE48E2051D48E2562ABF3B607488DB35A47' in CACHE_WORKFLOW
+    and 'CACHYOS_PACKAGE_SIGNING_FINGERPRINT: 882DCFE48E2051D48E2562ABF3B607488DB35A47' in KERNEL_BUILD
+    and "gpg --batch --verify" in CACHE_WORKFLOW
+    and "gpg --batch --verify" in KERNEL_BUILD
     and "CachyOS EAC CA" in EAC_KERNEL_GUIDE
     and "7.3.5-2" in EAC_KERNEL_GUIDE
     and "Do not enable Secure Boot from this change alone" in EAC_KERNEL_GUIDE

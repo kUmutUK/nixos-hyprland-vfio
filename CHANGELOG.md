@@ -1,3 +1,9 @@
+### Correct stale CachyOS EAC headers checksum — 2026-12-03
+
+- Keep the pinned upstream EAC package factory and package versions, but override the SHA-256 only for the exact linux-cachyos-eac-headers-7.3.5-2 archive URL after the Nix fetch reported a mismatch with upstream eac/version.json.
+- Add a fail-closed preflight to both manual EAC workflows: read the official CachyOS cachyos.db, require the expected package version/filename/SHA256SUM, hash the downloaded archive, and verify the detached package signature against the pinned CachyOS package-signing key before running Nix or publishing to Cachix.
+- Leave the daily 7.3.7 RT-Bore-LTO SCX kernel, its Kconfig, and the flake lock unchanged. The EAC cache remains unverified until the manual workflow passes the new metadata/signature gate and the existing EFI signature checks.
+
 # Changelog
 
 ### Correct EAC integration to use official CachyOS-signed binaries — 2026-12-03

@@ -43,6 +43,16 @@ archives and unpacks their already-signed contents into immutable store paths.
 The publisher does not build or publish the primary daily kernel; it is limited
 to the upstream EAC kernel outputs, signed bootloader, and public CA.
 
+The locked upstream EAC metadata has a stale SHA-256 for its 7.3.5-2 headers
+archive. The local flake calls the same upstream eac/default.nix package
+factory and changes only the fetch hash for that exact URL. Before either
+manual EAC workflow builds anything, it validates the package version,
+filename, and SHA-256 against the official CachyOS cachyos.db, checks the
+downloaded archive against that digest, and verifies its detached signature
+using the pinned CachyOS package-signing fingerprint. A mismatch aborts before
+Nix build or cache publication; the failed-fetch digest is never accepted
+without those checks.
+
 CachyOS's published guide says its EAC kernel and signed systemd-boot
 use the CachyOS EAC CA. Epic's public EAC Linux v2 article currently lists
 Canonical, Fedora, Universal Blue, Debian, openSUSE, SUSE, Rocky Linux,
