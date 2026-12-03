@@ -81,10 +81,12 @@ jobs:
           sbverify --list "$bootloader_out/systemd-bootx64.efi"
           sbverify --cert "$RUNNER_TEMP/cachyos-eac-ca.pem" "$bootloader_out/systemd-bootx64.efi"
 
-          printf 'kernel=%s\n' "$kernel_out" >> "$GITHUB_OUTPUT"
-          printf 'bootloader=%s\n' "$bootloader_out" >> "$GITHUB_OUTPUT"
-          printf 'signing_key=%s\n' "$signing_key_out" >> "$GITHUB_OUTPUT"
-          printf 'kernel_outputs<<EOF\n%s\nEOF\n' "$kernel_outputs" >> "$GITHUB_OUTPUT"
+          {
+            printf 'kernel=%s\n' "$kernel_out"
+            printf 'bootloader=%s\n' "$bootloader_out"
+            printf 'signing_key=%s\n' "$signing_key_out"
+            printf 'kernel_outputs<<EOF\n%s\nEOF\n' "$kernel_outputs"
+          } >> "$GITHUB_OUTPUT"
 
       - name: Verify the lock file was not rewritten
         run: |
