@@ -45,13 +45,24 @@ public EAC CA, and daily kernel definitions are unchanged.
 
 Before either manual EAC workflow invokes Nix, it downloads that exact
 7.3.5-2 header archive and its detached .sig from the official CachyOS mirror.
-It checks the archive against the pinned SHA-256
-sha256-HNThw9tamHVjliRUVFL1Tj2ygt66h65daqxw6HcUS5I= and verifies the detached
-signature with the CachyOS package-signing key fingerprint
-882DCFE48E2051D48E2562ABF3B607488DB35A47. The download uses the same
-User-Agent convention as upstream's EAC metadata updater. A missing archive,
-hash mismatch, invalid signature, or key-fingerprint mismatch stops the
-workflow before the Nix build or Cachix publication.
+It imports and pins the CachyOS package-signing key fingerprint
+882DCFE48E2051D48E2562ABF3B607488DB35A47, verifies the detached PGP signature,
+and only then compares the archive with the pinned SHA-256
+sha256-HNThw9tamHVjliRUVFL1Tj2ygt66h65daqxw6HcUS5I=. This ordering ensures an
+observed digest from a changed mirror object is never trusted solely because
+it was downloaded. The download uses the same User-Agent convention as
+upstream's EAC metadata updater. A missing archive, invalid signature,
+key-fingerprint mismatch, or digest mismatch stops the workflow before the
+Nix build or Cachix publication.
+
+Manual cache run #47171058273 downloaded the 7.3.5-2 archive but observed
+sha256-ER31CRWfpowePVMuLutAoi4W/m2bAeDa927MvLlZ/Ko= instead of the pinned
+sha256-HNThw9tamHVjliRUVFL1Tj2ygt66h65daqxw6HcUS5I=. That run stopped at the
+digest comparison before attempting PGP verification, so it did not establish
+whether the downloaded archive was authentically signed. Both workflows now
+verify the detached signature before evaluating this digest difference. Do
+not change the Nix hash unless the signature succeeds and the exact archive
+bytes are thereby authenticated.
 
 The live CachyOS repository database can advance independently of this
 repository's locked upstream Flake input. The 3 December 2026 cache run showed
