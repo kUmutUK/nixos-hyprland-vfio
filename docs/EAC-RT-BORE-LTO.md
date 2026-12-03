@@ -43,18 +43,25 @@ local flake keeps the upstream EAC package factory and overrides only the
 hash for that exact headers URL; the kernel, module tree, signed bootloader,
 public EAC CA, and daily kernel definitions are unchanged.
 
-Before either manual EAC workflow invokes Nix, it retrieves the official
-CachyOS cachyos.db, checks the package version, filename, and SHA256SUM
-against the pinned values, downloads the package and detached .sig, and
-verifies the archive hash and CachyOS package-signing key fingerprint
-882DCFE48E2051D48E2562ABF3B607488DB35A47. Any mismatch stops the workflow
-before the Nix build or Cachix publication. This gate follows the metadata
-source used by upstream update-eac.py; it does not silently accept a hash
-copied from a failed fetch log.
+Before either manual EAC workflow invokes Nix, it downloads that exact
+7.3.5-2 header archive and its detached .sig from the official CachyOS mirror.
+It checks the archive against the pinned SHA-256
+sha256-HNThw9tamHVjliRUVFL1Tj2ygt66h65daqxw6HcUS5I= and verifies the detached
+signature with the CachyOS package-signing key fingerprint
+882DCFE48E2051D48E2562ABF3B607488DB35A47. The download uses the same
+User-Agent convention as upstream's EAC metadata updater. A missing archive,
+hash mismatch, invalid signature, or key-fingerprint mismatch stops the
+workflow before the Nix build or Cachix publication.
 
-The manual metadata/signature gate has not yet completed successfully, so
-the corrected digest is pinned but the EAC cache publication is not yet
-verified. The daily 7.3.7 SCX kernel remains untouched.
+The live CachyOS repository database can advance independently of this
+repository's locked upstream Flake input. The 3 December 2026 cache run showed
+the live database at 7.3.7-2 while the locked upstream EAC package remained
+7.3.5-2. The workflows therefore validate the immutable version selected by
+the Flake lock rather than comparing it with the database's latest version.
+This preserves the intentional 7.3.5-2 EAC pin and leaves the daily 7.3.7
+SCX kernel and its configuration unchanged. The EAC cache remains
+unverified until a manual run completes the archive, package-signature,
+Nix-output, and EFI-signature checks.
 
 ## Epic well-known-key acceptance is not confirmed
 
