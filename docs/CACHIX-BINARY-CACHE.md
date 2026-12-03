@@ -78,8 +78,7 @@ The current `nixos/flake.lock` pins the CachyOS source to
 `nixos-unstable` Nixpkgs package set to
 `c555305170f8bdcc9d420912c04cdf3d6d61d08c`. These are distinct lock nodes.
 The selected RT-Bore package is 7.3.7. Dispatch the EAC publisher manually
-from the current `main` branch after the EAC profile is introduced or its
-derivation changes. No successful publication of the current EAC derivation
+from the current `main` branch after the EAC profile or its derivation changes. No successful publication of the current EAC derivation
 is claimed yet; treat its remote store paths as unconfirmed until the manual
 run completes.
 
@@ -97,7 +96,7 @@ in the workflow; restricted daemon trust remains in
 `nixos/hosts/nixos/configuration.nix`, not in a client-supplied flake setting.
 
 Use the [README maintainer binary-cache section](../README.md#maintainer-binary-cache-cachix-activation)
-for the Fish commands that inspect every declared SCX test kernel output
+for the Fish commands that inspect every declared EAC kernel output
 through the local store and remote Cachix store, and for the matching dry-run
 substitution check. A successful remote `nix path-info --store` query proves
 that Cachix advertises the path; it does not alone prove that Nix will choose
