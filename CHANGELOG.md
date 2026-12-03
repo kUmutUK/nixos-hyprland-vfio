@@ -1,5 +1,12 @@
 # Changelog
 
+### Promote the boot-tested main kernel and isolate the EAC build — 2026-12-03
+
+- Promote the CachyOS 7.3.7 `linux-cachyos-rt-bore-lto-scx-test` derivation (RT-Bore, PREEMPT_RT, ThinLTO, sched_ext, `MAXSMP` disabled, `NR_CPUS=128`) to the primary/default boot kernel. Keep its existing derivation/module suffix so the tested artifact identity is unchanged; remove the redundant SCX-only boot specialisation.
+- Re-enable the separate `eac-rt-bore-lto` NixOS specialisation with SHA-512 automatic module signing, BPF LSM, and the existing translated-IOMMU/kexec settings. Keep module-signature enforcement and forced lockdown disabled because the previous enforced-signature build rejected initrd modules and prevented boot.
+- Re-scope both manual kernel workflows to validate/build only EAC. The Cachix publisher now publishes only EAC's declared `out`, `modules`, and `dev` outputs plus runtime closures; the primary kernel is deliberately not rebuilt in this phase. The primary and EAC kernels can be checked together later by an intentional workflow change.
+- Record the 3 December reference-host smoke test: 7.3.7 booted, `systemctl --failed` reported zero failed units, dm-crypt/Btrfs/VFIO/KVM modules loaded, AMD graphics used `amdgpu`, and the keyboard/mouse were enumerated. Bpfland 1.1.5 failed its first `ops.init()` attempt with `-12`, then SCX Loader retried and attached it successfully. This is not a benchmark or proof that the allocator root cause is fixed.
+- EAC remains an experimental configuration profile, not a signed EAC-ready boot path: automatic module signing does not sign the EFI image with an Epic-accepted key or provide a verified Secure Boot/TPM measured-boot chain. No EAC build or cache-publication result is claimed by this source update.
 ### SCX cpumask diagnostic profile and focused Cachix publisher — 2026-12-03
 
 - Add an opt-in `scx-cpumask-test` specialisation derived from the daily RT-Bore-LTO kernel. It keeps PREEMPT_RT, BORE, ThinLTO, sched_ext, and the x86-64-v3 baseline while disabling `MAXSMP` and explicitly setting `NR_CPUS=128`; the normal daily and EAC boot profiles remain unchanged.
