@@ -82,7 +82,13 @@ The manual **CachyOS Kernel Build** workflow builds both the default and EAC ker
 
 A successful workflow therefore proves that the locked source evaluates, the generated kernel configuration matches these assertions, and the kernel outputs build. It does **not** prove that the EFI image is signed with an Epic-accepted key, that Secure Boot/TPM measurements pass, or that Fortnite launches.
 
-The manual Cachix publisher caches the daily/default RT-Bore-LTO kernel and the EAC kernel, including each derivation's declared `out`, `modules`, and `dev` outputs. Cachix signatures authenticate Nix store paths only; they do not sign either EFI kernel image for Secure Boot or publish a signed boot manager.
+The manual Cachix publisher now caches only the separate `scx-cpumask-test`
+diagnostic specialisation and its declared `out`, `modules`, and `dev`
+outputs. It does **not** publish the daily/default or EAC profile. The separate
+`CachyOS Kernel Build (manual)` workflow still builds and validates the
+default and EAC profiles, but does not publish them to Cachix. Cachix
+signatures authenticate Nix store paths only; they do not sign either EFI
+kernel image for Secure Boot or publish a signed boot manager.
 
 ## Required next steps before claiming EAC readiness
 
@@ -116,4 +122,4 @@ The host is AMD. The profile deliberately does not add the Intel-only `intel_iom
 - [CachyOS: Easy Anti-Cheat Linux v2 setup and verification](https://wiki.cachyos.org/configuration/easy_anti_cheat/)
 - [CachyOS EAC kernel PKGBUILD](https://github.com/CachyOS/linux-cachyos/blob/master/linux-cachyos-eac/PKGBUILD)
 - [CachyOS November 2026 release notes](https://blog.cachyos.org/blog/2611-november-release/)
-- [Pinned Nix CachyOS kernel package source](https://github.com/xddxdd/nix-cachyos-kernel/tree/74cacfa307a5632b0959ad548b7e80a60e637ce7/kernel-cachyos)
+- [Pinned Nix CachyOS kernel package source](https://github.com/xddxdd/nix-cachyos-kernel/tree/d88f87339ebb0e4312c2c9bed72a267ded465b80/kernel-cachyos)

@@ -6,9 +6,9 @@ back to a local Nix build.
 
 Cachix signatures authenticate Nix store paths only. They do **not** sign the
 EFI kernel image or boot manager, establish an Epic-trusted signing identity,
-or satisfy Secure Boot / TPM measured-boot requirements. Publishing an EAC
-kernel derivation to this cache is not the same as publishing an EAC-ready
-signed boot path.
+or satisfy Secure Boot / TPM measured-boot requirements. Publishing any kernel
+derivation to this cache is not the same as publishing an EAC-ready signed boot
+path.
 
 ## Cache dashboard
 
@@ -34,35 +34,46 @@ key in the root-managed NixOS `nix.settings.trusted-public-keys` configuration.
 
 ## What the manual publisher caches
 
-The manual **CachyOS kernel binary cache** workflow
-(`.github/workflows/cache.yml`) builds every declared output
-(`out`, `modules`, and `dev`) from **both** kernel derivations:
+The manual **CachyOS kernel binary cache (manual)** workflow
+(`.github/workflows/cache.yml`) builds and publishes **only** the
+`scx-cpumask-test` NixOS specialisation. Before compiling, it generates the
+kernel `.config` and requires all of the following:
 
-```nix
-nixosConfigurations.nixos.config.boot.kernelPackages.kernel
-nixosConfigurations.nixos.config.specialisation."eac-rt-bore-lto".configuration.boot.kernelPackages.kernel
-```
+- `CONFIG_MAXSMP` is disabled.
+- `CONFIG_NR_CPUS=128`.
+- `CONFIG_CPUMASK_OFFSTACK=y`.
+- `CONFIG_SCHED_CLASS_EXT=y`, `CONFIG_PREEMPT_RT=y`, `CONFIG_SCHED_BORE=y`,
+  and `CONFIG_LTO_CLANG_THIN=y` remain enabled.
 
-It publishes the daily/default RT-Bore-LTO kernel and the separate EAC
-RT-Bore-LTO specialisation, including both profiles' declared outputs and
-runtime closures. It does **not** publish the complete NixOS system toplevel,
-LSFG-VK, MAKO Renderer, or unrelated packages. The separate
-**CachyOS Kernel Build (manual)** workflow still builds both kernels as a
-build-validation job; it does not publish to Cachix.
+The publisher collects every declared kernel output (`out`, `modules`, and
+`dev`) through Nix's `^*` selector and pushes those paths plus their runtime
+closures. It does **not** build or publish the daily/default kernel, the EAC
+specialisation, the complete NixOS system toplevel, LSFG-VK, MAKO Renderer, or
+unrelated packages. A cache miss for those other profiles can still require a
+local build.
 
-At the 2 December 2026 lock snapshot, the CachyOS source is pinned to
-`74cacfa307a5632b0959ad548b7e80a60e637ce7`; its RT-Bore kernel package is
-7.3.7. The EAC specialisation uses a distinct
-`-cachyos-lto-eac` release/module suffix and therefore has store paths
-different from the daily kernel.
+The SCX profile is a diagnostic experiment based on the observed
+`bpf_cpumask_create()` allocation failures. It changes only `MAXSMP` and
+`NR_CPUS` from the daily kernel's configuration, using a distinct
+`-cachyos-lto-scx-test` release/module suffix. The test is intended to help
+determine whether the very large configured CPU bitmap is related to the
+scheduler allocator failures. It is **not** a proven root-cause fix and has not
+passed physical-host boot or scheduler validation merely because CI can build
+it.
 
-The historical Cachix run [#6](https://github.com/kUmutUK/nixos-hyprland-vfio/actions/runs/45585464741)
-completed on 25 November 2026 and published the then-selected daily
-RT-Bore-LTO 7.3.5 output. It predates the EAC specialisation and the 2 December
-lock refresh; it does not prove that the current 7.3.7 daily or EAC outputs are
-present. The updated publisher now builds and publishes both profiles. Dispatch
-it from the current `main` branch and verify all outputs for both derivations
-before relying on a cache hit.
+The current `nixos/flake.lock` pins the CachyOS source to
+`d88f87339ebb0e4312c2c9bed72a267ded465b80`; the selected RT-Bore package is
+7.3.7. The cache publisher must be dispatched manually from the current
+`main` branch after the profile is introduced or its derivation changes. No
+successful publication of the new SCX test derivation is recorded yet, so its
+remote store paths must be treated as unconfirmed until the manual run
+completes.
+
+The separate **CachyOS Kernel Build (manual)** workflow still validates and
+builds the daily/default and EAC kernel profiles; it does not publish to
+Cachix. The **Full NixOS System Build** workflow also consumes the public
+cache read-only. Neither workflow changes the manual publisher's one-profile
+scope.
 
 ## Credentials and verification
 
@@ -72,7 +83,8 @@ in the workflow; restricted daemon trust remains in
 `nixos/hosts/nixos/configuration.nix`, not in a client-supplied flake setting.
 
 Use the [README maintainer binary-cache section](../README.md#maintainer-binary-cache-cachix-activation)
-for the Fish commands that inspect every declared daily and EAC kernel output
-through the local store and remote Cachix store, and for both dry-run checks. A
-successful remote `nix path-info --store` query proves that Cachix advertises
-the path; it does not alone prove that Nix will choose it during a build.
+for the Fish commands that inspect every declared SCX test kernel output
+through the local store and remote Cachix store, and for the matching dry-run
+substitution check. A successful remote `nix path-info --store` query proves
+that Cachix advertises the path; it does not alone prove that Nix will choose
+it during a build.

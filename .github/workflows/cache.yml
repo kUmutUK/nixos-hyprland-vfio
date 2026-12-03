@@ -1,12 +1,13 @@
 name: CachyOS kernel binary cache (manual)
 
-# Build both the daily/default and EAC RT-Bore-LTO kernel profiles, collecting
-# every declared output (out, modules, and dev) from each derivation. Publish
-# those kernel output paths plus their runtime closures. Do not cache the full
-# NixOS toplevel or unrelated packages: this keeps the project's 5 GB Cachix
-# allocation focused on the two custom kernel profiles.
-# Cachix signatures authenticate Nix store paths only. They do not sign the EFI
-# kernel image or boot manager and do not make these outputs EAC-ready.
+# Build only the opt-in SCX cpumask diagnostic profile. Check its generated
+# Kconfig before compiling, then publish every declared kernel output (out,
+# modules, and dev) plus each output's runtime closure. The daily/default and
+# EAC profiles are deliberately not build targets of this cache publisher.
+# This experiment does not claim that NR_CPUS=8192 caused the allocator errors
+# or that the smaller profile has passed a physical-host boot/scheduler test.
+# Cachix signatures authenticate Nix store paths only; they do not sign an EFI
+# kernel image, a boot manager, or establish EAC/Secure Boot readiness.
 #
 # One-time setup:
 #   1. Create a PUBLIC Cachix cache named:
@@ -18,8 +19,9 @@ name: CachyOS kernel binary cache (manual)
 #      from its Cachix dashboard into nixos/hosts/nixos/configuration.nix.
 #      Keep restricted trusted-public-keys daemon settings out of flake nixConfig.
 #
-# This workflow publishes only. It does not alter the kernel configuration,
-# flake inputs, lock file, VFIO settings, or host-specific machine identity.
+# This workflow publishes only the SCX diagnostic kernel outputs. It does not
+# change the daily kernel selection, EAC profile, flake inputs, lock file,
+# VFIO settings, or host-specific machine identity.
 
 on:
   workflow_dispatch:
@@ -33,7 +35,7 @@ concurrency:
 
 jobs:
   push-kernel:
-    name: Build and publish both RT-Bore-LTO kernel profiles
+    name: Build and publish only the SCX cpumask test kernel
     runs-on: ubuntu-24.04
     timeout-minutes: 360
     steps:
@@ -56,9 +58,9 @@ jobs:
       - name: Report available disk space
         run: df -h "$GITHUB_WORKSPACE" "$RUNNER_TEMP"
 
-      - name: Consume existing Cachix kernel outputs (read-only)
-        # Reuse any outputs already published for either kernel profile.
-        # Missing outputs are built locally and published below.
+      - name: Consume existing Cachix SCX test outputs (read-only)
+        # Reuse outputs already published for this exact SCX profile. A cache
+        # miss builds only this derivation; it does not trigger default/EAC builds.
         run: |
           sudo mkdir -p /etc/nix
           {
@@ -67,40 +69,72 @@ jobs:
           } | sudo tee -a /etc/nix/nix.conf
           sudo systemctl restart nix-daemon
 
-      - name: Build every declared output of both RT-Bore-LTO kernel profiles
+      - name: Generate and validate the SCX cpumask test kernel configuration
+        working-directory: nixos
+        run: |
+          set -euo pipefail
+          scx_config="$(nix build --no-link --print-out-paths --show-trace \
+            --no-update-lock-file \
+            '.#nixosConfigurations.nixos.config.specialisation."scx-cpumask-test".configuration.boot.kernelPackages.kernel.configfile')"
+          test -s "$scx_config"
+
+          require_enabled() {
+            local symbol="$1"
+            if ! grep -Fxq "$symbol=y" "$scx_config"; then
+              echo "::error::Expected $symbol=y in $scx_config"
+              grep -E "^($symbol=|# $symbol is not set)" "$scx_config" || true
+              exit 1
+            fi
+          }
+          require_disabled() {
+            local symbol="$1"
+            if ! grep -Fxq "# $symbol is not set" "$scx_config"; then
+              echo "::error::Expected $symbol to be disabled in $scx_config"
+              grep -E "^($symbol=|# $symbol is not set)" "$scx_config" || true
+              exit 1
+            fi
+          }
+
+          for symbol in CONFIG_SCHED_BORE CONFIG_PREEMPT_RT CONFIG_LTO_CLANG_THIN \
+                        CONFIG_SCHED_CLASS_EXT CONFIG_CPUMASK_OFFSTACK; do
+            require_enabled "$symbol"
+          done
+          require_disabled CONFIG_MAXSMP
+          if ! grep -Fxq 'CONFIG_NR_CPUS=128' "$scx_config"; then
+            echo "::error::Expected CONFIG_NR_CPUS=128 in $scx_config"
+            grep -E '^CONFIG_NR_CPUS(=|_)' "$scx_config" || true
+            exit 1
+          fi
+
+          echo "SCX cpumask test kernel .config assertions passed."
+          echo "Only this diagnostic profile will be compiled and published."
+
+      - name: Build every declared output of the SCX cpumask test kernel
         id: kernel
         working-directory: nixos
         run: |
           set -euo pipefail
-          default_outputs="$(nix build --no-link --print-out-paths --show-trace \
+          scx_outputs="$(nix build --no-link --print-out-paths --show-trace \
             --no-update-lock-file \
-            '.#nixosConfigurations.nixos.config.boot.kernelPackages.kernel^*')"
-          eac_outputs="$(nix build --no-link --print-out-paths --show-trace \
-            --no-update-lock-file \
-            '.#nixosConfigurations.nixos.config.specialisation."eac-rt-bore-lto".configuration.boot.kernelPackages.kernel^*')"
-          test -n "$default_outputs"
-          test -n "$eac_outputs"
+            '.#nixosConfigurations.nixos.config.specialisation."scx-cpumask-test".configuration.boot.kernelPackages.kernel^*')"
+          test -n "$scx_outputs"
 
-          printf '%s\n' "$default_outputs" | while IFS= read -r kernel_path; do
+          printf '%s\n' "$scx_outputs" | while IFS= read -r kernel_path; do
             test -e "$kernel_path"
-            printf 'Daily kernel output: %s\n' "$kernel_path"
-          done
-          printf '%s\n' "$eac_outputs" | while IFS= read -r kernel_path; do
-            test -e "$kernel_path"
-            printf 'EAC kernel output: %s\n' "$kernel_path"
+            printf 'SCX cpumask test kernel output: %s\n' "$kernel_path"
           done
 
-          # Combine all declared outputs from both profiles without duplicates.
-          kernel_outputs="$(printf '%s\n%s\n' "$default_outputs" "$eac_outputs" | awk 'NF && !seen[$0]++')"
+          # Collect all declared outputs (out, modules, dev) without duplicates.
+          kernel_outputs="$(printf '%s\n' "$scx_outputs" | awk 'NF && !seen[$0]++')"
           test -n "$kernel_outputs"
           kernel_output_count="$(printf '%s\n' "$kernel_outputs" | wc -l)"
-          echo "Collected $kernel_output_count unique kernel output paths from both profiles."
+          echo "Collected $kernel_output_count unique SCX test kernel output paths."
 
           # cachix-action's pathsToPush accepts a whitespace-separated list.
           kernel_paths="$(printf '%s\n' "$kernel_outputs" | paste -sd ' ' -)"
           printf 'paths=%s\n' "$kernel_paths" >> "$GITHUB_OUTPUT"
 
-      - name: Publish all kernel outputs and their runtime closures
+      - name: Publish SCX test kernel outputs and their runtime closures
         uses: cachix/cachix-action@38b082610b782e7e93e209c35fd730d399dee866 # v17
         with:
           name: kumutuk-nixos-hyprland-vfio
@@ -112,7 +146,7 @@ jobs:
       - name: Verify the lock file was not rewritten
         run: |
           if ! git diff --quiet -- nixos/flake.lock; then
-            echo "::error::flake.lock changed during the kernel cache build."
+            echo "::error::flake.lock changed during the SCX kernel cache build."
             git --no-pager diff -- nixos/flake.lock
             exit 1
           fi

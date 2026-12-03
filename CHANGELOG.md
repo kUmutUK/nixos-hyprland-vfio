@@ -1,5 +1,12 @@
 # Changelog
 
+### SCX cpumask diagnostic profile and focused Cachix publisher — 2026-12-03
+
+- Add an opt-in `scx-cpumask-test` specialisation derived from the daily RT-Bore-LTO kernel. It keeps PREEMPT_RT, BORE, ThinLTO, sched_ext, and the x86-64-v3 baseline while disabling `MAXSMP` and explicitly setting `NR_CPUS=128`; the normal daily and EAC boot profiles remain unchanged.
+- Re-scope the manual `CachyOS kernel binary cache (manual)` workflow to generate/assert this profile's Kconfig, then build and publish only its declared `out`, `modules`, and `dev` outputs plus runtime closures. The daily/default and EAC derivations are no longer cache-publisher build targets.
+- This is a diagnostic experiment for the observed `bpf_cpumask_create()` failures, not a proven root-cause fix. The new derivation still requires a successful manual build/cache run and physical boot/scheduler validation; neither is claimed here.
+
+
 This file summarizes notable changes in English. The separate Turkish release-by-release history file formerly kept at `docs/archive/DEGISIKLIK_GECMISI.md` was removed from the current tree on 15 November 2026; its last committed version remains available [in Git history at the pre-removal commit](https://github.com/kUmutUK/nixos-hyprland-vfio/blob/a0fa8ca557c53810230eb8d42b2edd1e79365460/docs/archive/DEGISIKLIK_GECMISI.md). The root `DEGISIKLIK_GECMISI.md` current-state index was removed from the current tree on 29 November 2026 as part of the documentation cleanup; use this changelog as the single change record. Dated third-level headings under `[Unreleased]` are editorial event labels, not dated release sections; the top-level `[Unreleased]` bucket itself remains undated. The retained external-audit sequence begins at audit five because records for audits 1–4 are not retained; the broad 3 November 2026 cross-check is intentionally unnumbered. Detailed event notes are retained as a development worklog; published versions below record the exact release cut, source commit, and archive provenance.
 
 ## [Unreleased]

@@ -69,6 +69,31 @@
           cachyosPkgs.linuxKernel.packagesFor (rtBoreLtoV3KernelFor kcfi)
         );
 
+      # Diagnostic variant for the sched_ext BPF cpumask allocation failures
+      # observed with the reference host's 12 online CPUs and NR_CPUS=8192.
+      # Only MAXSMP and NR_CPUS differ from the daily profile; RT-Bore,
+      # PREEMPT_RT, ThinLTO, BPF, and the x86-64-v3 baseline remain unchanged.
+      # This is an experiment, not a claimed fix or a validated daily kernel.
+      rtBoreLtoV3ScxTestKernelFor =
+        kcfi:
+        let
+          baseKernel = rtBoreLtoV3KernelFor kcfi;
+        in
+        baseKernel.override {
+          pname = "linux-cachyos-rt-bore-lto-scx-test";
+          modDirVersion = "${baseKernel.version}-cachyos-lto-scx-test";
+          structuredExtraConfig = with cachyosPkgs.lib.kernel; {
+            MAXSMP = cachyosPkgs.lib.mkForce no;
+            NR_CPUS = cachyosPkgs.lib.mkForce (option (freeform "128"));
+            LOCALVERSION = freeform "-cachyos-lto-scx-test";
+          };
+        };
+      rtBoreLtoV3ScxTestKernelPackagesFor =
+        kcfi:
+        cachyosKernelHelpers.kernelModuleLLVMOverride (
+          cachyosPkgs.linuxKernel.packagesFor (rtBoreLtoV3ScxTestKernelFor kcfi)
+        );
+
       # Derive the EAC profile from the same pinned RT-Bore-LTO source.
       # Signing credentials and firmware keys are deliberately not stored here.
       eacKernelStructuredExtraConfig = with cachyosPkgs.lib.kernel; {
@@ -157,8 +182,18 @@
             nixpkgs.overlays = [ cachyos-kernel.overlays.pinned ];
             boot.kernelPackages = rtBoreLtoV3KernelPackagesFor config.kumutuk.host.kernelKcfi;
 
-            # Keep the daily profile as the default boot entry; EAC experiments
-            # use a separate, explicitly selectable RT-Bore-LTO specialisation.
+            # Keep the daily profile as the default boot entry. The SCX
+            # cpumask profile is a separate diagnostic boot entry; it does not
+            # change the normal kernel or the independent EAC experiment.
+            specialisation."scx-cpumask-test".configuration =
+              { config, lib, ... }:
+              {
+                boot.kernelPackages = lib.mkForce (
+                  rtBoreLtoV3ScxTestKernelPackagesFor config.kumutuk.host.kernelKcfi
+                );
+              };
+
+            # EAC experiments use a separate, explicitly selectable RT-Bore-LTO profile.
             specialisation."eac-rt-bore-lto".configuration =
               { config, lib, ... }:
               {
