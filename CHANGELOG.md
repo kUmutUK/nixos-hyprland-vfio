@@ -6,7 +6,7 @@
 - Select the pinned upstream `linux-cachyos-eac` package and matching `systemd-boot-cachyos-signed` package in a separate `eac-cachyos-signed` NixOS specialisation. The current CachyOS lock provides EAC kernel `7.3.5-2`, signed systemd-boot `262.2_1-1`, and public EAC CA package `1-2`; the boot-tested 7.3.7 SCX kernel remains the primary/default entry.
 - Copy the official signed systemd-boot to `EFI/cachyos-eac/systemd-bootx64.efi` and expose the public CA certificate under `/etc/cachyos-eac/`. Do not re-sign the upstream binaries. Keep CA enrollment and creation of a separate UEFI NVRAM entry as explicit host-side steps; do not alter the default boot order or firmware keys automatically.
 - Re-scope the manual EAC verification and Cachix workflows to fetch the official binary packages, verify both PE/COFF signatures against the public EAC CA, and publish only the official kernel outputs, signed bootloader, and CA. These workflows do not compile a custom kernel or rebuild the daily 7.3.7 kernel.
-- Secure Boot activation, a signed normal-boot/recovery path for the primary kernel, TPM measured-boot verification, and actual Fortnite/EAC launch remain unverified. Do not claim EAC readiness from package verification alone.
+- Secure Boot activation, a signed normal-boot/recovery path for the primary kernel, TPM measured-boot verification, and actual Fortnite/EAC launch remain unverified. Do not claim EAC readiness from package verification alone. Epic's currently published EAC well-known-key list does not name CachyOS, so acceptance of the CachyOS EAC CA must be confirmed before claiming Epic eligibility.
 
 ### Promote the boot-tested main kernel and isolate the EAC build — 2026-12-03
 
