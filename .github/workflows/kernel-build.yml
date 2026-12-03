@@ -1,4 +1,9 @@
-name: CachyOS Kernel Build (manual)
+name: CachyOS EAC kernel verification (manual)
+
+# Verify and package the official, prebuilt CachyOS EAC artifacts pinned by
+# nixos/flake.lock. This workflow does not compile a custom kernel and never
+# re-signs the kernel image or signed systemd-boot with a local certificate.
+# The ordinary 7.3.7 daily kernel is not a build target.
 
 on:
   workflow_dispatch:
@@ -7,29 +12,21 @@ permissions:
   contents: read
 
 concurrency:
-  group: kernel-build-${{ github.ref }}
+  group: eac-kernel-verify-\${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
   kernel-build:
-    name: Build only the EAC RT-Bore-LTO kernel
+    name: Verify official CachyOS EAC signatures only
     runs-on: ubuntu-24.04
-    timeout-minutes: 360
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Install Nix
         uses: DeterminateSystems/nix-installer-action@3138316df39ed29be04236d7ffc686fa525866aa
 
-      - name: Consume the project's Cachix kernel cache (read-only)
-        # No upstream binary cache publishes this ThinLTO kernel; the
-        # project's own Cachix cache populated by `cache.yml` does. A cache
-        # hit proves that exact derivation already compiled in a previous
-        # run, so substitution keeps this workflow an honest build check:
-        # a kernel configuration or input change produces a different store
-        # path, misses the cache, and compiles as before. The public key is
-        # pinned in this file instead of fetched at run time so the CI trust
-        # root stays reviewable in the repository.
+      - name: Consume the project's Cachix EAC cache (read-only)
         run: |
           sudo mkdir -p /etc/nix
           {
@@ -41,65 +38,58 @@ jobs:
       - name: Report available disk space
         run: df -h "$GITHUB_WORKSPACE" "$RUNNER_TEMP"
 
-      - name: Generate and validate the EAC kernel configuration
-        working-directory: nixos
+      - name: Install EFI signature verification tools
         run: |
-          set -euo pipefail
-          eac_config="$(nix build --no-link --print-out-paths --show-trace \
-            --no-update-lock-file \
-            '.#nixosConfigurations.nixos.config.specialisation."eac-rt-bore-lto".configuration.boot.kernelPackages.kernel.configfile')"
-          test -s "$eac_config"
-          require_enabled() {
-            local symbol="$1"
-            grep -Fxq "$symbol=y" "$eac_config" || {
-              echo "::error::Expected $symbol=y"
-              grep -E "^($symbol=|# $symbol is not set)" "$eac_config" || true
-              exit 1
-            }
-          }
-          require_disabled() {
-            local symbol="$1"
-            grep -Fxq "# $symbol is not set" "$eac_config" || {
-              echo "::error::Expected $symbol disabled"
-              grep -E "^($symbol=|# $symbol is not set)" "$eac_config" || true
-              exit 1
-            }
-          }
-          require_string() {
-            local symbol="$1" value="$2"
-            grep -Fxq "$symbol=\"$value\"" "$eac_config" || {
-              echo "::error::Expected $symbol=\"$value\""
-              exit 1
-            }
-          }
-          for symbol in CONFIG_SCHED_BORE CONFIG_PREEMPT_RT CONFIG_LTO_CLANG_THIN \
-                        CONFIG_SECURITY_LOCKDOWN_LSM CONFIG_SECURITY_LOCKDOWN_LSM_EARLY \
-                        CONFIG_LOCK_DOWN_KERNEL_FORCE_NONE CONFIG_BPF_SYSCALL CONFIG_BPF_LSM \
-                        CONFIG_MODULE_SIG CONFIG_MODULE_SIG_ALL CONFIG_MODULE_SIG_SHA512 \
-                        CONFIG_SECONDARY_TRUSTED_KEYRING CONFIG_SECONDARY_TRUSTED_KEYRING_SIGNED_BY_BUILTIN; do
-            require_enabled "$symbol"
-          done
-          require_string CONFIG_MODULE_SIG_HASH sha512
-          for symbol in CONFIG_LOCK_DOWN_KERNEL_FORCE_INTEGRITY CONFIG_MODULE_SIG_FORCE \
-                        CONFIG_INTEGRITY_MACHINE_KEYRING CONFIG_HIBERNATION CONFIG_ACPI_TABLE_UPGRADE \
-                        CONFIG_IOMMU_DEFAULT_PASSTHROUGH CONFIG_PCI_ACS_OVERRIDE; do
-            require_disabled "$symbol"
-          done
-          echo "EAC Kconfig assertions passed; EFI-image signing and enforced lockdown remain out of scope."
+          sudo apt-get update
+          sudo apt-get install -y openssl sbsigntool
 
-      - name: Build only the EAC RT-Bore-LTO kernel package
+      - name: Fetch and verify the official CachyOS EAC binaries
+        id: eac
         working-directory: nixos
         run: |
           set -euo pipefail
-          eac_kernel_out="$(nix build --no-link --print-out-paths --show-trace \
-            --no-update-lock-file \
-            '.#nixosConfigurations.nixos.config.specialisation."eac-rt-bore-lto".configuration.boot.kernelPackages.kernel')"
-          printf 'Built EAC kernel output: %s\n' "$eac_kernel_out"
+
+          kernel_out="$(nix build --no-link --print-out-paths --show-trace \
+            --no-update-lock-file '.#cachyos-eac-kernel')"
+          kernel_outputs="$(nix build --no-link --print-out-paths --show-trace \
+            --no-update-lock-file '.#cachyos-eac-kernel^*')"
+          bootloader_out="$(nix build --no-link --print-out-paths --show-trace \
+            --no-update-lock-file '.#cachyos-eac-systemd-boot')"
+          signing_key_out="$(nix build --no-link --print-out-paths --show-trace \
+            --no-update-lock-file '.#cachyos-eac-signing-key')"
+
+          test -s "$kernel_out/bzImage"
+          test -s "$bootloader_out/systemd-bootx64.efi"
+          test -s "$signing_key_out/cachyos-eac-ca.der"
+          test -n "$kernel_outputs"
+
+          kernel_version="$(nix eval --raw --no-update-lock-file \
+            '.#nixosConfigurations.nixos.config.specialisation."eac-cachyos-signed".configuration.boot.kernelPackages.kernel.version')"
+          echo "Official EAC kernel version: $kernel_version"
+          echo "Kernel package: $kernel_out"
+          echo "Signed systemd-boot package: $bootloader_out"
+          echo "Public EAC CA package: $signing_key_out"
+
+          openssl x509 -inform DER \
+            -in "$signing_key_out/cachyos-eac-ca.der" \
+            -out "$RUNNER_TEMP/cachyos-eac-ca.pem"
+
+          # Verify the signatures against the public CachyOS EAC CA shipped
+          # by the same locked upstream flake input. Do not re-sign either file.
+          sbverify --list "$kernel_out/bzImage"
+          sbverify --cert "$RUNNER_TEMP/cachyos-eac-ca.pem" "$kernel_out/bzImage"
+          sbverify --list "$bootloader_out/systemd-bootx64.efi"
+          sbverify --cert "$RUNNER_TEMP/cachyos-eac-ca.pem" "$bootloader_out/systemd-bootx64.efi"
+
+          printf 'kernel=%s\n' "$kernel_out" >> "$GITHUB_OUTPUT"
+          printf 'bootloader=%s\n' "$bootloader_out" >> "$GITHUB_OUTPUT"
+          printf 'signing_key=%s\n' "$signing_key_out" >> "$GITHUB_OUTPUT"
+          printf 'kernel_outputs<<EOF\n%s\nEOF\n' "$kernel_outputs" >> "$GITHUB_OUTPUT"
 
       - name: Verify the lock file was not rewritten
         run: |
           if ! git diff --quiet -- nixos/flake.lock; then
-            echo "::error::flake.lock changed during the kernel build."
+            echo "::error::flake.lock changed during official EAC artifact verification."
             git --no-pager diff -- nixos/flake.lock
             exit 1
           fi
