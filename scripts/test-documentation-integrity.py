@@ -1828,16 +1828,17 @@ cache_doc_requirements = [
     ("publisher pinned EAC header filename", "EXPECTED_HEADER_FILENAME: linux-cachyos-eac-headers-7.3.5-2-x86_64.pkg.tar.zst" in CACHE_WORKFLOW),
     ("publisher pinned EAC header SHA-256", "EXPECTED_HEADER_HASH: sha256-HNThw9tamHVjliRUVFL1Tj2ygt66h65daqxw6HcUS5I=" in CACHE_WORKFLOW),
     ("publisher upstream CachyOS updater User-Agent", 'user_agent = "https://github.com/xddxdd/nix-cachyos-kernel updater"' in CACHE_WORKFLOW),
-    ("publisher validates pinned EAC archive hash", "Pinned CachyOS EAC headers archive failed SHA-256 validation" in CACHE_WORKFLOW),
-    ("publisher verifies detached CachyOS package signature", "gpg --batch --verify" in CACHE_WORKFLOW),
+    ("publisher validates pinned EAC archive hash after signature verification", "Authentic CachyOS EAC headers archive hash differs from the pinned Nix hash" in CACHE_WORKFLOW and CACHE_WORKFLOW.index("gpg --batch --verify") < CACHE_WORKFLOW.index('actual_hash="$(cat "$RUNNER_TEMP/cachyos-eac-headers.sha256")"')),
+    ("publisher verifies detached CachyOS package signature before accepting the hash", "gpg --batch --verify" in CACHE_WORKFLOW),
     ("publisher does not depend on mutable CachyOS package database", "cachyos.db" not in CACHE_WORKFLOW),
     (
         "read-only EAC verification workflow uses the same pinned header gate",
         "EXPECTED_HEADER_VERSION: 7.3.5-2" in KERNEL_BUILD
         and "EXPECTED_HEADER_HASH: sha256-HNThw9tamHVjliRUVFL1Tj2ygt66h65daqxw6HcUS5I=" in KERNEL_BUILD
         and 'user_agent = "https://github.com/xddxdd/nix-cachyos-kernel updater"' in KERNEL_BUILD
-        and "Pinned CachyOS EAC headers archive failed SHA-256 validation" in KERNEL_BUILD
+        and "Authentic CachyOS EAC headers archive hash differs from the pinned Nix hash" in KERNEL_BUILD
         and "gpg --batch --verify" in KERNEL_BUILD
+        and KERNEL_BUILD.index("gpg --batch --verify") < KERNEL_BUILD.index('actual_hash="$(cat "$RUNNER_TEMP/cachyos-eac-headers.sha256")"')
         and "cachyos.db" not in KERNEL_BUILD,
     ),
     ("publisher EAC kernel outputs selector", ".#cachyos-eac-kernel^*" in CACHE_WORKFLOW),
@@ -2089,8 +2090,10 @@ require(
     and "Verify the pinned EAC headers archive and CachyOS package signature" in KERNEL_BUILD
     and "EXPECTED_HEADER_VERSION: 7.3.5-2" in CACHE_WORKFLOW
     and "EXPECTED_HEADER_VERSION: 7.3.5-2" in KERNEL_BUILD
-    and "Pinned CachyOS EAC headers archive failed SHA-256 validation" in CACHE_WORKFLOW
-    and "Pinned CachyOS EAC headers archive failed SHA-256 validation" in KERNEL_BUILD
+    and "Authentic CachyOS EAC headers archive hash differs from the pinned Nix hash" in CACHE_WORKFLOW
+    and "Authentic CachyOS EAC headers archive hash differs from the pinned Nix hash" in KERNEL_BUILD
+    and CACHE_WORKFLOW.index("gpg --batch --verify") < CACHE_WORKFLOW.index('actual_hash="$(cat "$RUNNER_TEMP/cachyos-eac-headers.sha256")"')
+    and KERNEL_BUILD.index("gpg --batch --verify") < KERNEL_BUILD.index('actual_hash="$(cat "$RUNNER_TEMP/cachyos-eac-headers.sha256")"')
     and "cachyos.db" not in CACHE_WORKFLOW
     and "cachyos.db" not in KERNEL_BUILD
     and 'CACHYOS_PACKAGE_SIGNING_FINGERPRINT: 882DCFE48E2051D48E2562ABF3B607488DB35A47' in CACHE_WORKFLOW
