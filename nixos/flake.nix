@@ -276,9 +276,10 @@
         mako-renderer = makoRendererPackage;
         helium = heliumPackage;
         kernel-manager = kernelManagerPackage;
-        # Cache the actual primary/default kernel selected by the NixOS module graph.
-        # This excludes the opt-in EAC specialisation and both inactive alternatives.
-        cachyos-main-kernel = nixosConfigurations.nixos.config.boot.kernelPackages.kernel;
+        # The host's current kernelKcfi default is false. The publisher additionally
+        # compares this derivation with the evaluated NixOS-selected kernel before pushing.
+        # Keep the alias on the same RT-Bore-LTO package factory as the daily profile.
+        cachyos-main-kernel = (rtBoreLtoV3ScxTestKernelPackagesFor false).kernel;
         cachyos-eac-kernel = cachyosEacPackages.linux-cachyos-eac;
         cachyos-eac-systemd-boot = cachyosEacSignedBootloader;
         cachyos-eac-signing-key = cachyosEacSigningKey;

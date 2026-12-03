@@ -61,8 +61,16 @@ jobs:
 
           kernel_pname="$(nix eval --raw --no-update-lock-file '.#cachyos-main-kernel.pname')"
           kernel_version="$(nix eval --raw --no-update-lock-file '.#nixosConfigurations.nixos.config.boot.kernelPackages.kernel.version')"
+          cache_drv="$(nix eval --raw --no-update-lock-file '.#cachyos-main-kernel.drvPath')"
+          selected_drv="$(nix eval --raw --no-update-lock-file '.#nixosConfigurations.nixos.config.boot.kernelPackages.kernel.drvPath')"
           if [[ "$kernel_pname" != "linux-cachyos-rt-bore-lto-scx-test" ]]; then
             echo "::error::The primary kernel changed unexpectedly: $kernel_pname"
+            exit 1
+          fi
+          if [[ "$cache_drv" != "$selected_drv" ]]; then
+            echo "::error::The main-kernel cache alias does not match the evaluated NixOS default kernel derivation."
+            echo "Cache derivation: $cache_drv"
+            echo "Selected derivation: $selected_drv"
             exit 1
           fi
 
