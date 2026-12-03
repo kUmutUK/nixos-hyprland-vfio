@@ -1840,7 +1840,7 @@ require(
     and "linux-cachyos-rt-bore-lto-scx-test" in CACHE_GUIDE
     and "daily/default kernel" in CACHE_GUIDE
     and "EAC specialisation" in CACHE_GUIDE
-    and "main/default kernel" in CACHE_GUIDE
+    and "primary/default kernel" in CACHE_GUIDE
     and "nix build --dry-run --no-link --no-update-lock-file" in README
     and CACHE_URL in CACHE_WORKFLOW
     and CACHE_KEY in CACHE_WORKFLOW
@@ -1885,7 +1885,6 @@ require(
     "README kernel summary and current validation note must identify the boot-tested primary kernel and distinguish its host smoke test from the still-pending EAC build/cache",
 )
 require(
-    "### Windows 11 template and the read-only host file share"require(
     "### Windows 11 template and the read-only host file share" in README
     and "Windows 11 template" in INSTALLATION
     and "win11.qcow2" in INSTALLATION
@@ -2054,6 +2053,6 @@ require(
     "the active EAC specialisation, EAC-only generated-config/build/cache workflows, primary-kernel fallback, pinned-source boundary, and Secure Boot signing caveats must remain documented",
 )
 
-if __name__ == "__main__":if __name__ == "__main__":
+if __name__ == "__main__":
     test_error_exit_contract()
     exit_on_errors(errors)
