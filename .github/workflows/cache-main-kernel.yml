@@ -74,9 +74,10 @@ jobs:
             exit 1
           fi
 
-          kernel_out="$(nix build --no-link --print-out-paths --show-trace \
+          # Try all configured substituters first; build only outputs that are not cached.
+          kernel_out="$(nix build --fallback --no-link --print-out-paths --show-trace \
             --no-update-lock-file '.#cachyos-main-kernel')"
-          kernel_outputs="$(nix build --no-link --print-out-paths --show-trace \
+          kernel_outputs="$(nix build --fallback --no-link --print-out-paths --show-trace \
             --no-update-lock-file '.#cachyos-main-kernel^*' | paste -sd ' ' -)"
 
           test -s "$kernel_out/bzImage"

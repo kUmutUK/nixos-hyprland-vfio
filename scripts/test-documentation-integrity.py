@@ -1892,6 +1892,7 @@ cache_doc_requirements = [
     ("publisher Cachix store signing key", CACHE_KEY in CACHE_WORKFLOW),
     ("main-kernel publisher workflow is manual", "workflow_dispatch:" in MAIN_KERNEL_CACHE_WORKFLOW),
     ("main-kernel publisher uses the default kernel output", ".#cachyos-main-kernel" in MAIN_KERNEL_CACHE_WORKFLOW and ".#cachyos-main-kernel^*" in MAIN_KERNEL_CACHE_WORKFLOW),
+    ("main-kernel publisher falls back to local builds for cache misses", MAIN_KERNEL_CACHE_WORKFLOW.count("nix build --fallback") == 2),
     ("main-kernel alias uses the daily RT-Bore-LTO package factory", "cachyos-main-kernel = (rtBoreLtoV3ScxTestKernelPackagesFor false).kernel;" in FLAKE),
     ("main-kernel publisher proves it matches the evaluated default derivation", "cache_drv" in MAIN_KERNEL_CACHE_WORKFLOW and "selected_drv" in MAIN_KERNEL_CACHE_WORKFLOW and 'if [[ "$cache_drv" != "$selected_drv" ]]' in MAIN_KERNEL_CACHE_WORKFLOW),
     ("main-kernel publisher pins the expected profile identity", "linux-cachyos-rt-bore-lto-scx-test" in MAIN_KERNEL_CACHE_WORKFLOW),
