@@ -602,6 +602,16 @@ require(
     and "CPUFREQ_DT_RUST = lib.kernel.no;" in CONFIG,
     "the CachyOS RT-Bore-LTO workaround must keep both unused Rust modules out of the failing module-BTF path",
 )
+binder_module_block = re.search(r"(?ms)^  boot\\.kernelModules = \\[(.*?)^  \\];", CONFIG)
+require(
+    binder_module_block is not None
+    and '"binder_linux"' not in binder_module_block.group(1)
+    and "# CONFIG_ANDROID_BINDER_IPC is not set" in CONFIG
+    and "CONFIG_ANDROID_BINDER_IPC_RUST=y" in CONFIG
+    and 'CONFIG_ANDROID_BINDER_DEVICES="binder,hwbinder,vndbinder"' in CONFIG
+    and "built-in" in CONFIG,
+    "the pinned CachyOS Rust Binder driver must not be requested as the legacy binder_linux module",
+)
 require(
     isinstance(cachyos_revision, str) and re.fullmatch(r"[0-9a-f]{40}", cachyos_revision) is not None,
     "flake.lock must contain a full resolved CachyOS kernel revision",
