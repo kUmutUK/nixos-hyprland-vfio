@@ -12,7 +12,7 @@ concurrency:
 
 jobs:
   kernel-build:
-    name: Build selected kernel only
+    name: Build only the EAC RT-Bore-LTO kernel
     runs-on: ubuntu-24.04
     timeout-minutes: 360
     steps:
