@@ -2,7 +2,7 @@
 
 ## Status
 
-This repository has an **opt-in kernel-configuration profile** named `eac-rt-bore-lto`. It is derived from the locked CachyOS `linux-cachyos-rt-bore-lto` package and does not replace the daily/default kernel.
+This repository has an **active, opt-in NixOS specialisation** named `eac-rt-bore-lto`. It is derived from the locked CachyOS `linux-cachyos-rt-bore-lto` package and remains separate from the primary daily/default kernel.
 
 **It is not yet an EAC-ready signed boot path.** The Nix derivation enables EAC-related kernel configuration and the build workflow checks the generated `.config`, but the Nix-built EAC kernel image is not signed with an Epic-accepted key. This repository also does not yet provide the matching distribution-signed boot manager or a configured and verified TPM measured-boot chain.
 
@@ -66,7 +66,7 @@ Epic invites distribution maintainers to contact `linux-gaming@epicgames.com` ab
 
 ## Boot profile and fallback
 
-The existing `boot.kernelPackages` selection remains the daily/default boot entry. NixOS generates a separate systemd-boot entry for `eac-rt-bore-lto`; selecting it is an explicit boot-time choice. The profile does not silently replace the normal desktop kernel.
+The primary `boot.kernelPackages` selection remains the boot-tested CachyOS 7.3.7 `linux-cachyos-rt-bore-lto-scx-test` derivation, with `MAXSMP` disabled and `NR_CPUS=128`. NixOS generates a separate systemd-boot entry for `eac-rt-bore-lto`; selecting it is an explicit boot-time choice. The primary entry remains the normal desktop kernel and recovery fallback.
 
 The CachyOS `eac-setup` utility is part of its own distribution packaging and boot integration; it is not a drop-in NixOS installer. This repository does not run it or automatically enroll, delete, or reset firmware keys.
 
@@ -74,21 +74,34 @@ Any future EAC boot integration must preserve the default entry as a recovery pa
 
 ## Build and CI validation
 
-The manual **CachyOS Kernel Build** workflow builds both the default and EAC kernel packages. Before compiling the kernel images, it builds the `kernel.configfile` derivations and checks the generated `.config` files:
+Both manual kernel workflows are deliberately scoped to **only** the
+`eac-rt-bore-lto` specialisation during the current EAC build phase:
 
-- Both profiles must contain `CONFIG_SCHED_BORE=y`, `CONFIG_PREEMPT_RT=y`, and `CONFIG_LTO_CLANG_THIN=y`.
-- The EAC profile must contain the lockdown LSM, BPF LSM, module-signing, and secondary-keyring options described above, and must leave `CONFIG_MODULE_SIG_FORCE` and `CONFIG_LOCK_DOWN_KERNEL_FORCE_INTEGRITY` disabled.
-- The EAC profile must leave the machine keyring, hibernation, ACPI table upgrade, IOMMU passthrough, and PCI ACS override disabled.
+- `CachyOS Kernel Build (manual)` generates and checks the EAC
+  `kernel.configfile`, then compiles only the EAC kernel package.
+- `CachyOS kernel binary cache (manual)` performs the same EAC Kconfig
+  assertions, builds every declared `out`, `modules`, and `dev` output,
+  and publishes those outputs plus their runtime closures to Cachix.
+- Neither workflow builds the primary 7.3.7 kernel or the two inactive legacy
+  kernel alternatives. The primary kernel remains the default boot entry and
+  is untouched by this EAC-only phase.
 
-A successful workflow therefore proves that the locked source evaluates, the generated kernel configuration matches these assertions, and the kernel outputs build. It does **not** prove that the EFI image is signed with an Epic-accepted key, that Secure Boot/TPM measurements pass, or that Fortnite launches.
+The generated EAC configuration assertions require RT-Bore, PREEMPT_RT,
+ThinLTO, lockdown LSM, BPF syscall/BPF LSM, module-signing and secondary
+trusted-keyring options, and SHA-512 module signing. They also require
+`MODULE_SIG_FORCE` and forced lockdown integrity to remain disabled, along
+with the machine keyring, hibernation, ACPI table upgrade, IOMMU passthrough,
+and PCI ACS override.
 
-The manual Cachix publisher now caches only the separate `scx-cpumask-test`
-diagnostic specialisation and its declared `out`, `modules`, and `dev`
-outputs. It does **not** publish the daily/default or EAC profile. The separate
-`CachyOS Kernel Build (manual)` workflow still builds and validates the
-default and EAC profiles, but does not publish them to Cachix. Cachix
-signatures authenticate Nix store paths only; they do not sign either EFI
-kernel image for Secure Boot or publish a signed boot manager.
+A successful workflow proves that the locked source evaluates, the generated
+EAC kernel configuration matches these assertions, and the requested kernel
+outputs build. It does **not** prove that the EFI image is signed with an
+Epic-accepted key, that Secure Boot/TPM measurements pass, or that Fortnite
+launches. `MODULE_SIG_ALL` signs built modules with the build's configured
+module-signing certificate; Cachix signatures authenticate Nix store paths
+only. Neither signature signs the EFI image or boot manager. The EAC cache
+publication remains unconfirmed until the manual publisher completes
+successfully.
 
 ## Required next steps before claiming EAC readiness
 
