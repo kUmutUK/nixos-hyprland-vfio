@@ -81,6 +81,7 @@ BTRFS_KERNEL_GUIDE = (ROOT / "docs/BTRFS-AND-KERNEL-MANAGEMENT.md").read_text(en
 EAC_KERNEL_GUIDE = (ROOT / "docs/EAC-RT-BORE-LTO.md").read_text(encoding="utf-8")
 CACHE_GUIDE = (ROOT / "docs/CACHIX-BINARY-CACHE.md").read_text(encoding="utf-8")
 CACHE_WORKFLOW = (ROOT / ".github/workflows/cache.yml").read_text(encoding="utf-8")
+MAIN_KERNEL_CACHE_WORKFLOW = (ROOT / ".github/workflows/cache-main-kernel.yml").read_text(encoding="utf-8")
 KERNEL_MANAGER_SCRIPT = (ROOT / "nixos/kernel-manager.sh").read_text(encoding="utf-8")
 KERNEL_MANAGER_PACKAGE = (ROOT / "nixos/kernel-manager.nix").read_text(encoding="utf-8")
 KERNEL_MANAGER_GUI = (ROOT / "nixos/kernel-manager.cpp").read_text(encoding="utf-8")
@@ -178,7 +179,7 @@ def extract_release_allowlists(
     releasing: str, workflow: str
 ) -> tuple[list[str], list[str]] | None:
     """Parse the documented and workflow release path lists exactly once."""
-    marker = "**Editable-after-build allowlist (62 unique literal paths; must match the release workflow's editable case exactly):**"
+    marker = "**Editable-after-build allowlist (63 unique literal paths; must match the release workflow's editable case exactly):**"
     if marker not in releasing:
         return None
     documented_block = releasing.partition(marker)[2].partition("\n\n")[0]
@@ -328,8 +329,8 @@ require(
     and len(documented_release_path_list) == len(documented_release_paths)
     and len(workflow_release_path_list) == len(workflow_release_paths)
     and documented_release_paths == workflow_release_paths
-    and len(workflow_release_paths) == 62,
-    "RELEASING.md and release.yml must contain the same unique exhaustive 62-path editable allowlist",
+    and len(workflow_release_paths) == 63,
+    "RELEASING.md and release.yml must contain the same unique exhaustive 63-path editable allowlist",
 )
 require(
     "no wildcard rules or blanket exemptions" in RELEASING
@@ -986,6 +987,7 @@ verification_metadata_paths = {
     ".github/workflows/kernel-build.yml",
     ".github/workflows/release.yml",
     ".github/workflows/cache.yml",
+    ".github/workflows/cache-main-kernel.yml",
     ".github/workflows/flake-update.yml",
     ".github/workflows/full-system-build.yml",
     ".gitignore",
@@ -1220,7 +1222,7 @@ require(
     and "source checkout clean" in CHECK_WORKFLOW,
     "normal CI must reject untracked or modified files left by validation",
 )
-require("packages.${system} = {" in FLAKE and "lsfg-vk-v2 = lsfgVkV2Package;" in FLAKE and "helium = heliumPackage;" in FLAKE and "kernel-manager = kernelManagerPackage;" in FLAKE and "packages.${system}.lsfg-vk =" not in FLAKE, "README package commands must match the declared grouped flake outputs")
+require("packages.${system} = {" in FLAKE and "lsfg-vk-v2 = lsfgVkV2Package;" in FLAKE and "helium = heliumPackage;" in FLAKE and "kernel-manager = kernelManagerPackage;" in FLAKE and "cachyos-main-kernel = nixosConfigurations.nixos.config.boot.kernelPackages.kernel;" in FLAKE and "packages.${system}.lsfg-vk =" not in FLAKE, "README package commands must match the declared grouped flake outputs")
 require(
     'version = "0.22.4.1";' in HELIUM_PACKAGE
     and "helium-${finalAttrs.version}-x86_64.AppImage" in HELIUM_PACKAGE
@@ -1812,6 +1814,7 @@ require(
     "USBGuard must stay in the audit-safe allow/keep mode with the README enforcement roadmap",
 )
 CACHE_WORKFLOW = (ROOT / ".github/workflows/cache.yml").read_text(encoding="utf-8")
+MAIN_KERNEL_CACHE_WORKFLOW = (ROOT / ".github/workflows/cache-main-kernel.yml").read_text(encoding="utf-8")
 CACHE_URL = "https://kumutuk-nixos-hyprland-vfio.cachix.org"
 CACHE_KEY = (
     "kumutuk-nixos-hyprland-vfio.cachix.org-1:"
@@ -1881,11 +1884,22 @@ cache_doc_requirements = [
     ("Cachix guide primary/default kernel", "primary/default kernel" in CACHE_GUIDE),
     ("Cachix guide EAC version", "7.3.7-2" in CACHE_GUIDE),
     ("Cachix guide EFI signature verification", "sbverify --cert" in CACHE_GUIDE),
-    ("Cachix guide excludes daily build/publish", "build or publish the primary daily kernel" in CACHE_GUIDE),
+    ("Cachix guide documents separate main-kernel publisher", "CachyOS main kernel binary cache (manual)" in CACHE_GUIDE and "cache-main-kernel.yml" in CACHE_GUIDE),
+    ("Cachix guide documents the EAC-only publisher boundary", "build or publish the primary daily kernel" in CACHE_GUIDE),
     ("Cachix store-path signature explanation", "Cachix signatures authenticate Nix store paths only" in CACHE_GUIDE),
     ("README read-only Nix build command", "nix build --no-link --print-out-paths" in README),
     ("publisher Cachix URL", CACHE_URL in CACHE_WORKFLOW),
     ("publisher Cachix store signing key", CACHE_KEY in CACHE_WORKFLOW),
+    ("main-kernel publisher workflow is manual", "workflow_dispatch:" in MAIN_KERNEL_CACHE_WORKFLOW),
+    ("main-kernel publisher uses the default kernel output", ".#cachyos-main-kernel" in MAIN_KERNEL_CACHE_WORKFLOW and ".#cachyos-main-kernel^*" in MAIN_KERNEL_CACHE_WORKFLOW),
+    ("main-kernel alias follows the selected NixOS kernel", "cachyos-main-kernel = nixosConfigurations.nixos.config.boot.kernelPackages.kernel;" in FLAKE),
+    ("main-kernel publisher pins the expected profile identity", "linux-cachyos-rt-bore-lto-scx-test" in MAIN_KERNEL_CACHE_WORKFLOW),
+    ("main-kernel publisher checks all three kernel outputs", '"${#kernel_output_paths[@]}" -ne 3' in MAIN_KERNEL_CACHE_WORKFLOW and "paste -sd ' ' -" in MAIN_KERNEL_CACHE_WORKFLOW),
+    ("main-kernel publisher excludes EAC and firmware artifacts", "cachyos-eac" not in MAIN_KERNEL_CACHE_WORKFLOW and "systemd-boot" not in MAIN_KERNEL_CACHE_WORKFLOW and "sbverify" not in MAIN_KERNEL_CACHE_WORKFLOW),
+    ("main-kernel publisher excludes full system build", "config.system.build.toplevel" not in MAIN_KERNEL_CACHE_WORKFLOW),
+    ("main-kernel publisher uses the configured Cachix token", "secrets.CACHIX_AUTH_TOKEN" in MAIN_KERNEL_CACHE_WORKFLOW and "cachix-action" in MAIN_KERNEL_CACHE_WORKFLOW),
+    ("main-kernel publisher verifies paths after the Cachix post-push", "verify-cache:" in MAIN_KERNEL_CACHE_WORKFLOW and "needs: push-kernel" in MAIN_KERNEL_CACHE_WORKFLOW and "nix path-info --store" in MAIN_KERNEL_CACHE_WORKFLOW),
+    ("main-kernel publisher protects flake.lock", "git diff --quiet -- nixos/flake.lock" in MAIN_KERNEL_CACHE_WORKFLOW),
     ("publisher manual workflow label", "CachyOS EAC kernel binary cache (manual)" in CACHE_WORKFLOW),
     ("publisher excludes full system toplevel", "config.system.build.toplevel" not in CACHE_WORKFLOW),
     ("publisher excludes LSFG-VK", "lsfg-vk-v2" not in CACHE_WORKFLOW),
@@ -1904,7 +1918,7 @@ cache_doc_requirements = [
     ("full-system workflow Cachix URL", CACHE_URL in FULL_SYSTEM_WORKFLOW),
     ("full-system workflow Cachix signing key", CACHE_KEY in FULL_SYSTEM_WORKFLOW),
     ("verification workflow exact read-only cache label", "Cachix EAC cache (read-only)" in KERNEL_BUILD),
-    ("full-system workflow read-only cache consumption", "Consume the project's Cachix kernel cache (read-only)" in FULL_SYSTEM_WORKFLOW),
+    ("full-system workflow read-only main-kernel cache consumption", "Consume the project's Cachix main-kernel cache (read-only)" in FULL_SYSTEM_WORKFLOW and "cache-main-kernel.yml" in FULL_SYSTEM_WORKFLOW),
     ("changelog read-only CI cache note", "CI read-only kernel cache consumption" in CHANGELOG),
 ]
 cache_doc_failures = [name for name, passed in cache_doc_requirements if not passed]
