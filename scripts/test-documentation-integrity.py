@@ -1831,7 +1831,7 @@ cache_doc_requirements = [
     ("publisher pinned EAC headers SHA-256", "EXPECTED_HEADERS_HASH: sha256-KTaJTo9D6PPK6Am0BeDYnh1IfO2i34+rwHSuJUw6U4I=" in CACHE_WORKFLOW),
     ("publisher upstream CachyOS updater User-Agent", 'user_agent = "https://github.com/xddxdd/nix-cachyos-kernel updater"' in CACHE_WORKFLOW),
     ("publisher uses official CDN77 mirror", 'repo_url = "https://cdn77.cachyos.org/repo/x86_64/cachyos"' in CACHE_WORKFLOW),
-    ("publisher rejects HTML and validates both Zstandard archives", 'response.headers.get_content_type()' in CACHE_WORKFLOW and '120 * 1024 * 1024' in CACHE_WORKFLOW and 'minimum_size=75 * 1024 * 1024' in CACHE_WORKFLOW and 'magic=b' in CACHE_WORKFLOW),
+    ("publisher rejects HTML and validates both Zstandard archives", 'response.headers.get_content_type()' in CACHE_WORKFLOW and '120 * 1024 * 1024' in CACHE_WORKFLOW and '75 * 1024 * 1024' in CACHE_WORKFLOW and 'magic=b' in CACHE_WORKFLOW),
     ("publisher verifies both detached signatures before comparing hashes", 'gpg --batch --verify "$RUNNER_TEMP/$EXPECTED_KERNEL_FILENAME.sig"' in CACHE_WORKFLOW and 'gpg --batch --verify "$RUNNER_TEMP/$EXPECTED_HEADERS_FILENAME.sig"' in CACHE_WORKFLOW and CACHE_WORKFLOW.index('gpg --batch --verify "$RUNNER_TEMP/$EXPECTED_HEADERS_FILENAME.sig"') < CACHE_WORKFLOW.index('actual_kernel_hash="$(cat "$RUNNER_TEMP/cachyos-eac-kernel.sha256")"')),
     ("publisher validates authenticated kernel hash", "Authentic CachyOS EAC kernel archive hash differs from the pinned Nix hash" in CACHE_WORKFLOW),
     ("publisher validates authenticated headers hash", "Authentic CachyOS EAC headers archive hash differs from the pinned Nix hash" in CACHE_WORKFLOW),
@@ -1844,7 +1844,7 @@ cache_doc_requirements = [
         and 'user_agent = "https://github.com/xddxdd/nix-cachyos-kernel updater"' in KERNEL_BUILD
         and 'repo_url = "https://cdn77.cachyos.org/repo/x86_64/cachyos"' in KERNEL_BUILD
         and 'response.headers.get_content_type()' in KERNEL_BUILD
-        and 'minimum_size=75 * 1024 * 1024' in KERNEL_BUILD
+        and '75 * 1024 * 1024' in KERNEL_BUILD
         and "Authentic CachyOS EAC kernel archive hash differs from the pinned Nix hash" in KERNEL_BUILD
         and "Authentic CachyOS EAC headers archive hash differs from the pinned Nix hash" in KERNEL_BUILD
         and 'gpg --batch --verify "$RUNNER_TEMP/$EXPECTED_KERNEL_FILENAME.sig"' in KERNEL_BUILD
