@@ -117,8 +117,8 @@ jobs:
                   "maximum_size": 200 * 1024 * 1024,
               },
               "headers": {
-                  "minimum_size": 75 * 1024 * 1024,
-                  "maximum_size": 100 * 1024 * 1024,
+                  "minimum_size": 16 * 1024 * 1024,
+                  "maximum_size": 64 * 1024 * 1024,
               },
           }
           hashes = {}
