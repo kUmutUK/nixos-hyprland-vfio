@@ -70,31 +70,29 @@
       cachyosEacHeadersHash = "sha256-KTaJTo9D6PPK6Am0BeDYnh1IfO2i34+rwHSuJUw6U4I=";
       cachyosEacUpstreamRepo = "https://mirror.cachyos.org/repo/x86_64/cachyos/";
       cachyosEacMirrorRepo = "https://cdn77.cachyos.org/repo/x86_64/cachyos/";
-      cachyosEacLib =
-        cachyosPkgs.lib
-        // {
-          importJSON =
-            path:
-            let
-              sourceVersions = cachyosPkgs.lib.importJSON path;
-            in
-            if builtins.toString path == "${cachyos-kernel}/eac/version.json" then
-              sourceVersions
-              // {
-                "linux-cachyos-eac" = sourceVersions."linux-cachyos-eac" // {
-                  version = cachyosEacVersion;
-                  url = "${cachyosEacUpstreamRepo}linux-cachyos-eac-${cachyosEacVersion}-x86_64.pkg.tar.zst";
-                  hash = cachyosEacKernelHash;
-                };
-                "linux-cachyos-eac-headers" = sourceVersions."linux-cachyos-eac-headers" // {
-                  version = cachyosEacVersion;
-                  url = "${cachyosEacUpstreamRepo}linux-cachyos-eac-headers-${cachyosEacVersion}-x86_64.pkg.tar.zst";
-                  hash = cachyosEacHeadersHash;
-                };
-              }
-            else
-              sourceVersions;
-        };
+      cachyosEacLib = cachyosPkgs.lib // {
+        importJSON =
+          path:
+          let
+            sourceVersions = cachyosPkgs.lib.importJSON path;
+          in
+          if builtins.toString path == "${cachyos-kernel}/eac/version.json" then
+            sourceVersions
+            // {
+              "linux-cachyos-eac" = sourceVersions."linux-cachyos-eac" // {
+                version = cachyosEacVersion;
+                url = "${cachyosEacUpstreamRepo}" + "linux-cachyos-eac-${cachyosEacVersion}-x86_64.pkg.tar.zst";
+                hash = cachyosEacKernelHash;
+              };
+              "linux-cachyos-eac-headers" = sourceVersions."linux-cachyos-eac-headers" // {
+                version = cachyosEacVersion;
+                url = "${cachyosEacUpstreamRepo}" + "linux-cachyos-eac-headers-${cachyosEacVersion}-x86_64.pkg.tar.zst";
+                hash = cachyosEacHeadersHash;
+              };
+            }
+          else
+            sourceVersions;
+      };
       cachyosEacPackages = cachyosPkgs.callPackage "${cachyos-kernel}/eac/default.nix" {
         lib = cachyosEacLib;
         fetchurl =
@@ -104,9 +102,7 @@
               if cachyosPkgs.lib.hasPrefix cachyosEacUpstreamRepo args.url then
                 args
                 // {
-                  url =
-                    cachyosEacMirrorRepo
-                    + (cachyosPkgs.lib.removePrefix cachyosEacUpstreamRepo args.url);
+                  url = cachyosEacMirrorRepo + (cachyosPkgs.lib.removePrefix cachyosEacUpstreamRepo args.url);
                 }
               else
                 args;
