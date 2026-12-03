@@ -46,12 +46,19 @@ to the upstream EAC kernel outputs, signed bootloader, and public CA.
 The locked upstream EAC metadata has a stale SHA-256 for its 7.3.5-2 headers
 archive. The local flake calls the same upstream eac/default.nix package
 factory and changes only the fetch hash for that exact URL. Before either
-manual EAC workflow builds anything, it validates the package version,
-filename, and SHA-256 against the official CachyOS cachyos.db, checks the
-downloaded archive against that digest, and verifies its detached signature
-using the pinned CachyOS package-signing fingerprint. A mismatch aborts before
-Nix build or cache publication; the failed-fetch digest is never accepted
-without those checks.
+manual EAC workflow builds anything, it downloads the exact lock-pinned
+7.3.5-2 archive and detached signature, validates the archive against the
+pinned SHA-256, and verifies the signature using the pinned CachyOS
+package-signing fingerprint. The download uses the same User-Agent convention
+as upstream's EAC metadata updater. A missing archive, hash mismatch, or
+invalid signature aborts before Nix build or cache publication.
+
+The live CachyOS repository database may advertise a newer EAC package than
+the repository's locked upstream Flake input. On 3 December 2026 it reported
+7.3.7-2 while the locked EAC package remained 7.3.5-2. The manual workflows
+therefore verify the immutable package selected by the Flake lock instead of
+requiring it to match the mutable latest-package database. This does not
+upgrade or rebuild the primary daily kernel.
 
 CachyOS's published guide says its EAC kernel and signed systemd-boot
 use the CachyOS EAC CA. Epic's public EAC Linux v2 article currently lists
