@@ -1122,17 +1122,23 @@ if ! grep -Fq 'boot.kernelPackages = rtBoreLtoV3ScxTestKernelPackagesFor config.
   || ! grep -Fq 'bbr3 = true;' "$FLAKE" \
   || ! grep -Fq 'inherit kcfi;' "$FLAKE" \
   || ! grep -Fq 'processorOpt = "x86_64-v3";' "$FLAKE" \
-  || ! grep -Fq 'pname = "linux-cachyos-rt-bore-lto-eac";' "$FLAKE" \
-  || ! grep -Fq 'structuredExtraConfig = eacKernelStructuredExtraConfig;' "$FLAKE" \
-  || ! grep -Fq 'specialisation."eac-rt-bore-lto".configuration' "$FLAKE" \
-  || ! grep -Fq 'LOCK_DOWN_KERNEL_FORCE_INTEGRITY = cachyosPkgs.lib.mkForce no;' "$FLAKE" \
-  || ! grep -Fq 'MODULE_SIG_FORCE = cachyosPkgs.lib.mkForce no;' "$FLAKE" \
-  || grep -Fq '"module.sig_enforce=1"' "$FLAKE" \
-  || grep -Fq '"lockdown=integrity"' "$FLAKE" \
-  || ! grep -Fq 'SECONDARY_TRUSTED_KEYRING_SIGNED_BY_BUILTIN = yes;' "$FLAKE" \
+  || ! grep -Fq 'cachyosEacPackages = cachyos-kernel.legacyPackages.${system};' "$FLAKE" \
+  || ! grep -Fq 'cachyosEacKernelPackages = cachyosEacPackages.linuxPackages-cachyos-eac;' "$FLAKE" \
+  || ! grep -Fq 'boot.kernelPackages = lib.mkForce cachyosEacKernelPackages;' "$FLAKE" \
+  || ! grep -Fq 'boot.kernelPatches = lib.mkForce [ ];' "$FLAKE" \
+  || ! grep -Fq 'specialisation."eac-cachyos-signed".configuration' "$FLAKE" \
+  || ! grep -Fq 'systemd-boot-cachyos-signed' "$FLAKE" \
+  || ! grep -Fq 'cachyos-eac-signing-key' "$FLAKE" \
+  || ! grep -Fq 'cachyos-eac-ca.der' "$FLAKE" \
+  || ! grep -Fq 'EFI/cachyos-eac/systemd-bootx64.efi' "$FLAKE" \
+  || ! grep -Fq '"lockdown=integrity"' "$FLAKE" \
+  || ! grep -Fq '"lsm=landlock,lockdown,yama,integrity,bpf"' "$FLAKE" \
+  || ! grep -Fq '"iommu.passthrough=0"' "$FLAKE" \
+  || ! grep -Fq '"module.sig_enforce=1"' "$FLAKE" \
   || ! grep -Fq '"sysctl.kernel.kexec_load_disabled=1"' "$FLAKE" \
-  || ! grep -Fq '"iommu.passthrough=0"' "$FLAKE"; then
-  echo "FAIL: the flake must keep the boot-tested SCX cpumask kernel as primary, retain both legacy kernel alternatives as comments, and provide a separate EAC + RT-Bore + ThinLTO x86-64-v3 profile without enforced lockdown/module signatures (enforcement previously rejected initrd modules)." >&2
+  || grep -Fq 'rtBoreLtoV3EacKernelFor' "$FLAKE" \
+  || grep -Fq 'eacKernelStructuredExtraConfig' "$FLAKE"; then
+  echo "FAIL: keep the tested SCX 7.3.7 kernel as primary, retain both legacy kernels as comments, and use only the official CachyOS prebuilt EAC kernel, signed systemd-boot, and public CA in the separate EAC specialisation." >&2
   exit 1
 fi
 
