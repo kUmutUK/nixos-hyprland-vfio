@@ -192,9 +192,7 @@
             specialisation."eac-rt-bore-lto".configuration =
               { config, lib, ... }:
               {
-                boot.kernelPackages = lib.mkForce (
-                  rtBoreLtoV3EacKernelPackagesFor config.kumutuk.host.kernelKcfi
-                );
+                boot.kernelPackages = lib.mkForce (rtBoreLtoV3EacKernelPackagesFor config.kumutuk.host.kernelKcfi);
 
                 # Preserve AppArmor, keep lockdown available (not enforced), and keep BPF last.
                 security.lsm = lib.mkForce [
