@@ -56,6 +56,12 @@
         config.allowUnfree = true;
       };
       cachyosKernelHelpers = cachyosPkgs.callPackage "${cachyos-kernel}/helpers.nix" { };
+      # Official CachyOS EAC artifacts are prebuilt binary packages signed by
+      # the CachyOS EAC CA trusted by Epic. Do not rebuild or re-sign these files.
+      cachyosEacPackages = cachyos-kernel.legacyPackages.${system};
+      cachyosEacKernelPackages = cachyosEacPackages.linuxPackages-cachyos-eac;
+      cachyosEacSignedBootloader = cachyosEacPackages.systemd-boot-cachyos-signed;
+      cachyosEacSigningKey = cachyosEacPackages.cachyos-eac-signing-key;
       rtBoreLtoV3KernelFor =
         kcfi:
         cachyos-kernel.legacyPackages.${system}.linux-cachyos-rt-bore-lto.override {
@@ -99,55 +105,6 @@
           cachyosPkgs.linuxKernel.packagesFor (rtBoreLtoV3ScxTestKernelFor kcfi)
         );
 
-      # Separate EAC-oriented RT-Bore-LTO profile. MODULE_SIG_ALL signs the
-      # built kernel modules with the configured SHA-512 module-signing key.
-      # This does not sign the EFI image with an Epic-accepted key or create a
-      # Secure Boot/TPM measured-boot chain. Keep signature enforcement off
-      # until a controlled trusted-key signing path can load all initrd modules.
-      eacKernelStructuredExtraConfig = with cachyosPkgs.lib.kernel; {
-        SECURITY_LOCKDOWN_LSM = yes;
-        SECURITY_LOCKDOWN_LSM_EARLY = yes;
-        LOCK_DOWN_KERNEL_FORCE_NONE = cachyosPkgs.lib.mkForce yes;
-        LOCK_DOWN_KERNEL_FORCE_INTEGRITY = cachyosPkgs.lib.mkForce no;
-        LOCK_DOWN_KERNEL_FORCE_CONFIDENTIALITY = no;
-
-        BPF_SYSCALL = yes;
-        BPF_LSM = yes;
-
-        MODULE_SIG = yes;
-        MODULE_SIG_ALL = yes;
-        MODULE_SIG_FORCE = cachyosPkgs.lib.mkForce no;
-        MODULE_SIG_SHA512 = yes;
-        MODULE_SIG_HASH = freeform "sha512";
-        INTEGRITY_MACHINE_KEYRING = cachyosPkgs.lib.mkForce no;
-        SECONDARY_TRUSTED_KEYRING = yes;
-        SECONDARY_TRUSTED_KEYRING_SIGNED_BY_BUILTIN = yes;
-
-        HIBERNATION = no;
-        ACPI_TABLE_UPGRADE = no;
-        IOMMU_DEFAULT_PASSTHROUGH = no;
-        PCI_ACS_OVERRIDE = no;
-
-        LOCALVERSION = freeform "-cachyos-lto-eac";
-      };
-      rtBoreLtoV3EacKernelFor =
-        kcfi:
-        let
-          baseKernel = cachyos-kernel.legacyPackages.${system}.linux-cachyos-rt-bore-lto;
-        in
-        baseKernel.override {
-          pname = "linux-cachyos-rt-bore-lto-eac";
-          modDirVersion = "${baseKernel.version}-cachyos-lto-eac";
-          processorOpt = "x86_64-v3";
-          bbr3 = true;
-          inherit kcfi;
-          structuredExtraConfig = eacKernelStructuredExtraConfig;
-        };
-      rtBoreLtoV3EacKernelPackagesFor =
-        kcfi:
-        cachyosKernelHelpers.kernelModuleLLVMOverride (
-          cachyosPkgs.linuxKernel.packagesFor (rtBoreLtoV3EacKernelFor kcfi)
-        );
       # LSFG-VK v2 is licensed CC BY-NC-ND 4.0, so allow it explicitly for this
       # standalone package output while keeping the main package set unchanged.
       pkgsUnfree = import nixpkgs {
@@ -186,25 +143,48 @@
             # daily/default entry. Keep its existing derivation identity intact.
             boot.kernelPackages = rtBoreLtoV3ScxTestKernelPackagesFor config.kumutuk.host.kernelKcfi;
 
-            # EAC remains a separate, explicitly selectable systemd-boot entry.
-            # The primary kernel above stays available as the recovery fallback.
-            specialisation."eac-rt-bore-lto".configuration =
-              { config, lib, ... }:
-              {
-                boot.kernelPackages = lib.mkForce (rtBoreLtoV3EacKernelPackagesFor config.kumutuk.host.kernelKcfi);
+            # Keep the CachyOS-signed systemd-boot binary alongside NixOS's
+            # normal loader. A separate UEFI NVRAM entry can launch this copy
+            # for the official EAC specialisation without replacing the daily
+            # boot manager or changing the normal kernel selection.
+            boot.loader.systemd-boot.extraFiles."EFI/cachyos-eac/systemd-bootx64.efi" =
+              "${cachyosEacSignedBootloader}/systemd-bootx64.efi";
 
-                # Preserve AppArmor, keep lockdown available (not enforced), and keep BPF last.
+            # Publish only the public EAC CA certificate. No private signing
+            # key is present in this package, the Nix store, or this repository.
+            environment.etc."cachyos-eac/cachyos-eac-ca.der".source =
+              "${cachyosEacSigningKey}/cachyos-eac-ca.der";
+
+            environment.systemPackages = with pkgs; [
+              efibootmgr
+              sbctl
+              sbsigntools
+            ];
+
+            # Use CachyOS's official prebuilt EAC kernel. Its kernel image and
+            # in-tree modules are already signed by the CachyOS EAC CA; this is
+            # not a local RT-Bore-LTO rebuild or a locally generated signature.
+            specialisation."eac-cachyos-signed".configuration =
+              { lib, ... }:
+              {
+                boot.kernelPackages = lib.mkForce cachyosEacKernelPackages;
+
+                # EAC's documented command line and LSM order. AppArmor remains
+                # enabled in the daily profile, but is excluded from this EAC entry.
+                security.apparmor.enable = lib.mkForce false;
                 security.lsm = lib.mkForce [
                   "landlock"
                   "lockdown"
                   "yama"
                   "integrity"
-                  "apparmor"
                   "bpf"
                 ];
 
                 boot.kernelParams = lib.mkAfter [
+                  "lockdown=integrity"
+                  "lsm=landlock,lockdown,yama,integrity,bpf"
                   "iommu.passthrough=0"
+                  "module.sig_enforce=1"
                   "sysctl.kernel.kexec_load_disabled=1"
                 ];
               };
@@ -231,13 +211,17 @@
         ];
       };
 
-      # Expose the pinned LSFG-VK v2, MAKO Renderer, Helium, and Qt Kernel Manager
-      # outputs for CI/contributors.
+      # Expose the pinned application outputs and the official CachyOS EAC
+      # binary artifacts. The EAC kernel/bootloader outputs are downloaded from
+      # the locked CachyOS package metadata and retain their upstream signatures.
       packages.${system} = {
         lsfg-vk-v2 = lsfgVkV2Package;
         mako-renderer = makoRendererPackage;
         helium = heliumPackage;
         kernel-manager = kernelManagerPackage;
+        cachyos-eac-kernel = cachyosEacPackages.linux-cachyos-eac;
+        cachyos-eac-systemd-boot = cachyosEacSignedBootloader;
+        cachyos-eac-signing-key = cachyosEacSigningKey;
       };
 
       # The README uses `nix develop`; expose one flake dev shell rather than a
