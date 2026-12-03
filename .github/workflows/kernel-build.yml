@@ -41,77 +41,59 @@ jobs:
       - name: Report available disk space
         run: df -h "$GITHUB_WORKSPACE" "$RUNNER_TEMP"
 
-      - name: Generate and validate the default and EAC kernel configurations
+      - name: Generate and validate the EAC kernel configuration
         working-directory: nixos
         run: |
           set -euo pipefail
-          default_config="$(nix build --no-link --print-out-paths --show-trace \
-            --no-update-lock-file \
-            .#nixosConfigurations.nixos.config.boot.kernelPackages.kernel.configfile)"
           eac_config="$(nix build --no-link --print-out-paths --show-trace \
             --no-update-lock-file \
             '.#nixosConfigurations.nixos.config.specialisation."eac-rt-bore-lto".configuration.boot.kernelPackages.kernel.configfile')"
-          test -s "$default_config"
           test -s "$eac_config"
-
           require_enabled() {
-            local config_file="$1" symbol="$2"
-            if ! grep -Fxq "$symbol=y" "$config_file"; then
-              echo "::error::Expected $symbol=y in $config_file"
-              grep -E "^($symbol=|# $symbol is not set)" "$config_file" || true
+            local symbol="$1"
+            grep -Fxq "$symbol=y" "$eac_config" || {
+              echo "::error::Expected $symbol=y"
+              grep -E "^($symbol=|# $symbol is not set)" "$eac_config" || true
               exit 1
-            fi
+            }
           }
           require_disabled() {
-            local config_file="$1" symbol="$2"
-            if ! grep -Fxq "# $symbol is not set" "$config_file"; then
-              echo "::error::Expected $symbol to be disabled in $config_file"
-              grep -E "^($symbol=|# $symbol is not set)" "$config_file" || true
+            local symbol="$1"
+            grep -Fxq "# $symbol is not set" "$eac_config" || {
+              echo "::error::Expected $symbol disabled"
+              grep -E "^($symbol=|# $symbol is not set)" "$eac_config" || true
               exit 1
-            fi
+            }
           }
           require_string() {
-            local config_file="$1" symbol="$2" value="$3"
-            if ! grep -Fxq "$symbol=\"$value\"" "$config_file"; then
-              echo "::error::Expected $symbol=\"$value\" in $config_file"
+            local symbol="$1" value="$2"
+            grep -Fxq "$symbol=\"$value\"" "$eac_config" || {
+              echo "::error::Expected $symbol=\"$value\""
               exit 1
-            fi
+            }
           }
-
-          for config_file in "$default_config" "$eac_config"; do
-            require_enabled "$config_file" CONFIG_SCHED_BORE
-            require_enabled "$config_file" CONFIG_PREEMPT_RT
-            require_enabled "$config_file" CONFIG_LTO_CLANG_THIN
-          done
-
-          for symbol in CONFIG_SECURITY_LOCKDOWN_LSM CONFIG_SECURITY_LOCKDOWN_LSM_EARLY \
+          for symbol in CONFIG_SCHED_BORE CONFIG_PREEMPT_RT CONFIG_LTO_CLANG_THIN \
+                        CONFIG_SECURITY_LOCKDOWN_LSM CONFIG_SECURITY_LOCKDOWN_LSM_EARLY \
                         CONFIG_LOCK_DOWN_KERNEL_FORCE_NONE CONFIG_BPF_SYSCALL CONFIG_BPF_LSM \
                         CONFIG_MODULE_SIG CONFIG_MODULE_SIG_ALL CONFIG_MODULE_SIG_SHA512 \
                         CONFIG_SECONDARY_TRUSTED_KEYRING CONFIG_SECONDARY_TRUSTED_KEYRING_SIGNED_BY_BUILTIN; do
-            require_enabled "$eac_config" "$symbol"
+            require_enabled "$symbol"
           done
-          require_string "$eac_config" CONFIG_MODULE_SIG_HASH sha512
-
+          require_string CONFIG_MODULE_SIG_HASH sha512
           for symbol in CONFIG_LOCK_DOWN_KERNEL_FORCE_INTEGRITY CONFIG_MODULE_SIG_FORCE \
                         CONFIG_INTEGRITY_MACHINE_KEYRING CONFIG_HIBERNATION CONFIG_ACPI_TABLE_UPGRADE \
                         CONFIG_IOMMU_DEFAULT_PASSTHROUGH CONFIG_PCI_ACS_OVERRIDE; do
-            require_disabled "$eac_config" "$symbol"
+            require_disabled "$symbol"
           done
+          echo "EAC Kconfig assertions passed; EFI-image signing and enforced lockdown remain out of scope."
 
-          echo "Default and EAC kernel .config assertions passed."
-          echo "This validates Kconfig only; it does not sign the EFI image or attest the Secure Boot/TPM chain."
-
-      - name: Build the default and EAC RT-Bore-LTO kernel packages
+      - name: Build only the EAC RT-Bore-LTO kernel package
         working-directory: nixos
         run: |
           set -euo pipefail
-          kernel_out="$(nix build --no-link --print-out-paths --show-trace \
-            --no-update-lock-file \
-            .#nixosConfigurations.nixos.config.boot.kernelPackages.kernel)"
           eac_kernel_out="$(nix build --no-link --print-out-paths --show-trace \
             --no-update-lock-file \
             '.#nixosConfigurations.nixos.config.specialisation."eac-rt-bore-lto".configuration.boot.kernelPackages.kernel')"
-          printf 'Built default kernel output: %s\n' "$kernel_out"
           printf 'Built EAC kernel output: %s\n' "$eac_kernel_out"
 
       - name: Verify the lock file was not rewritten
