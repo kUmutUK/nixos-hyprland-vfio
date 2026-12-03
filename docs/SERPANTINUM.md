@@ -79,7 +79,7 @@ packages.
 
 ## Keybind map
 
-Existing window/focus/resize/scratchpad binds are untouched. Changed or new:
+Existing window/focus/resize/scratchpad binds are unchanged apart from the window-cycle shortcut, now using conventional Alt+Tab. Changed or new:
 
 | Shortcut | Action | Note |
 |---|---|---|
@@ -88,6 +88,7 @@ Existing window/focus/resize/scratchpad binds are untouched. Changed or new:
 | `SUPER+M` / `N` / `W` | Music / network / wallpaper overlays | new |
 | `SUPER+O` / `I` / `U` / `T` | Calendar / system panel / volume slider / keybind cheat sheet | new |
 | `SUPER+SHIFT+B` | Bar autohide | new |
+| `ALT+Tab` / `ALT+SHIFT+Tab` | Cycle open windows forward / backward on the focused workspace | replaces the previous `SUPER+Tab` pair |
 | `Print` | Screenshot region into the shell's editor | new; `SUPER+P`/`SUPER+SHIFT+P` (grim/satty) unchanged |
 | `SUPER+1…0` | `serpantinum msg workspace N` | routed through the shell so bar indicators update immediately |
 | `SUPER+SHIFT+1…0` | Silent window move to workspace | kept as the previous `follow = false` dispatch; upstream's `msg workspace N move` maps to `movetoworkspace`, which would pull focus along |
