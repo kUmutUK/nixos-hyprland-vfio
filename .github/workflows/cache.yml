@@ -21,6 +21,10 @@ jobs:
     name: Verify and publish only official CachyOS EAC artifacts
     runs-on: ubuntu-24.04
     timeout-minutes: 180
+    outputs:
+      kernel_outputs: ${{ steps.eac.outputs.kernel_outputs }}
+      bootloader: ${{ steps.eac.outputs.bootloader }}
+      signing_key: ${{ steps.eac.outputs.signing_key }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -251,25 +255,6 @@ jobs:
           useDaemon: false
           pathsToPush: ${{ steps.eac.outputs.kernel_outputs }} ${{ steps.eac.outputs.bootloader }} ${{ steps.eac.outputs.signing_key }}
 
-      - name: Verify all official EAC store paths are present in Cachix
-        env:
-          KERNEL_OUTPUTS: ${{ steps.eac.outputs.kernel_outputs }}
-          BOOTLOADER_OUTPUT: ${{ steps.eac.outputs.bootloader }}
-          SIGNING_KEY_OUTPUT: ${{ steps.eac.outputs.signing_key }}
-        run: |
-          set -euo pipefail
-          read -r -a kernel_output_paths <<< "$KERNEL_OUTPUTS"
-          if [[ "${#kernel_output_paths[@]}" -ne 3 ]]; then
-            echo "::error::Cachix verification expected three EAC kernel output paths."
-            exit 1
-          fi
-
-          for path in "${kernel_output_paths[@]}" "$BOOTLOADER_OUTPUT" "$SIGNING_KEY_OUTPUT"; do
-            echo "Checking Cachix: $path"
-            nix path-info --store "https://kumutuk-nixos-hyprland-vfio.cachix.org" "$path" >/dev/null
-          done
-          echo "All five official EAC store paths are available in Cachix."
-
       - name: Verify the lock file was not rewritten
         run: |
           if ! git diff --quiet -- nixos/flake.lock; then
@@ -282,3 +267,33 @@ jobs:
       - name: Report remaining disk space
         if: always()
         run: df -h "$GITHUB_WORKSPACE" "$RUNNER_TEMP"
+
+  # Cachix action publishes paths in its post-job hook. A dependent job runs
+  # only after that hook has completed, so remote path checks cannot race it.
+  verify-cache:
+    name: Verify all five published EAC store paths
+    needs: push-kernel
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Install Nix
+        uses: DeterminateSystems/nix-installer-action@3138316df39ed29be04236d7ffc686fa525866aa
+
+      - name: Verify all official EAC store paths are present in Cachix
+        env:
+          KERNEL_OUTPUTS: ${{ needs.push-kernel.outputs.kernel_outputs }}
+          BOOTLOADER_OUTPUT: ${{ needs.push-kernel.outputs.bootloader }}
+          SIGNING_KEY_OUTPUT: ${{ needs.push-kernel.outputs.signing_key }}
+        run: |
+          set -euo pipefail
+          read -r -a kernel_output_paths <<< "$KERNEL_OUTPUTS"
+          if [[ "${#kernel_output_paths[@]}" -ne 3 ]]; then
+            echo "::error::Cachix verification expected three EAC kernel output paths."
+            exit 1
+          fi
+
+          for path in "${kernel_output_paths[@]}" "$BOOTLOADER_OUTPUT" "$SIGNING_KEY_OUTPUT"; do
+            echo "Checking published Cachix path: $path"
+            nix path-info --store "https://kumutuk-nixos-hyprland-vfio.cachix.org" "$path" >/dev/null
+          done
+          echo "All five official EAC store paths are available in Cachix."
