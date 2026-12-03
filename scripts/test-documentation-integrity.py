@@ -1839,7 +1839,7 @@ require(
     and 'specialisation."eac-rt-bore-lto"' in README
     and "linux-cachyos-rt-bore-lto-scx-test" in CACHE_GUIDE
     and "daily/default kernel" in CACHE_GUIDE
-    and "EAC specialisation" in CACHE_GUIDE
+    and "`eac-rt-bore-lto` NixOS specialisation" in CACHE_GUIDE
     and "primary/default kernel" in CACHE_GUIDE
     and "nix build --dry-run --no-link --no-update-lock-file" in README
     and CACHE_URL in CACHE_WORKFLOW
