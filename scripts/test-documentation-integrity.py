@@ -1872,14 +1872,14 @@ kernel_summary = next(
     "",
 )
 validation_cache_note = README.partition(
-    "RT-Bore-LTO, active Flake lock, and physical validation (2 December 2026):"
+    "RT-Bore-LTO, SCX diagnostic profile, and active Flake lock (3 December 2026):"
 )[2].splitlines()[0]
 require(
     "scx-cpumask-test" in kernel_summary
     and "NR_CPUS=128" in kernel_summary
     and "not yet hardware-validated" in kernel_summary
     and "scx-cpumask-test" in validation_cache_note
-    and "no successful publication" in validation_cache_note
+    and "no successful build/cache-publication" in validation_cache_note
     and "daily/default and EAC" in validation_cache_note,
     "README kernel summary and historical validation must identify the isolated SCX test profile and distinguish its unverified cache/host status from the daily and EAC kernels",
 )
