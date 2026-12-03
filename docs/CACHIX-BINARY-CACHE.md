@@ -60,7 +60,7 @@ runtime closures. It does **not** build or publish the primary daily/default
 kernel, the two inactive legacy kernel alternatives, the complete NixOS
 system toplevel, LSFG-VK, MAKO Renderer, or unrelated packages.
 
-The primary/default kernel is the boot-tested CachyOS 7.3.7
+The daily/default (primary/default) kernel is the boot-tested CachyOS 7.3.7
 `linux-cachyos-rt-bore-lto-scx-test` derivation. It retains the diagnostic
 cpumask settings (`MAXSMP` disabled and `NR_CPUS=128`) and is now the normal
 daily boot entry rather than a separate specialisation. On the reference
