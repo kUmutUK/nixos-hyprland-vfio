@@ -12,11 +12,10 @@ pinned upstream prebuilt, already-signed EAC package. It does not enroll firmwar
 create a UEFI NVRAM entry, or enable Secure Boot.
 
 The current source lock pin is CachyOS
-`d88f87339ebb0e4312c2c9bed72a267ded465b80`. Its upstream EAC metadata still
-records kernel `7.3.5-2`, but that archive has rolled off the live mirrors.
-The local flake preserves the locked source revision and package factory while
-overriding only the EAC kernel and headers metadata to the currently published
-official version `7.3.7-2`.
+`241f3250c2a700c5b9deb0db559b3ddff73528f4`. Its upstream EAC metadata now
+records kernel and headers `7.3.7-2`; their hashes match the explicit local
+pins. The local flake preserves the package factory and keeps explicit
+version/hash overrides as a reproducibility guard.
 
 | Artifact | Active version |
 |---|---:|
@@ -38,13 +37,12 @@ repository, the Nix store, Cachix, or CI artifacts.
 
 ### Local EAC package pin and mirror correction
 
-The locked upstream `eac/version.json` remains at `7.3.5-2`, but the
-package has rolled off the live mirrors. Manual cache run `#47177102962`
-returned HTTP 404 for that retired headers package. The current CachyOS x86_64
-repository lists the official EAC kernel and matching headers at `7.3.7-2`.
-The local flake overrides only those two entries in the imported upstream
-version metadata; the upstream package factory, signed bootloader version,
-public EAC CA, and `flake.lock` remain intact.
+The earlier manual cache attempts exposed the retired `7.3.5-2` headers
+package and a stale mirror entry. The merged CachyOS release metadata now
+lists the official `7.3.7-2` kernel and matching headers. The local flake
+continues to pin those two metadata entries explicitly and redirects package
+fetches to the official CDN77 mirror; the upstream package factory, signed
+bootloader version, and public EAC CA remain intact.
 
 The active source is the official CachyOS CDN77 repository endpoint, listed
 as a Tier-1 mirror in the
@@ -234,5 +232,5 @@ NixOS integration yet.
 - [Epic Games: EAC Linux v2 / Fortnite Linux Beta update](https://onlineservices.epicgames.com/news/eac-linux-v2-brings-fortnite-to-linux-in-beta)
 - [CachyOS: Easy Anti-Cheat Linux v2 requirements and setup](https://wiki.cachyos.org/configuration/easy_anti_cheat/)
 - [CachyOS: November 2026 release notes](https://blog.cachyos.org/blog/2611-november-release/)
-- [Pinned Nix CachyOS kernel Flake input](https://github.com/xddxdd/nix-cachyos-kernel/tree/d88f87339ebb0e4312c2c9bed72a267ded465b80)
-- [CachyOS EAC kernel package source](https://github.com/xddxdd/nix-cachyos-kernel/tree/d88f87339ebb0e4312c2c9bed72a267ded465b80/eac)
+- [Pinned Nix CachyOS kernel Flake input](https://github.com/xddxdd/nix-cachyos-kernel/tree/241f3250c2a700c5b9deb0db559b3ddff73528f4)
+- [CachyOS EAC kernel package source](https://github.com/xddxdd/nix-cachyos-kernel/tree/241f3250c2a700c5b9deb0db559b3ddff73528f4/eac)

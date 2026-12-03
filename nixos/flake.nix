@@ -60,10 +60,9 @@
       # Official CachyOS EAC artifacts are prebuilt binaries signed by the
       # CachyOS EAC CA. Public Epic key-list acceptance is not independently
       # confirmed; see docs/EAC-RT-BORE-LTO.md. Never rebuild or re-sign them.
-      # The upstream release input still has EAC 7.3.5-2 metadata, but that
-      # archive has rolled off the live repository mirrors. Keep the package
-      # factory and flake.lock pinned; override only the EAC kernel and headers
-      # metadata to the currently published official 7.3.7-2 signed packages.
+      # The refreshed upstream release input now also records EAC 7.3.7-2.
+      # Keep explicit version/hash pins as a reproducibility guard and use the
+      # official CDN77 mirror for deterministic package retrieval.
       # Both manual workflows verify the CachyOS PGP signatures before accepting
       # these exact SHA-256 pins. The daily SCX kernel is untouched.
       cachyosEacVersion = "7.3.7-2";

@@ -44,6 +44,14 @@ This file summarizes notable changes in English. The separate Turkish release-by
 
 ## [Unreleased]
 
+### Weekly flake lock refresh — 2026-12-03
+
+- Merge weekly flake update PR #63 at exact merge commit `042bbaae48a836286bfc630f3631f4666c2dfbc1`. The CachyOS kernel source advances from `d88f87339ebb0e4312c2c9bed72a267ded465b80` to `241f3250c2a700c5b9deb0db559b3ddff73528f4`; its nested CachyOS Nixpkgs package set advances from `43844b09b2316c3e6c5949429378742b263e003d` to `106a27cc58e9502a6faeea413a0206a6d517c66b`.
+- The root Nixpkgs revision is `c555305170f8bdcc9d420912c04cdf3d6d61d08c` and remains unchanged. The nested CachyOS Nixpkgs revision is `106a27cc58e9502a6faeea413a0206a6d517c66b`; the two package sets remain distinct.
+- The updated CachyOS `eac/version.json` now lists EAC kernel and headers `7.3.7-2`; both hashes match the explicit local pins. The local EAC package factory and CDN77 mirror override remain as deterministic pins.
+- The CachyOS package-source and nested Nixpkgs updates change the daily kernel derivation identity. The separate main-kernel publisher accepts the configured Cachix substituters, reuses exact cached store paths, and falls back to local builds for cache misses. The full-system build remains read-only.
+
+
 ### Separate manual Cachix publisher for the primary RT-Bore-LTO kernel — 2026-12-03
 
 - Expose `cachyos-main-kernel` as a flake package alias to the actual default kernel selected by the NixOS module graph; it currently resolves to the boot-tested 7.3.7 `linux-cachyos-rt-bore-lto-scx-test` derivation.

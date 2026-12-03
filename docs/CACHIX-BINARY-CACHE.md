@@ -84,11 +84,11 @@ archives and unpacks their already-signed contents into immutable store paths.
 The publisher does not build or publish the primary daily kernel; it is limited
 to the upstream EAC kernel outputs, signed bootloader, and public CA.
 
-The locked upstream `eac/version.json` still names EAC `7.3.5-2`, but
-that package has rolled off the live mirrors. The local flake keeps the
-locked CachyOS source and upstream package factory, overriding only the EAC
-kernel and headers metadata to `7.3.7-2`. It redirects the upstream EAC
-repository prefix to the official CDN77 Tier-1 mirror listed by CachyOS.
+The updated locked upstream `eac/version.json` now names the EAC kernel and
+headers `7.3.7-2`; those hashes match the explicit local pins. The local
+flake retains the version/hash overrides as a reproducibility guard and
+redirects the upstream EAC repository prefix to the official CDN77 Tier-1
+mirror listed by CachyOS.
 
 Before building anything, both manual workflows download the EAC kernel and
 headers archives and their detached signatures. They reject HTML and
@@ -115,9 +115,9 @@ verification proves only that the binaries match the CachyOS CA—not that Epic
 accepts that CA or that a protected game will pass EAC.
 
 The current `nixos/flake.lock` pins CachyOS source
-`d88f87339ebb0e4312c2c9bed72a267ded465b80`. The active flake override uses
+`241f3250c2a700c5b9deb0db559b3ddff73528f4`. The active flake pin uses
 official EAC kernel `7.3.7-2`, signed systemd-boot `262.2_1-1`, and public
-CA package `1-2`; the raw upstream EAC metadata remains at `7.3.5-2`.
+CA package `1-2`; the upstream EAC metadata now also records `7.3.7-2`.
 These are distinct from the boot-tested primary/default kernel: CachyOS 7.3.7
 `linux-cachyos-rt-bore-lto-scx-test` (`MAXSMP` disabled, `NR_CPUS=128`).
 The daily kernel remains the default and is not a target of this publisher.
