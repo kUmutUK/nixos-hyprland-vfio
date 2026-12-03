@@ -1291,8 +1291,9 @@ if ! grep -Fq "type 'none' to disable live wallpaper" "$INSTALLER" \
   echo "FAIL: the monitor prompt must retain detected output on Enter and allow explicit live-wallpaper disablement." >&2
   exit 1
 fi
-if ! grep -Fq 'not published in the upstream CachyOS binary cache' "$README"; then
-  echo "FAIL: README must disclose that RT-Bore-LTO requires a local build." >&2
+if ! grep -Fq 'not published in the upstream CachyOS binary cache' "$README" \
+  || ! grep -Fq 'cache-main-kernel.yml' "$README"; then
+  echo "FAIL: README must distinguish the upstream CachyOS cache from the project's separate main-kernel publisher." >&2
   exit 1
 fi
 
