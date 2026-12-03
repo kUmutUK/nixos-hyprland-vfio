@@ -20,6 +20,12 @@ This file summarizes notable changes in English. The separate Turkish release-by
 - Extend the manual kernel-build workflow to build the generated `kernel.configfile` outputs and assert RT-Bore, PREEMPT_RT, ThinLTO, and the EAC Kconfig requirements before compiling the kernel images.
 - Clarify that the Nix EAC kernel image is not currently signed with an Epic-accepted key, that the repository does not yet implement the matching signed boot-manager/TPM chain, and that Cachix signatures cover Nix store paths rather than EFI image signatures.
 
+### Fix EAC specialisation boot failure — 2026-12-03
+
+- Stop forcing module-signature enforcement and lockdown=integrity in the `eac-rt-bore-lto` specialisation. Enforcement rejected every initrd module (`autofs4: Key was rejected by service`), leaving LUKS/root devices missing, emergency mode with a locked root, and no USB input.
+- Update the installer invariant test, kernel-build `.config` assertions, and EAC guide to match; document recovery via the default boot entry.
+- Add an initrd emergency shell and a lower console log level so recovery and the greeter are usable.
+
 ### Experimental EAC RT-Bore-LTO kernel profile — 2026-12-02
 
 - Add a separate `eac-rt-bore-lto` NixOS specialisation derived from the repository's pinned CachyOS RT-Bore-LTO kernel, retaining x86-64-v3, BBRv3, optional KCFI, and ThinLTO while enabling EAC lockdown, BPF-LSM, signed-module, translated-IOMMU, and kexec restrictions.

@@ -19,6 +19,12 @@ This repository has an **opt-in kernel-configuration profile** named `eac-rt-bor
 
 Do not describe the profile, its kernel image, or the Cachix outputs as Epic-signed or Fortnite-ready.
 
+## Known boot failure with enforced signatures (3 December 2026)
+
+An earlier revision of this profile forced module-signature enforcement. Booting it on the reference host failed in the initrd with `Failed to insert module 'autofs4': Key was rejected by service`. The NVMe/btrfs/USB-HID modules were rejected the same way, so the LUKS and root devices timed out (`Timed out waiting for device /dev/disk/by-uuid/...`), systemd entered emergency mode, the locked root account gave no shell, and the USB keyboard/mouse were dead. Recovery is to pick the default (daily) entry in the systemd-boot menu.
+
+Enforcement must stay off until modules are signed with a key the kernel trusts through a controlled signing pipeline (see the steps below). Re-enable it only after verifying the signed initrd modules load in a VM or from a rescue entry.
+
 ## Kernel source and configuration
 
 The EAC profile keeps the project's kernel choices:
@@ -31,14 +37,14 @@ The EAC profile keeps the project's kernel choices:
 
 It additionally enables the EAC-oriented kernel configuration:
 
-- Lockdown LSM enabled early and forced to integrity mode.
+- Lockdown LSM compiled in and enabled early, but **not** forced (`LOCK_DOWN_KERNEL_FORCE_NONE`).
 - BPF syscall and BPF LSM enabled.
-- Module signing, signing of built modules, SHA-512, and mandatory signature enforcement.
+- Module signing and signing of built modules with SHA-512. Signature enforcement (`MODULE_SIG_FORCE`, `module.sig_enforce=1`, `lockdown=integrity`) is deliberately **off**: see the boot-failure note below.
 - The secondary trusted keyring restricted to built-in keys; the machine/MOK keyring disabled.
 - Hibernation and ACPI table upgrade disabled.
 - IOMMU passthrough and PCI ACS override disabled.
 
-The separate specialisation also adds `lockdown=integrity`, `iommu.passthrough=0`, `module.sig_enforce=1`, and `sysctl.kernel.kexec_load_disabled=1`. Its LSM order retains AppArmor and places BPF last.
+The separate specialisation also adds `iommu.passthrough=0` and `sysctl.kernel.kexec_load_disabled=1`. Its LSM order retains AppArmor and places BPF last.
 
 ### Relationship to CachyOS's EAC PKGBUILD
 
@@ -71,7 +77,7 @@ Any future EAC boot integration must preserve the default entry as a recovery pa
 The manual **CachyOS Kernel Build** workflow builds both the default and EAC kernel packages. Before compiling the kernel images, it builds the `kernel.configfile` derivations and checks the generated `.config` files:
 
 - Both profiles must contain `CONFIG_SCHED_BORE=y`, `CONFIG_PREEMPT_RT=y`, and `CONFIG_LTO_CLANG_THIN=y`.
-- The EAC profile must contain the lockdown, BPF LSM, module-signing, and secondary-keyring options described above.
+- The EAC profile must contain the lockdown LSM, BPF LSM, module-signing, and secondary-keyring options described above, and must leave `CONFIG_MODULE_SIG_FORCE` and `CONFIG_LOCK_DOWN_KERNEL_FORCE_INTEGRITY` disabled.
 - The EAC profile must leave the machine keyring, hibernation, ACPI table upgrade, IOMMU passthrough, and PCI ACS override disabled.
 
 A successful workflow therefore proves that the locked source evaluates, the generated kernel configuration matches these assertions, and the kernel outputs build. It does **not** prove that the EFI image is signed with an Epic-accepted key, that Secure Boot/TPM measurements pass, or that Fortnite launches.
@@ -100,7 +106,7 @@ dmesg | grep -Ei 'AMD-Vi|IOMMU'
 bootctl status
 ```
 
-Expected kernel-side indicators include a release ending in `-cachyos-lto-eac`, `integrity` selected in the lockdown file, `bpf` in the active LSM list, kexec disabled, and AMD-Vi/IOMMU using translated domains. These checks alone do not prove Epic accepts the key or that TPM measurements meet its attestation requirements.
+Expected kernel-side indicators include a release ending in `-cachyos-lto-eac`, `integrity` selected in the lockdown file (only after enforcement is deliberately re-enabled), `bpf` in the active LSM list, kexec disabled, and AMD-Vi/IOMMU using translated domains. These checks alone do not prove Epic accepts the key or that TPM measurements meet its attestation requirements.
 
 The host is AMD. The profile deliberately does not add the Intel-only `intel_iommu=on` option; it requests translated IOMMU operation rather than passthrough.
 
