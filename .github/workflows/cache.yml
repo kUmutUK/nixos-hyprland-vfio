@@ -31,7 +31,7 @@ jobs:
           CACHIX_AUTH_TOKEN: ${{ secrets.CACHIX_AUTH_TOKEN }}
         run: |
           set -euo pipefail
-          if [ -z "\${CACHIX_AUTH_TOKEN}" ]; then
+          if [ -z "${CACHIX_AUTH_TOKEN}" ]; then
             echo "::error::Add a Cachix write token as the CACHIX_AUTH_TOKEN GitHub Actions secret."
             exit 1
           fi
