@@ -63,23 +63,23 @@
           bbr3 = true;
           inherit kcfi;
         };
-      # TEMPORARILY DISABLED FOR THE SCX-ONLY HOST REBUILD.
-      # Restore this daily/default kernel package set after SCX boot and
-      # scheduler validation:
+      # Legacy unmodified RT-Bore-LTO package set retained as an inactive
+      # alternative. The boot-tested cpumask-limited profile below is now
+      # the primary kernel; keep this package set commented out.
       # rtBoreLtoV3KernelPackagesFor =
       #   kcfi:
       #   cachyosKernelHelpers.kernelModuleLLVMOverride (
       #     cachyosPkgs.linuxKernel.packagesFor (rtBoreLtoV3KernelFor kcfi)
       #   );
 
-      # Diagnostic variant for the sched_ext BPF cpumask allocation failures
-      # observed with the reference host's 12 online CPUs and NR_CPUS=8192.
-      # The explicit overrides are MAXSMP and NR_CPUS. On x86, MAXSMP also
-      # selects CPUMASK_OFFSTACK; disabling it removes that Kconfig selection.
-      # Do not enable DEBUG_PER_CPU_MAPS just to expose CPUMASK_OFFSTACK's
-      # optional prompt: upstream documents a performance cost for that debug
-      # option. RT-Bore, PREEMPT_RT, ThinLTO, BPF, and x86-64-v3 remain unchanged.
-      # This is an experiment, not a claimed fix or a validated daily kernel.
+      # Primary daily kernel: this is the previously diagnostic SCX cpumask
+      # profile, promoted after the reference host booted it successfully.
+      # MAXSMP is disabled and NR_CPUS is fixed at 128; on x86 this also removes
+      # MAXSMP's implicit CPUMASK_OFFSTACK selection. Keep DEBUG_PER_CPU_MAPS
+      # disabled. RT-Bore, PREEMPT_RT, ThinLTO, BPF, and x86-64-v3 are unchanged.
+      # Retain the -scx-test derivation/module suffix so the boot-tested 7.3.7
+      # artifact identity and cache paths do not change. This does not prove
+      # that the cpumask setting fixed the original allocator failure.
       rtBoreLtoV3ScxTestKernelFor =
         kcfi:
         let
@@ -100,62 +100,55 @@
           cachyosPkgs.linuxKernel.packagesFor (rtBoreLtoV3ScxTestKernelFor kcfi)
         );
 
-      # TEMPORARILY DISABLED FOR THE SCX-ONLY HOST REBUILD.
-      # The EAC profile definition is retained here for easy restoration after
-      # the SCX test; it is not evaluated or built while these lines are commented.
-      # # Derive the EAC profile from the same pinned RT-Bore-LTO source.
-      # # Signing credentials and firmware keys are deliberately not stored here.
-      # eacKernelStructuredExtraConfig = with cachyosPkgs.lib.kernel; {
-      #   SECURITY_LOCKDOWN_LSM = yes;
-      #   SECURITY_LOCKDOWN_LSM_EARLY = yes;
-      #   # Do NOT force lockdown/module-signature enforcement yet. The Nix-built
-      #   # modules are not signed with a key the kernel trusts, so enforcing
-      #   # signatures rejects every initrd module (autofs4: "Key was rejected by
-      #   # service"), the NVMe/LUKS devices never appear, and the host drops to
-      #   # an emergency shell with dead USB input. Enforce only after a
-      #   # controlled signing pipeline exists (docs/EAC-RT-BORE-LTO.md).
-      #   LOCK_DOWN_KERNEL_FORCE_NONE = cachyosPkgs.lib.mkForce yes;
-      #   LOCK_DOWN_KERNEL_FORCE_INTEGRITY = cachyosPkgs.lib.mkForce no;
-      #   LOCK_DOWN_KERNEL_FORCE_CONFIDENTIALITY = no;
-      #
-      #   BPF_SYSCALL = yes;
-      #   BPF_LSM = yes;
-      #
-      #   MODULE_SIG = yes;
-      #   MODULE_SIG_ALL = yes;
-      #   MODULE_SIG_FORCE = cachyosPkgs.lib.mkForce no;
-      #   MODULE_SIG_SHA512 = yes;
-      #   MODULE_SIG_HASH = freeform "sha512";
-      #   INTEGRITY_MACHINE_KEYRING = cachyosPkgs.lib.mkForce no;
-      #   SECONDARY_TRUSTED_KEYRING = yes;
-      #   SECONDARY_TRUSTED_KEYRING_SIGNED_BY_BUILTIN = yes;
-      #
-      #   HIBERNATION = no;
-      #   ACPI_TABLE_UPGRADE = no;
-      #   IOMMU_DEFAULT_PASSTHROUGH = no;
-      #   PCI_ACS_OVERRIDE = no;
-      #
-      #   LOCALVERSION = freeform "-cachyos-lto-eac";
-      # };
-      # rtBoreLtoV3EacKernelFor =
-      #   kcfi:
-      #   let
-      #     baseKernel = cachyos-kernel.legacyPackages.${system}.linux-cachyos-rt-bore-lto;
-      #   in
-      #   baseKernel.override {
-      #     pname = "linux-cachyos-rt-bore-lto-eac";
-      #     modDirVersion = "${baseKernel.version}-cachyos-lto-eac";
-      #     processorOpt = "x86_64-v3";
-      #     bbr3 = true;
-      #     inherit kcfi;
-      #     structuredExtraConfig = eacKernelStructuredExtraConfig;
-      #   };
-      # rtBoreLtoV3EacKernelPackagesFor =
-      #   kcfi:
-      #   cachyosKernelHelpers.kernelModuleLLVMOverride (
-      #     cachyosPkgs.linuxKernel.packagesFor (rtBoreLtoV3EacKernelFor kcfi)
-      #   );
-      #        */
+      # Separate EAC-oriented RT-Bore-LTO profile. MODULE_SIG_ALL signs the
+      # built kernel modules with the configured SHA-512 module-signing key.
+      # This does not sign the EFI image with an Epic-accepted key or create a
+      # Secure Boot/TPM measured-boot chain. Keep signature enforcement off
+      # until a controlled trusted-key signing path can load all initrd modules.
+      eacKernelStructuredExtraConfig = with cachyosPkgs.lib.kernel; {
+        SECURITY_LOCKDOWN_LSM = yes;
+        SECURITY_LOCKDOWN_LSM_EARLY = yes;
+        LOCK_DOWN_KERNEL_FORCE_NONE = cachyosPkgs.lib.mkForce yes;
+        LOCK_DOWN_KERNEL_FORCE_INTEGRITY = cachyosPkgs.lib.mkForce no;
+        LOCK_DOWN_KERNEL_FORCE_CONFIDENTIALITY = no;
+
+        BPF_SYSCALL = yes;
+        BPF_LSM = yes;
+
+        MODULE_SIG = yes;
+        MODULE_SIG_ALL = yes;
+        MODULE_SIG_FORCE = cachyosPkgs.lib.mkForce no;
+        MODULE_SIG_SHA512 = yes;
+        MODULE_SIG_HASH = freeform "sha512";
+        INTEGRITY_MACHINE_KEYRING = cachyosPkgs.lib.mkForce no;
+        SECONDARY_TRUSTED_KEYRING = yes;
+        SECONDARY_TRUSTED_KEYRING_SIGNED_BY_BUILTIN = yes;
+
+        HIBERNATION = no;
+        ACPI_TABLE_UPGRADE = no;
+        IOMMU_DEFAULT_PASSTHROUGH = no;
+        PCI_ACS_OVERRIDE = no;
+
+        LOCALVERSION = freeform "-cachyos-lto-eac";
+      };
+      rtBoreLtoV3EacKernelFor =
+        kcfi:
+        let
+          baseKernel = cachyos-kernel.legacyPackages.${system}.linux-cachyos-rt-bore-lto;
+        in
+        baseKernel.override {
+          pname = "linux-cachyos-rt-bore-lto-eac";
+          modDirVersion = "${baseKernel.version}-cachyos-lto-eac";
+          processorOpt = "x86_64-v3";
+          bbr3 = true;
+          inherit kcfi;
+          structuredExtraConfig = eacKernelStructuredExtraConfig;
+        };
+      rtBoreLtoV3EacKernelPackagesFor =
+        kcfi:
+        cachyosKernelHelpers.kernelModuleLLVMOverride (
+          cachyosPkgs.linuxKernel.packagesFor (rtBoreLtoV3EacKernelFor kcfi)
+        );
       # LSFG-VK v2 is licensed CC BY-NC-ND 4.0, so allow it explicitly for this
       # standalone package output while keeping the main package set unchanged.
       pkgsUnfree = import nixpkgs {
@@ -190,45 +183,34 @@
             # Nixpkgs revision used by the kernel flake. RT-Bore, RT, and ThinLTO
             # remain enabled; only the kernel CPU baseline is raised.
             nixpkgs.overlays = [ cachyos-kernel.overlays.pinned ];
-            # TEMPORARY TEST MODE: make SCX cpumask-test the only selected kernel.
-            # This changes the default boot entry to the diagnostic SCX kernel.
-            # Restore the daily kernel after SCX boot/scheduler validation:
-            # boot.kernelPackages = rtBoreLtoV3KernelPackagesFor config.kumutuk.host.kernelKcfi;
+            # The boot-tested 7.3.7 SCX cpumask-limited kernel is the primary
+            # daily/default entry. Keep its existing derivation identity intact.
             boot.kernelPackages = rtBoreLtoV3ScxTestKernelPackagesFor config.kumutuk.host.kernelKcfi;
 
-            # Keep the SCX specialisation alias for the manual Cachix workflow.
-            # It resolves to the same kernel derivation as the temporary default.
-            specialisation."scx-cpumask-test".configuration =
+            # EAC remains a separate, explicitly selectable systemd-boot entry.
+            # The primary kernel above stays available as the recovery fallback.
+            specialisation."eac-rt-bore-lto".configuration =
               { config, lib, ... }:
               {
                 boot.kernelPackages = lib.mkForce (
-                  rtBoreLtoV3ScxTestKernelPackagesFor config.kumutuk.host.kernelKcfi
+                  rtBoreLtoV3EacKernelPackagesFor config.kumutuk.host.kernelKcfi
                 );
-              };
 
-            # TEMPORARILY DISABLED FOR THE SCX-ONLY HOST REBUILD.
-            # Restore this EAC specialisation after the SCX test is complete:
-            # EAC experiments use a separate, explicitly selectable RT-Bore-LTO profile.
-            # specialisation."eac-rt-bore-lto".configuration =
-            #   { config, lib, ... }:
-            #   {
-            #     boot.kernelPackages = lib.mkForce (rtBoreLtoV3EacKernelPackagesFor config.kumutuk.host.kernelKcfi);
-            #
-            #     # Preserve AppArmor, keep the lockdown LSM available (not enforced), and keep BPF last.
-            #     security.lsm = lib.mkForce [
-            #       "landlock"
-            #       "lockdown"
-            #       "yama"
-            #       "integrity"
-            #       "apparmor"
-            #       "bpf"
-            #     ];
-            #
-            #     boot.kernelParams = lib.mkAfter [
-            #       "iommu.passthrough=0"
-            #       "sysctl.kernel.kexec_load_disabled=1"
-            #     ];
-            #   };
+                # Preserve AppArmor, keep lockdown available (not enforced), and keep BPF last.
+                security.lsm = lib.mkForce [
+                  "landlock"
+                  "lockdown"
+                  "yama"
+                  "integrity"
+                  "apparmor"
+                  "bpf"
+                ];
+
+                boot.kernelParams = lib.mkAfter [
+                  "iommu.passthrough=0"
+                  "sysctl.kernel.kexec_load_disabled=1"
+                ];
+              };
             # Hyprland, its companion tools, and xdg-desktop-portal-hyprland
             # come from the same nixpkgs revision to keep their ABI consistent.
             # Keep shared system packages declared in configuration.nix only;
