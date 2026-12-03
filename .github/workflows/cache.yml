@@ -1,23 +1,10 @@
-name: CachyOS kernel binary cache (manual)
+name: CachyOS EAC kernel binary cache (manual)
 
-# Build only the separate EAC RT-Bore-LTO profile. Validate generated
-# Kconfig before compiling, then publish every declared kernel output and
-# its runtime closure. The boot-tested 7.3.7 main kernel and two inactive
-# legacy kernel alternatives are not build targets of this publisher.
-#
-# MODULE_SIG_ALL signs built modules using the configured SHA-512 module
-# key. Cachix signatures authenticate Nix store paths only; they are not EFI
-# signatures. This does not sign the EFI image with an Epic-accepted key, sign a
-# boot manager, or establish Secure Boot / TPM measured-boot readiness.
-#
-# One-time setup:
-#   1. Create a PUBLIC Cachix cache named kumutuk-nixos-hyprland-vfio.
-#   2. Add a write token as the CACHIX_AUTH_TOKEN GitHub Actions secret.
-#   3. Keep the public key in root-managed NixOS configuration, not flake nixConfig.
-#
-# This workflow publishes only EAC kernel outputs. It does not change the
-# primary kernel selection, inactive legacy profiles, flake inputs, lock
-# file, VFIO settings, host-specific machine identity, or signing credentials.
+# Publish only the official, prebuilt CachyOS EAC kernel, its declared outputs,
+# the matching CachyOS-signed systemd-boot, and the public EAC CA certificate.
+# The kernel and bootloader signatures are verified before publication.
+# No custom kernel is compiled or re-signed; the daily 7.3.7 kernel is excluded.
+
 on:
   workflow_dispatch:
 
@@ -25,14 +12,14 @@ permissions:
   contents: read
 
 concurrency:
-  group: cache-push-kernel-${{ github.ref }}
+  group: cache-push-eac-kernel-\${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
   push-kernel:
-    name: Build and publish only the EAC RT-Bore-LTO kernel
+    name: Verify and publish only official CachyOS EAC artifacts
     runs-on: ubuntu-24.04
-    timeout-minutes: 360
+    timeout-minutes: 180
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -41,17 +28,14 @@ jobs:
 
       - name: Verify Cachix write token is configured
         env:
-          CACHIX_AUTH_TOKEN: ${{ secrets.CACHIX_AUTH_TOKEN }}
+          CACHIX_AUTH_TOKEN: \${{ secrets.CACHIX_AUTH_TOKEN }}
         run: |
           set -euo pipefail
-          if [ -z "${CACHIX_AUTH_TOKEN}" ]; then
+          if [ -z "\${CACHIX_AUTH_TOKEN}" ]; then
             echo "::error::Add a Cachix write token as the CACHIX_AUTH_TOKEN GitHub Actions secret."
             exit 1
           fi
           echo "Cachix write token is present."
-
-      - name: Report available disk space
-        run: df -h "$GITHUB_WORKSPACE" "$RUNNER_TEMP"
 
       - name: Consume existing Cachix EAC outputs (read-only)
         run: |
@@ -62,83 +46,70 @@ jobs:
           } | sudo tee -a /etc/nix/nix.conf
           sudo systemctl restart nix-daemon
 
-      - name: Generate and validate the EAC kernel configuration
-        working-directory: nixos
-        run: |
-          set -euo pipefail
-          eac_config="$(nix build --no-link --print-out-paths --show-trace \
-            --no-update-lock-file \
-            '.#nixosConfigurations.nixos.config.specialisation."eac-rt-bore-lto".configuration.boot.kernelPackages.kernel.configfile')"
-          test -s "$eac_config"
-          require_enabled() {
-            local symbol="$1"
-            grep -Fxq "$symbol=y" "$eac_config" || {
-              echo "::error::Expected $symbol=y"
-              grep -E "^($symbol=|# $symbol is not set)" "$eac_config" || true
-              exit 1
-            }
-          }
-          require_disabled() {
-            local symbol="$1"
-            grep -Fxq "# $symbol is not set" "$eac_config" || {
-              echo "::error::Expected $symbol disabled"
-              grep -E "^($symbol=|# $symbol is not set)" "$eac_config" || true
-              exit 1
-            }
-          }
-          require_string() {
-            local symbol="$1" value="$2"
-            grep -Fxq "$symbol=\"$value\"" "$eac_config" || {
-              echo "::error::Expected $symbol=\"$value\""
-              exit 1
-            }
-          }
-          for symbol in CONFIG_SCHED_BORE CONFIG_PREEMPT_RT CONFIG_LTO_CLANG_THIN \
-                        CONFIG_SECURITY_LOCKDOWN_LSM CONFIG_SECURITY_LOCKDOWN_LSM_EARLY \
-                        CONFIG_LOCK_DOWN_KERNEL_FORCE_NONE CONFIG_BPF_SYSCALL CONFIG_BPF_LSM \
-                        CONFIG_MODULE_SIG CONFIG_MODULE_SIG_ALL CONFIG_MODULE_SIG_SHA512 \
-                        CONFIG_SECONDARY_TRUSTED_KEYRING CONFIG_SECONDARY_TRUSTED_KEYRING_SIGNED_BY_BUILTIN; do
-            require_enabled "$symbol"
-          done
-          require_string CONFIG_MODULE_SIG_HASH sha512
-          for symbol in CONFIG_LOCK_DOWN_KERNEL_FORCE_INTEGRITY CONFIG_MODULE_SIG_FORCE \
-                        CONFIG_INTEGRITY_MACHINE_KEYRING CONFIG_HIBERNATION CONFIG_ACPI_TABLE_UPGRADE \
-                        CONFIG_IOMMU_DEFAULT_PASSTHROUGH CONFIG_PCI_ACS_OVERRIDE; do
-            require_disabled "$symbol"
-          done
-          echo "EAC Kconfig assertions passed; EFI-image signing and enforcement are not provided."
+      - name: Report available disk space
+        run: df -h "$GITHUB_WORKSPACE" "$RUNNER_TEMP"
 
-      - name: Build every declared output of the EAC RT-Bore-LTO kernel
-        id: kernel
+      - name: Install EFI signature verification tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y openssl sbsigntool
+
+      - name: Fetch and verify the official CachyOS EAC binaries
+        id: eac
         working-directory: nixos
         run: |
           set -euo pipefail
-          eac_outputs="$(nix build --no-link --print-out-paths --show-trace \
-            --no-update-lock-file \
-            '.#nixosConfigurations.nixos.config.specialisation."eac-rt-bore-lto".configuration.boot.kernelPackages.kernel^*')"
-          test -n "$eac_outputs"
-          printf '%s\n' "$eac_outputs" | while IFS= read -r kernel_path; do
-            test -e "$kernel_path"
-            printf 'EAC kernel output: %s\n' "$kernel_path"
-          done
-          kernel_outputs="$(printf '%s\n' "$eac_outputs" | awk 'NF && !seen[$0]++')"
+
+          kernel_out="$(nix build --no-link --print-out-paths --show-trace \
+            --no-update-lock-file '.#cachyos-eac-kernel')"
+          kernel_outputs="$(nix build --no-link --print-out-paths --show-trace \
+            --no-update-lock-file '.#cachyos-eac-kernel^*')"
+          bootloader_out="$(nix build --no-link --print-out-paths --show-trace \
+            --no-update-lock-file '.#cachyos-eac-systemd-boot')"
+          signing_key_out="$(nix build --no-link --print-out-paths --show-trace \
+            --no-update-lock-file '.#cachyos-eac-signing-key')"
+
+          test -s "$kernel_out/bzImage"
+          test -s "$bootloader_out/systemd-bootx64.efi"
+          test -s "$signing_key_out/cachyos-eac-ca.der"
           test -n "$kernel_outputs"
-          kernel_paths="$(printf '%s\n' "$kernel_outputs" | paste -sd ' ' -)"
-          printf 'paths=%s\n' "$kernel_paths" >> "$GITHUB_OUTPUT"
 
-      - name: Publish EAC kernel outputs and their runtime closures
+          kernel_version="$(nix eval --raw --no-update-lock-file \
+            '.#nixosConfigurations.nixos.config.specialisation."eac-cachyos-signed".configuration.boot.kernelPackages.kernel.version')"
+          echo "Official EAC kernel version: $kernel_version"
+          echo "Kernel package: $kernel_out"
+          echo "Signed systemd-boot package: $bootloader_out"
+          echo "Public EAC CA package: $signing_key_out"
+
+          openssl x509 -inform DER \
+            -in "$signing_key_out/cachyos-eac-ca.der" \
+            -out "$RUNNER_TEMP/cachyos-eac-ca.pem"
+
+          # Verify the signatures against the public CachyOS EAC CA shipped
+          # by the same locked upstream flake input. Do not re-sign either file.
+          sbverify --list "$kernel_out/bzImage"
+          sbverify --cert "$RUNNER_TEMP/cachyos-eac-ca.pem" "$kernel_out/bzImage"
+          sbverify --list "$bootloader_out/systemd-bootx64.efi"
+          sbverify --cert "$RUNNER_TEMP/cachyos-eac-ca.pem" "$bootloader_out/systemd-bootx64.efi"
+
+          printf 'kernel=%s\n' "$kernel_out" >> "$GITHUB_OUTPUT"
+          printf 'bootloader=%s\n' "$bootloader_out" >> "$GITHUB_OUTPUT"
+          printf 'signing_key=%s\n' "$signing_key_out" >> "$GITHUB_OUTPUT"
+          printf 'kernel_outputs<<EOF\n%s\nEOF\n' "$kernel_outputs" >> "$GITHUB_OUTPUT"
+
+      - name: Publish official EAC kernel outputs, signed bootloader, and public CA
         uses: cachix/cachix-action@38b082610b782e7e93e209c35fd730d399dee866 # v17
         with:
           name: kumutuk-nixos-hyprland-vfio
-          authToken: ${{ secrets.CACHIX_AUTH_TOKEN }}
+          authToken: \${{ secrets.CACHIX_AUTH_TOKEN }}
           skipAddingSubstituter: true
           useDaemon: false
-          pathsToPush: ${{ steps.kernel.outputs.paths }}
+          pathsToPush: \${{ steps.eac.outputs.kernel_outputs }} \${{ steps.eac.outputs.bootloader }} \${{ steps.eac.outputs.signing_key }}
 
       - name: Verify the lock file was not rewritten
         run: |
           if ! git diff --quiet -- nixos/flake.lock; then
-            echo "::error::flake.lock changed during the EAC kernel cache build."
+            echo "::error::flake.lock changed during the official EAC cache publication."
             git --no-pager diff -- nixos/flake.lock
             exit 1
           fi
