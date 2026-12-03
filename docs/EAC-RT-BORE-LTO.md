@@ -78,13 +78,13 @@ Both manual kernel workflows are deliberately scoped to **only** the
 `eac-rt-bore-lto` specialisation during the current EAC build phase:
 
 - `CachyOS Kernel Build (manual)` generates and checks the EAC
-  `kernel.configfile`, then compiles only the EAC kernel package.
+  `kernel.configfile`, then builds **only** the EAC kernel package.
 - `CachyOS kernel binary cache (manual)` performs the same EAC Kconfig
   assertions, builds every declared `out`, `modules`, and `dev` output,
   and publishes those outputs plus their runtime closures to Cachix.
-- Neither workflow builds the primary 7.3.7 kernel or the two inactive legacy
-  kernel alternatives. The primary kernel remains the default boot entry and
-  is untouched by this EAC-only phase.
+- Neither workflow does not build the primary kernel or the two inactive legacy kernel
+  alternatives. The primary kernel remains the default boot entry and is
+  untouched by this EAC-only phase.
 
 The generated EAC configuration assertions require RT-Bore, PREEMPT_RT,
 ThinLTO, lockdown LSM, BPF syscall/BPF LSM, module-signing and secondary
