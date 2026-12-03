@@ -82,7 +82,16 @@ jobs:
           expected_filename = os.environ["EXPECTED_HEADER_FILENAME"]
           expected_hash = os.environ["EXPECTED_HEADER_HASH"]
 
-          with urllib.request.urlopen(database_url, timeout=120) as response:
+          def open_cachyos_url(url, timeout):
+              # The official CachyOS mirror rejects generic Python urllib requests.
+              # Identify this as a CachyOS client for both metadata and package fetches.
+              request = urllib.request.Request(
+                  url,
+                  headers={"User-Agent": "cachyos"},
+              )
+              return urllib.request.urlopen(request, timeout=timeout)
+
+          with open_cachyos_url(database_url, timeout=120) as response:
               compressed_database = response.read()
           database_tar = subprocess.run(
               ["zstd", "-dc"],
@@ -137,7 +146,7 @@ jobs:
               (f"{repo_url}/{filename}", archive_path),
               (f"{repo_url}/{filename}.sig", signature_path),
           ):
-              with urllib.request.urlopen(url, timeout=300) as response, destination.open("wb") as output:
+              with open_cachyos_url(url, timeout=300) as response, destination.open("wb") as output:
                   shutil.copyfileobj(response, output)
 
           digest = hashlib.sha256()
