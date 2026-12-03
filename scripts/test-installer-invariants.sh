@@ -1115,7 +1115,7 @@ if grep -q 'tr_TR\.UTF-8' "$CONFIG" "$HOME_CONFIG"; then
   exit 1
 fi
 
-if ! grep -Fq 'boot.kernelPackages = rtBoreLtoV3KernelPackagesFor config.kumutuk.host.kernelKcfi;' "$FLAKE" \
+if ! grep -Fq 'boot.kernelPackages = rtBoreLtoV3ScxTestKernelPackagesFor config.kumutuk.host.kernelKcfi;' "$FLAKE" \
   || ! grep -Fq 'linux-cachyos-rt-bore-lto.override {' "$FLAKE" \
   || ! grep -Fq 'bbr3 = true;' "$FLAKE" \
   || ! grep -Fq 'inherit kcfi;' "$FLAKE" \
@@ -1130,7 +1130,7 @@ if ! grep -Fq 'boot.kernelPackages = rtBoreLtoV3KernelPackagesFor config.kumutuk
   || ! grep -Fq 'SECONDARY_TRUSTED_KEYRING_SIGNED_BY_BUILTIN = yes;' "$FLAKE" \
   || ! grep -Fq '"sysctl.kernel.kexec_load_disabled=1"' "$FLAKE" \
   || ! grep -Fq '"iommu.passthrough=0"' "$FLAKE"; then
-  echo "FAIL: the flake must preserve the daily RT-Bore-LTO kernel and provide a separate EAC + RT-Bore + ThinLTO x86-64-v3 profile without enforced lockdown/module signatures (enforcement bricks boot until a signing pipeline exists)." >&2
+  echo "FAIL: the flake must keep the boot-tested SCX cpumask kernel as primary and provide a separate EAC + RT-Bore + ThinLTO x86-64-v3 profile without enforced lockdown/module signatures (enforcement previously rejected initrd modules)." >&2
   exit 1
 fi
 
