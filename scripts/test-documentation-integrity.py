@@ -1820,31 +1820,33 @@ CACHE_KEY = (
 require(
     "Maintainer binary cache (Cachix) activation" in README
     and "CACHIX_AUTH_TOKEN" in README
-    and "CachyOS kernel binary cache (manual)" in README
+    and "CachyOS EAC kernel binary cache (manual)" in README
     and "cachix-action" in CACHE_WORKFLOW
     and "secrets.CACHIX_AUTH_TOKEN" in CACHE_WORKFLOW
-    and 'specialisation."eac-rt-bore-lto".configuration.boot.kernelPackages.kernel.configfile' in CACHE_WORKFLOW
-    and 'specialisation."eac-rt-bore-lto".configuration.boot.kernelPackages.kernel^*' in CACHE_WORKFLOW
-    and "eac_outputs" in CACHE_WORKFLOW
-    and "CONFIG_MODULE_SIG_HASH" in CACHE_WORKFLOW
-    and "CONFIG_MODULE_SIG_ALL" in CACHE_WORKFLOW
-    and "CONFIG_MODULE_SIG_FORCE" in CACHE_WORKFLOW
-    and "Build and publish only the EAC RT-Bore-LTO kernel" in CACHE_WORKFLOW
-    and 'specialisation."scx-cpumask-test"' not in CACHE_WORKFLOW
-    and ".#nixosConfigurations.nixos.config.boot.kernelPackages.kernel^*" not in CACHE_WORKFLOW
+    and "official CachyOS EAC artifacts" in CACHE_WORKFLOW
+    and ".#cachyos-eac-kernel^*" in CACHE_WORKFLOW
+    and ".#cachyos-eac-systemd-boot" in CACHE_WORKFLOW
+    and ".#cachyos-eac-signing-key" in CACHE_WORKFLOW
+    and 'specialisation."eac-cachyos-signed".configuration.boot.kernelPackages.kernel.version' in CACHE_WORKFLOW
+    and "linux-cachyos-eac" in CACHE_WORKFLOW
+    and "systemd-bootx64.efi" in CACHE_WORKFLOW
+    and "sbverify --cert" in CACHE_WORKFLOW
     and "kernel_outputs" in CACHE_WORKFLOW
     and "pathsToPush" in CACHE_WORKFLOW
-    and "Consume existing Cachix EAC outputs (read-only)" in CACHE_WORKFLOW
-    and "EAC_KERNEL_DRV" in README
-    and 'specialisation."eac-rt-bore-lto"' in README
-    and "linux-cachyos-rt-bore-lto-scx-test" in CACHE_GUIDE
-    and "daily/default kernel" in CACHE_GUIDE
-    and "`eac-rt-bore-lto` NixOS specialisation" in CACHE_GUIDE
+    and "Cachix EAC cache (read-only)" in KERNEL_BUILD
+    and "EAC_KERNEL" in README
+    and "EAC_BOOT" in README
+    and "EAC_CA" in README
+    and 'specialisation."eac-cachyos-signed"' in README
+    and "linux-cachyos-eac" in CACHE_GUIDE
+    and "daily kernel" in CACHE_GUIDE
     and "primary/default kernel" in CACHE_GUIDE
-    and "nix build --dry-run --no-link --no-update-lock-file" in README
+    and "7.3.5-2" in CACHE_GUIDE
+    and "sbverify --cert" in CACHE_GUIDE
+    and "nix build --no-link --print-out-paths" in README
     and CACHE_URL in CACHE_WORKFLOW
     and CACHE_KEY in CACHE_WORKFLOW
-    and "CachyOS kernel binary cache (manual)" in CACHE_WORKFLOW
+    and "CachyOS EAC kernel binary cache (manual)" in CACHE_WORKFLOW
     and "config.system.build.toplevel" not in CACHE_WORKFLOW
     and "lsfg-vk-v2" not in CACHE_WORKFLOW
     and "mako-renderer" not in CACHE_WORKFLOW
@@ -1861,27 +1863,27 @@ require(
     and CACHE_KEY in KERNEL_BUILD
     and CACHE_URL in FULL_SYSTEM_WORKFLOW
     and CACHE_KEY in FULL_SYSTEM_WORKFLOW
-    and "Consume the project's Cachix kernel cache (read-only)" in KERNEL_BUILD
+    and "CachyOS EAC cache (read-only)" in KERNEL_BUILD
     and "Consume the project's Cachix kernel cache (read-only)" in FULL_SYSTEM_WORKFLOW
     and "CI read-only kernel cache consumption" in CHANGELOG,
-    "the README and Cachix guide must describe an EAC-only publisher, assert module-signing/EAC Kconfig before compilation, exclude the main kernel cache target, and preserve daemon-owned cache trust plus read-only CI consumption",
+    "the README and Cachix guide must describe official prebuilt EAC binaries, verify upstream EFI signatures before publishing, exclude the daily kernel, and preserve daemon-owned Cachix trust plus read-only CI consumption",
 )
 kernel_summary = next(
     (line for line in README.splitlines() if line.startswith("| Kernel |")),
     "",
 )
 validation_cache_note = README.partition(
-    "Main RT-Bore-LTO kernel, EAC-only build/cache selection, and active Flake lock (3 December 2026):"
+    "Main RT-Bore-LTO kernel, official CachyOS EAC binary selection, and active Flake lock (3 December 2026):"
 )[2].splitlines()[0]
 require(
     "linux-cachyos-rt-bore-lto-scx-test" in kernel_summary
     and "NR_CPUS=128" in kernel_summary
     and "primary/default kernel" in kernel_summary
-    and "eac-rt-bore-lto" in kernel_summary
+    and "eac-cachyos-signed" in kernel_summary
     and "Bpfland 1.1.5" in validation_cache_note
     and "retried" in validation_cache_note
-    and "no successful build/cache publication" in validation_cache_note.lower()
-    and "primary kernel" in validation_cache_note,
+    and "official upstream prebuilt" in validation_cache_note
+    and "Secure Boot key enrollment" in validation_cache_note,
     "README kernel summary and current validation note must identify the boot-tested primary kernel and distinguish its host smoke test from the still-pending EAC build/cache",
 )
 require(
@@ -2030,27 +2032,38 @@ require(
 )
 
 require(
-    'specialisation."eac-rt-bore-lto".configuration' in FLAKE
+    'specialisation."eac-cachyos-signed".configuration' in FLAKE
+    and 'cachyosEacPackages = cachyos-kernel.legacyPackages.${system};' in FLAKE
+    and 'cachyosEacKernelPackages = cachyosEacPackages.linuxPackages-cachyos-eac;' in FLAKE
+    and 'boot.kernelPackages = lib.mkForce cachyosEacKernelPackages;' in FLAKE
+    and 'boot.kernelPatches = lib.mkForce [ ];' in FLAKE
+    and 'systemd-boot-cachyos-signed' in FLAKE
+    and 'cachyos-eac-signing-key' in FLAKE
+    and 'EFI/cachyos-eac/systemd-bootx64.efi' in FLAKE
+    and '"module.sig_enforce=1"' in FLAKE
+    and '"lockdown=integrity"' in FLAKE
+    and '"lsm=landlock,lockdown,yama,integrity,bpf"' in FLAKE
+    and 'rtBoreLtoV3EacKernelFor' not in FLAKE
+    and 'eacKernelStructuredExtraConfig' not in FLAKE
     and "docs/EAC-RT-BORE-LTO.md" in README
-    and 'specialisation."eac-rt-bore-lto"' in KERNEL_BUILD
-    and 'specialisation."eac-rt-bore-lto"' in CACHE_WORKFLOW
-    and 'specialisation."scx-cpumask-test"' not in CACHE_WORKFLOW
-    and "Nix-built EAC kernel image is not signed with an Epic-accepted key" in EAC_KERNEL_GUIDE
-    and "does **not** automatically inherit the Arch PKGBUILD's signing" in EAC_KERNEL_GUIDE
-    and "linux-gaming@epicgames.com" in EAC_KERNEL_GUIDE
-    and "kernel.configfile" in KERNEL_BUILD
-    and "require_enabled" in KERNEL_BUILD
-    and "require_disabled" in KERNEL_BUILD
-    and "CONFIG_SCHED_BORE" in KERNEL_BUILD
-    and "CONFIG_PREEMPT_RT" in KERNEL_BUILD
-    and "CONFIG_LTO_CLANG_THIN" in KERNEL_BUILD
-    and "CONFIG_MODULE_SIG_HASH" in KERNEL_BUILD
-    and "Cachix signatures authenticate Nix store paths only" in CACHE_WORKFLOW
-    and "Cachix signatures authenticate Nix store paths only" in EAC_KERNEL_GUIDE
+    and 'specialisation."eac-cachyos-signed"' in KERNEL_BUILD
+    and 'specialisation."eac-cachyos-signed"' in CACHE_WORKFLOW
+    and 'specialisation."eac-rt-bore-lto"' not in KERNEL_BUILD
+    and 'specialisation."eac-rt-bore-lto"' not in CACHE_WORKFLOW
+    and ".#cachyos-eac-kernel^*" in KERNEL_BUILD
+    and ".#cachyos-eac-systemd-boot" in KERNEL_BUILD
+    and "sbverify --cert" in KERNEL_BUILD
+    and "sbverify --cert" in CACHE_WORKFLOW
+    and "CachyOS EAC CA" in EAC_KERNEL_GUIDE
+    and "7.3.5-2" in EAC_KERNEL_GUIDE
+    and "Do not enable Secure Boot from this change alone" in EAC_KERNEL_GUIDE
+    and "do not re-sign either binary" in EAC_KERNEL_GUIDE
+    and "does not compile a custom kernel" in EAC_KERNEL_GUIDE
+    and "does not enroll firmware keys" in EAC_KERNEL_GUIDE
     and "linux-cachyos-rt-bore-lto-scx-test" in EAC_KERNEL_GUIDE
-    and "builds **only** the EAC kernel package" in EAC_KERNEL_GUIDE
-    and "does not build the primary kernel" in EAC_KERNEL_GUIDE,
-    "the active EAC specialisation, EAC-only generated-config/build/cache workflows, primary-kernel fallback, pinned-source boundary, and Secure Boot signing caveats must remain documented",
+    and "does not build or publish" in CACHE_GUIDE
+    and "Cachix signatures authenticate Nix store paths only" in CACHE_GUIDE,
+    "the EAC profile must use the official pinned CachyOS signed kernel/bootloader/CA artifacts, verify signatures, preserve the daily kernel, and keep Secure Boot activation as an explicit host-side step",
 )
 
 if __name__ == "__main__":
