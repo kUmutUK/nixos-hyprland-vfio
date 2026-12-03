@@ -44,6 +44,14 @@ This file summarizes notable changes in English. The separate Turkish release-by
 
 ## [Unreleased]
 
+### Separate manual Cachix publisher for the primary RT-Bore-LTO kernel — 2026-12-03
+
+- Expose `cachyos-main-kernel` as a flake package alias to the actual default kernel selected by the NixOS module graph; it currently resolves to the boot-tested 7.3.7 `linux-cachyos-rt-bore-lto-scx-test` derivation.
+- Add an independent manual workflow that builds and publishes only the main kernel's declared `out`, `dev`, and `modules` outputs plus runtime closures. The full NixOS system build consumes this cache read-only.
+- Verify the three remote Cachix store paths in a dependent job after the Cachix action's post-job upload has completed. Keep the official EAC workflow isolated; it continues to publish only the prebuilt EAC kernel, signed bootloader, and public CA.
+- Cachix publication signs Nix store paths, not the kernel EFI image. This workflow does not sign the normal kernel or make it Secure Boot-ready.
+
+
 ### Waydroid Binder module-load correction — 2026-12-03
 
 - Remove the obsolete `binder_linux` request from `boot.kernelModules`. The pinned CachyOS 7.3.7 RT-Bore-LTO config enables Rust Binder as a built-in kernel feature and disables the legacy C Binder implementation, so the selected kernel does not provide the `binder_linux.ko` module. The standard Binder device names remain configured in the upstream kernel config.

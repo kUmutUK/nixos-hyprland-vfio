@@ -46,7 +46,7 @@ The repository is MIT-licensed and is provided “as is,” without warranty. Us
 | Guest CPU | The template assigns 6 vCPUs as six guest cores. Keep sufficient CPU capacity for the NixOS host; these vCPUs are not exclusive or pinned physical cores. |
 | VM devices | The ICH9 emulated sound device uses the host PipeWire system socket and routes to the reference host's Realtek ALC897 Analog Stereo sink (`alsa_output.pci-0000_0d_00.4.analog-stereo`), currently the host's headphone output. The passed-through RX 6700 XT HDMI/DP audio function remains a separate Windows output for the monitor. Windows can select either endpoint; the XML does not automatically mirror one stream to both. This requires both `localhost` and the unprivileged `qemu-libvirtd` account to be members of the `pipewire` group. The template also includes an e1000e emulated network adapter (Windows 10 has an inbox driver; no VirtIO network driver is needed) and an iTCO watchdog with reset action. Review these defaults before defining a new VM; preserve an existing VM definition rather than replacing it with the template. |
 | Filesystems | LUKS2 + Btrfs subvolumes + EFI. Disk swap sits outside the LUKS volume; the reference config encrypts it with a per-activation random key using `randomEncryption.enable = true`. Preserve that option in the generated hardware file for fresh installs. |
-| Kernel | The primary/default kernel remains the boot-tested CachyOS 7.3.7 `linux-cachyos-rt-bore-lto-scx-test` profile (`MAXSMP` disabled, `NR_CPUS=128`), selected through the upstream `release` flake input. The separate `eac-cachyos-signed` specialisation selects the official prebuilt `7.3.7-2` EAC kernel, matching signed systemd-boot `262.2_1-1`, and public EAC CA `1-2`; the raw upstream metadata still lists retired `7.3.5-2`, so the flake locally overrides only the EAC kernel/headers entries while preserving `flake.lock`. These artifacts are unpacked as supplied and are not locally recompiled or re-signed. Epic's 2 December 2026 EAC Linux v2 launch announcement names CachyOS among the distributions it has successfully tested. However, the public well-known-key list does not identify the exact CachyOS EAC CA by name or fingerprint, so this repository does not claim independent proof of that certificate's acceptance; package-signature verification alone does not prove EAC eligibility. NixOS builds the EAC entry's initrd against the existing LUKS2/Btrfs host configuration. The signed loader is copied to `EFI/cachyos-eac/systemd-bootx64.efi`; firmware CA enrollment and creation of a separate UEFI entry are manual and do not change the default boot order. The primary 7.3.7 boot path is not yet signed for Secure Boot, so do not enable Secure Boot from this change alone. Actual firmware/TPM validation and Fortnite/EAC launch remain untested. The two legacy kernel alternatives remain comments. The manual Cachix workflow publishes only the official EAC kernel outputs, signed bootloader, and public CA; it does not rebuild the daily kernel. The RT-Bore-LTO ThinLTO variant is not published in the upstream CachyOS binary cache; the project's current Cachix publisher is EAC-only, so a cache miss for the daily 7.3.7 kernel still requires a local build. See [CachyOS EAC signed kernel](docs/EAC-RT-BORE-LTO.md) and [Cachix binary cache](docs/CACHIX-BINARY-CACHE.md). |
+| Kernel | The primary/default kernel remains the boot-tested CachyOS 7.3.7 `linux-cachyos-rt-bore-lto-scx-test` profile (`MAXSMP` disabled, `NR_CPUS=128`), selected through the upstream `release` flake input. The separate `eac-cachyos-signed` specialisation selects the official prebuilt `7.3.7-2` EAC kernel, matching signed systemd-boot `262.2_1-1`, and public EAC CA `1-2`; the raw upstream metadata still lists retired `7.3.5-2`, so the flake locally overrides only the EAC kernel/headers entries while preserving `flake.lock`. These artifacts are unpacked as supplied and are not locally recompiled or re-signed. Epic's 2 December 2026 EAC Linux v2 launch announcement names CachyOS among the distributions it has successfully tested. However, the public well-known-key list does not identify the exact CachyOS EAC CA by name or fingerprint, so this repository does not claim independent proof of that certificate's acceptance; package-signature verification alone does not prove EAC eligibility. NixOS builds the EAC entry's initrd against the existing LUKS2/Btrfs host configuration. The signed loader is copied to `EFI/cachyos-eac/systemd-bootx64.efi`; firmware CA enrollment and creation of a separate UEFI entry are manual and do not change the default boot order. The primary 7.3.7 boot path is not yet signed for Secure Boot, so do not enable Secure Boot from this change alone. Actual firmware/TPM validation and Fortnite/EAC launch remain untested. The two legacy kernel alternatives remain comments. The manual Cachix workflow publishes only the official EAC kernel outputs, signed bootloader, and public CA; it does not rebuild the daily kernel. the project uses two separate manual Cachix publishers: `cache-main-kernel.yml` builds and publishes the primary/default kernel's declared outputs, while the EAC workflow handles only the official prebuilt EAC artifacts. The main-kernel alias tracks the kernel selected by the NixOS module graph. See [CachyOS EAC signed kernel](docs/EAC-RT-BORE-LTO.md) and [Cachix binary cache](docs/CACHIX-BINARY-CACHE.md). |
 
 The EAC route is exposed as the opt-in NixOS `specialisation."eac-cachyos-signed"`; it does not replace the normal boot entry. The root-managed Nix daemon's `trusted-public-keys` authenticates Nix store paths only and is separate from the CachyOS EAC CA used to verify the upstream EFI binaries.
 
@@ -1025,42 +1025,78 @@ Normal CI also runs the archive, installer, VM, VFIO hook, generated Lua, ShellC
 
 ### Maintainer binary cache (Cachix) activation
 
-The manual **CachyOS EAC kernel binary cache (manual)** workflow
-(`.github/workflows/cache.yml`) fetches and packages only the official
-prebuilt artifacts from the pinned CachyOS kernel Flake input. It does not
-compile a custom kernel or rebuild the primary 7.3.7 daily kernel. The
-workflow verifies the EFI signatures of both `linux-cachyos-eac` and
-`systemd-boot-cachyos-signed` against the public CachyOS EAC CA certificate
-before publishing anything.
+The project has **two independent manual Cachix publishers**. They share the
+same project cache and the GitHub Actions secret `CACHIX_AUTH_TOKEN`, but
+their build targets and publication scopes are deliberately separate.
+
+**Primary/default daily kernel**
+
+The **CachyOS main kernel binary cache (manual)** workflow
+(`.github/workflows/cache-main-kernel.yml`) builds only `.#cachyos-main-kernel`
+and all declared outputs selected by `.#cachyos-main-kernel^*`. The flake
+alias resolves to the kernel actually selected by
+`nixosConfigurations.nixos.config.boot.kernelPackages.kernel`, currently the
+boot-tested CachyOS 7.3.7 `linux-cachyos-rt-bore-lto-scx-test` profile.
+
+The publisher collects the three kernel outputs (`out`, `dev`, and
+`modules`) and their runtime closures. A separate dependent verification job
+checks all three paths in Cachix after the publish action's post-job upload
+has completed. It does not build the full NixOS toplevel, the EAC
+specialisation, or either inactive legacy kernel. A configuration, source, or
+KCFI change creates a different store path and therefore causes a cache miss
+and a real build.
+
+**Official EAC kernel**
+
+The **CachyOS EAC kernel binary cache (manual)** workflow
+(`.github/workflows/cache.yml`) handles only the official, prebuilt artifacts
+from the pinned CachyOS kernel Flake input. It does not compile a custom EAC
+kernel or rebuild the primary daily kernel. The workflow checks the EFI
+signatures of `linux-cachyos-eac` and `systemd-boot-cachyos-signed` against
+the public CachyOS EAC CA before publication.
 
 The current `nixos/flake.lock` pin is CachyOS source
 `d88f87339ebb0e4312c2c9bed72a267ded465b80`. Its raw upstream EAC metadata
 still names kernel `7.3.5-2`, which has rolled off the live mirrors. The
 local flake overrides only the EAC kernel and headers metadata to the
 currently published official `7.3.7-2` package. Signed systemd-boot
-`262.2_1-1` and public CA package `1-2` remain unchanged. These are
-intentionally distinct from the tested daily `7.3.7` RT-Bore-LTO kernel. The publisher pushes every
-declared kernel output (`out`, `dev`, `modules`), the signed bootloader
-output, and the public CA package plus runtime closures. It does not publish
-the main kernel, the two inactive legacy kernels, or the full NixOS system
-toplevel. Nix unpacks the upstream signed binary packages; it does not compile
-or re-sign the kernel or bootloader.
+`262.2_1-1` and public CA package `1-2` remain unchanged. The publisher
+pushes every declared kernel output (`out`, `dev`, `modules`), the signed
+bootloader output, and the public CA package plus runtime closures. It does
+not publish the main kernel, the two inactive legacy kernels, or the full
+NixOS system toplevel.
 
-No successful signature-verification/cache-publication run for this current
-official EAC package is claimed until the manual workflow succeeds. The
-normal daily kernel remains the default and is not yet signed for Secure Boot.
-Do not enable Secure Boot on the host until a separate trusted signing plan
-also preserves a working normal-boot/recovery path. The EAC CA enrollment,
-separate UEFI firmware entry, Secure Boot enablement, TPM measured-boot
-verification, and game launch are explicit host-side steps and are not
-performed by CI.
+Manual run [`#47188193664`](https://github.com/kUmutUK/nixos-hyprland-vfio/actions/runs/47188193664)
+completed successfully: the official kernel and headers package signatures
+and hashes passed, both EFI signatures verified against the CachyOS EAC CA,
+and the post-publish job confirmed all five EAC store paths in Cachix. This
+does not enroll the CA in firmware, create a UEFI entry, enable Secure Boot,
+prove TPM measured boot, establish Epic's acceptance of the exact CA, or
+prove that a protected game launches. The normal daily kernel remains
+unsigned for Secure Boot; do not enable Secure Boot until a separate trusted
+signing plan also preserves a working normal-boot/recovery path.
 
-**Inspect the official EAC artifacts and their cache paths.** Run these Fish
-commands from the deployed `/etc/nixos/nixos` flake directory (or the
-repository's `nixos/` directory):
+**Inspect the primary kernel cache paths.** Run these Fish commands from the
+deployed `/etc/nixos/nixos` flake directory (or the repository's `nixos/`
+directory):
 
 ```fish
 set CACHE "https://kumutuk-nixos-hyprland-vfio.cachix.org"
+set MAIN_KERNEL (sudo nix build --no-link --print-out-paths --no-update-lock-file .#cachyos-main-kernel)
+set MAIN_KERNEL_OUTPUTS (sudo nix build --no-link --print-out-paths --no-update-lock-file '.#cachyos-main-kernel^*')
+
+for STORE_PATH in $MAIN_KERNEL_OUTPUTS
+    echo "=== $STORE_PATH"
+    sudo nix path-info "$STORE_PATH"; or echo "LOCAL MISSING"
+    sudo nix path-info --store "$CACHE" "$STORE_PATH"; or echo "CACHIX MISSING"
+end
+
+test -s "$MAIN_KERNEL/bzImage"
+```
+
+**Inspect the official EAC artifacts and their cache paths:**
+
+```fish
 set EAC_KERNEL (sudo nix build --no-link --print-out-paths --no-update-lock-file .#cachyos-eac-kernel)
 set EAC_OUTPUTS (sudo nix build --no-link --print-out-paths --no-update-lock-file '.#cachyos-eac-kernel^*')
 set EAC_BOOT (sudo nix build --no-link --print-out-paths --no-update-lock-file .#cachyos-eac-systemd-boot)
@@ -1076,22 +1112,22 @@ test -s "$EAC_KERNEL/bzImage"
 test -s "$EAC_BOOT/systemd-bootx64.efi"
 test -s "$EAC_CA/cachyos-eac-ca.der"
 
-# Inspect the signatures with the packaged public CA; never re-sign these files.
+# Inspect the upstream signatures with the packaged public CA; never re-sign them.
 openssl x509 -inform DER -in "$EAC_CA/cachyos-eac-ca.der" -out /tmp/cachyos-eac-ca.pem
 sudo sbverify --cert /tmp/cachyos-eac-ca.pem "$EAC_KERNEL/bzImage"
 sudo sbverify --cert /tmp/cachyos-eac-ca.pem "$EAC_BOOT/systemd-bootx64.efi"
 ```
 
-The remote `nix path-info --store` result proves only that Cachix advertises a
-store path. The manual signature-verification workflow also checks the EFI
-signatures against the exact public CA packaged by the locked upstream input.
+The remote `nix path-info --store` result proves that Cachix advertises a
+store path. It does not prove anything about EFI signing. Cachix signatures
+authenticate Nix store paths only; they are not Secure Boot signatures.
 
-After the manual publisher succeeds, the **Full NixOS System Build** workflow
-continues to consume Cachix read-only. The primary RT-Bore-LTO 7.3.7 kernel
-is outside this EAC-only cache and may still build locally on cache misses.
-The write token remains in the `CACHIX_AUTH_TOKEN` GitHub Actions secret;
-the publisher fails fast if it is missing. Keep the trusted Cachix key in
-root-managed NixOS daemon configuration, not in `flake.nix`.
+The **Full NixOS System Build** workflow consumes the project cache read-only.
+It can substitute the exact primary-kernel derivation published by the
+main-kernel workflow; a cache miss still builds that derivation as part of
+the full system build. EAC remains a separate manual publisher and its
+artifacts do not replace the daily-kernel cache. Keep the trusted Cachix key
+in root-managed NixOS daemon configuration, not in `flake.nix`.
 
 See [`RELEASING.md`](RELEASING.md) for the semantic-versioning process, release prerequisites, and GitHub Releases workflow. Normal CI must pass for the exact tagged commit (or manual-release commit), and a successful full NixOS system build must exist for that commit or an ancestor. An ancestor build is accepted automatically only when every intervening change is in the literal allowlist in `.github/workflows/release.yml`. `install.sh` remains outside that automatic allowlist; a post-build installer change normally requires a new full-system build, but a manual Release from `main` can accept it with `target_host_validated` only after the exact current installer was used for a clean installation and the documented boot/Windows VM/GPU-handback/Hyprland checks passed. The checkbox does not bypass exact-commit Normal CI or the requirement for a successful ancestor full-system build.
 

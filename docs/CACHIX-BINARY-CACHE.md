@@ -25,6 +25,44 @@ daemon-level `nix.settings.substituters` configuration. Keep the trusted
 Cachix signing key in root-managed NixOS `nix.settings.trusted-public-keys`.
 This key is only for Nix store-path verification; it is not the EAC CA.
 
+## Separate manual publishers
+
+The project has two independent manual GitHub Actions workflows. They share
+the same Cachix cache and `CACHIX_AUTH_TOKEN` secret, but their build targets
+and output sets are intentionally isolated.
+
+### Primary/default daily kernel
+
+The **CachyOS main kernel binary cache (manual)** workflow
+(`.github/workflows/cache-main-kernel.yml`) builds only
+`.#cachyos-main-kernel` and all declared outputs selected by
+`.#cachyos-main-kernel^*`.
+
+The flake alias is tied to the NixOS module result:
+
+```nix
+cachyos-main-kernel = nixosConfigurations.nixos.config.boot.kernelPackages.kernel;
+```
+
+It therefore follows the actual primary/default kernel selected by the host
+configuration. It currently resolves to the boot-tested CachyOS 7.3.7
+`linux-cachyos-rt-bore-lto-scx-test` profile with RT-Bore, PREEMPT_RT,
+ThinLTO, sched_ext, `MAXSMP` disabled, and `NR_CPUS=128`. It does not select
+the EAC specialisation or either inactive legacy kernel.
+
+The workflow builds the declared `out`, `dev`, and `modules` outputs and
+publishes those paths plus runtime closures. It does not build the complete
+NixOS system toplevel or unrelated desktop packages. The Cachix action uploads
+during its post-job hook, so a dependent verification job checks all three
+remote store paths only after that upload finishes. The full-system build
+workflow consumes this cache read-only; a changed kernel derivation gets a new
+store path and is built on a cache miss.
+
+This is a binary-cache build/publish workflow, not a Secure Boot signing
+workflow. Publishing to Cachix does not make the normal RT-Bore-LTO kernel
+EFI-signed. Firmware trust, signing of the normal boot chain, and Secure Boot
+activation remain separate host-level tasks.
+
 ## What the manual publisher caches
 
 The manual **CachyOS EAC kernel binary cache (manual)** workflow
@@ -56,10 +94,12 @@ the pinned CachyOS package-signing fingerprint, and only then compare the
 SHA-256 values with the pins in the flake. A failed download, signature,
 fingerprint, or hash check aborts before Nix build or cache publication.
 
-Manual run `#47177102962` failed because the retired `7.3.5-2` header
-archive returned HTTP 404 from the previous mirror. It never reached PGP
-verification or Nix build, and no EAC outputs were published. The new gate
-targets the currently listed official `7.3.7-2` kernel and headers instead.
+The first attempts exposed the retired `7.3.5-2` headers package and
+incorrect archive-size assumptions; those checks were corrected. Manual run
+[`#47188193664`](https://github.com/kUmutUK/nixos-hyprland-vfio/actions/runs/47188193664)
+then passed both package PGP signatures and pinned hashes, verified the kernel
+and signed bootloader EFI signatures against the CachyOS EAC CA, and confirmed
+the published EAC store paths in the dependent verification job.
 Keep the daily 7.3.7 RT-Bore-LTO SCX kernel and `flake.lock` unchanged.
 
 CachyOS's published guide says its EAC kernel and signed systemd-boot
@@ -111,5 +151,6 @@ The README maintainer-cache section contains Fish commands to inspect every
 declared EAC store output and verify both EFI signatures with the public CA.
 The **CachyOS Kernel Build (manual)** workflow verifies the same official
 artifacts without publishing them. The **Full NixOS System Build** workflow
-consumes the project cache read-only.
+consumes the primary-kernel cache read-only. The EAC verification and
+publisher remain separate manual workflows.
 
