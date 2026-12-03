@@ -65,6 +65,15 @@ jobs:
           set -euo pipefail
           export GNUPGHOME="$RUNNER_TEMP/cachyos-package-gpg"
           install -d -m 700 "$GNUPGHOME"
+
+          # Authenticate the publisher before accepting any digest from the mirror.
+          gpg --batch --keyserver hkps://keys.openpgp.org --recv-keys "$CACHYOS_PACKAGE_SIGNING_FINGERPRINT"
+          imported_fingerprint="$(gpg --batch --with-colons --fingerprint "$CACHYOS_PACKAGE_SIGNING_FINGERPRINT" | awk -F: '$1 == "fpr" { print $10; exit }')"
+          if [[ "$imported_fingerprint" != "$CACHYOS_PACKAGE_SIGNING_FINGERPRINT" ]]; then
+            echo "::error::Imported CachyOS package-signing key fingerprint did not match the pinned fingerprint."
+            exit 1
+          fi
+
           python3 - <<'PY'
           import base64
           import hashlib
@@ -76,11 +85,11 @@ jobs:
           repo_url = "https://mirror.cachyos.org/repo/x86_64/cachyos"
           expected_version = os.environ["EXPECTED_HEADER_VERSION"]
           expected_filename = os.environ["EXPECTED_HEADER_FILENAME"]
-          expected_hash = os.environ["EXPECTED_HEADER_HASH"]
           if expected_filename != f"linux-cachyos-eac-headers-{expected_version}-x86_64.pkg.tar.zst":
               raise SystemExit("Pinned EAC header version and filename do not agree.")
 
-          archive_path = Path(os.environ["RUNNER_TEMP"]) / expected_filename
+          runner_temp = Path(os.environ["RUNNER_TEMP"])
+          archive_path = runner_temp / expected_filename
           signature_path = Path(str(archive_path) + ".sig")
           user_agent = "https://github.com/xddxdd/nix-cachyos-kernel updater"
 
@@ -89,32 +98,30 @@ jobs:
               with urllib.request.urlopen(request, timeout=300) as response, destination.open("wb") as output:
                   shutil.copyfileobj(response, output)
 
-          # Verify the immutable, lock-pinned archive; do not compare it with the
-          # mutable latest-package index, which may already point at a newer kernel.
+          # Download both signed objects first. GPG verification runs before
+          # comparing the digest so a changed mirror object is never trusted merely
+          # because its observed hash is copied into the Nix expression.
           download(f"{repo_url}/{expected_filename}", archive_path)
+          download(f"{repo_url}/{expected_filename}.sig", signature_path)
+
           digest = hashlib.sha256()
           with archive_path.open("rb") as archive:
               for block in iter(lambda: archive.read(1024 * 1024), b""):
                   digest.update(block)
           archive_hash = "sha256-" + base64.b64encode(digest.digest()).decode("ascii")
-          if archive_hash != expected_hash:
-              raise SystemExit(
-                  "Pinned CachyOS EAC headers archive failed SHA-256 validation: "
-                  f"expected={expected_hash}, actual={archive_hash}"
-              )
-
-          download(f"{repo_url}/{expected_filename}.sig", signature_path)
-          print(f"Pinned CachyOS EAC headers SHA-256 verified: {archive_hash}")
-          print(f"Downloaded pinned package and detached signature: {archive_path}")
+          (runner_temp / "cachyos-eac-headers.sha256").write_text(archive_hash + "\n", encoding="ascii")
+          print(f"Downloaded pinned CachyOS EAC headers archive: {archive_path}")
+          print(f"Observed archive SHA-256 (not accepted until GPG passes): {archive_hash}")
           PY
 
-          gpg --batch --keyserver hkps://keys.openpgp.org --recv-keys "$CACHYOS_PACKAGE_SIGNING_FINGERPRINT"
-          imported_fingerprint="$(gpg --batch --with-colons --fingerprint "$CACHYOS_PACKAGE_SIGNING_FINGERPRINT" | awk -F: '$1 == "fpr" { print $10; exit }')"
-          if [[ "$imported_fingerprint" != "$CACHYOS_PACKAGE_SIGNING_FINGERPRINT" ]]; then
-            echo "::error::Imported CachyOS package-signing key fingerprint did not match the pinned fingerprint."
+          gpg --batch --verify "$RUNNER_TEMP/$EXPECTED_HEADER_FILENAME.sig" "$RUNNER_TEMP/$EXPECTED_HEADER_FILENAME"
+
+          actual_hash="$(cat "$RUNNER_TEMP/cachyos-eac-headers.sha256")"
+          if [[ "$actual_hash" != "$EXPECTED_HEADER_HASH" ]]; then
+            echo "::error::Authentic CachyOS EAC headers archive hash differs from the pinned Nix hash: expected=$EXPECTED_HEADER_HASH actual=$actual_hash"
             exit 1
           fi
-          gpg --batch --verify "$RUNNER_TEMP/$EXPECTED_HEADER_FILENAME.sig" "$RUNNER_TEMP/$EXPECTED_HEADER_FILENAME"
+          echo "Pinned EAC headers SHA-256 and detached CachyOS package signature verified."
 
       - name: Fetch and verify the official CachyOS EAC binaries
         id: eac
