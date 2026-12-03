@@ -199,9 +199,8 @@
             # boot.kernelPackages = rtBoreLtoV3KernelPackagesFor config.kumutuk.host.kernelKcfi;
             boot.kernelPackages = rtBoreLtoV3ScxTestKernelPackagesFor config.kumutuk.host.kernelKcfi;
 
-            # Keep the daily profile as the default boot entry. The SCX
-            # cpumask profile is a separate diagnostic boot entry; it does not
-            # change the normal kernel or the independent EAC experiment.
+            # Keep the SCX specialisation alias for the manual Cachix workflow.
+            # It resolves to the same kernel derivation as the temporary default.
             specialisation."scx-cpumask-test".configuration =
               { config, lib, ... }:
               {
