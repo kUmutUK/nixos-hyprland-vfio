@@ -29,6 +29,29 @@ and unpacks their already-signed kernel image and module tree. The matching
 `cachyos-eac-ca.der`. The private signing key is not part of these packages
 and must never enter this repository, the Nix store, Cachix, or CI artifacts.
 
+## Epic well-known-key acceptance is not confirmed
+
+CachyOS documents that its EAC kernel and systemd-boot are signed by the
+CachyOS EAC CA, and that enrolling this CA in the firmware Secure Boot
+database lets the firmware verify those binaries. That proves the package
+signature and firmware trust relationship; it does **not** by itself prove
+that EAC accepts the CA as one of Epic's well-known signing keys.
+
+Epic's published EAC Linux v2 article, including its 2 December 2026 update,
+lists Canonical, Fedora, Universal Blue, Debian, openSUSE, SUSE, Rocky Linux,
+Microsoft UEFI CA, and AlmaLinux. It does not name CachyOS. Epic says
+distribution maintainers should contact it to have their signing keys added
+to the well-known list. The public sources available for this repository do
+not confirm that the CachyOS EAC CA has subsequently been added.
+
+Therefore this repository can fetch the official CachyOS-signed kernel and
+bootloader and cryptographically verify their signatures against the bundled
+public CachyOS CA. It cannot claim that Epic has accepted that CA or that the
+protected game will pass EAC Linux v2. Treat the profile as a candidate EAC
+boot path until Epic confirms the certificate's acceptance or the public
+well-known list is updated. Do not enable Secure Boot or make firmware changes
+on the assumption that package-signature verification proves EAC eligibility.
+
 ## NixOS integration
 
 The opt-in NixOS specialisation is named `eac-cachyos-signed` and selects
@@ -128,7 +151,8 @@ the project Cachix cache. Neither workflow activates the specialisation or
 changes the machine's firmware settings.
 
 A successful workflow confirms only the package outputs and their EFI
-signatures. It does not prove that the CA has been enrolled, that a firmware
+signatures against the public CachyOS CA. It does not prove that Epic has
+accepted that CA as a well-known key, that the CA has been enrolled, that a firmware
 entry exists, that Secure Boot and TPM measured boot pass on this machine,
 or that Fortnite/EAC launches. Verify the hardware path separately before
 claiming an EAC result.
@@ -150,7 +174,9 @@ sudo efibootmgr
 sudo bootctl status
 ```
 
-The EAC entry should report the `linux-cachyos-eac` kernel, the required
+Only after Epic's acceptance of the CachyOS CA is confirmed should the EAC
+entry be treated as EAC-eligible. The EAC entry should report the
+`linux-cachyos-eac` kernel, the required
 kernel command line, lockdown integrity, BPF LSM, kexec disabled, active
 IOMMU/AMD-Vi, Secure Boot enabled, TPM 2.0 present, and the CachyOS EAC CA
 in the firmware database. The official CachyOS `eac-status` tool checks more
@@ -159,7 +185,8 @@ NixOS integration yet.
 
 ## Sources
 
-- [Epic Games: EAC Linux v2 / Fortnite Linux Beta announcement](https://onlineservices.epicgames.com/news/eac-linux-v2-brings-fortnite-to-linux-in-beta)
+- [Epic Games: EAC Linux v2 requirements and well-known signing-key list](https://onlineservices.epicgames.com/news/introducing-easy-anti-cheat-linux-v2)
+- [Epic Games: EAC Linux v2 / Fortnite Linux Beta update](https://onlineservices.epicgames.com/news/eac-linux-v2-brings-fortnite-to-linux-in-beta)
 - [CachyOS: Easy Anti-Cheat Linux v2 requirements and setup](https://wiki.cachyos.org/configuration/easy_anti_cheat/)
 - [CachyOS: November 2026 release notes](https://blog.cachyos.org/blog/2611-november-release/)
 - [Pinned Nix CachyOS kernel Flake input](https://github.com/xddxdd/nix-cachyos-kernel/tree/d88f87339ebb0e4312c2c9bed72a267ded465b80)
