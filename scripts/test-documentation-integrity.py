@@ -602,7 +602,7 @@ require(
     and "CPUFREQ_DT_RUST = lib.kernel.no;" in CONFIG,
     "the CachyOS RT-Bore-LTO workaround must keep both unused Rust modules out of the failing module-BTF path",
 )
-binder_module_block = re.search(r"(?ms)^  boot\\.kernelModules = \\[(.*?)^  \\];", CONFIG)
+binder_module_block = re.search(r"(?ms)^  boot\.kernelModules = \[(.*?)^  \];", CONFIG)
 require(
     binder_module_block is not None
     and '"binder_linux"' not in binder_module_block.group(1)
