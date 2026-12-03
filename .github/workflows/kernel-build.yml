@@ -51,7 +51,7 @@ jobs:
         run: |
           set -euo pipefail
           export GNUPGHOME="$RUNNER_TEMP/cachyos-package-gpg"
-          mkdir -m 700 -p "$GNUPGHOME"
+          install -d -m 700 "$GNUPGHOME"
           python3 - <<'PY'
           import base64
           import hashlib
