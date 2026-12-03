@@ -63,9 +63,8 @@
           bbr3 = true;
           inherit kcfi;
         };
-      # Legacy unmodified RT-Bore-LTO package set retained as an inactive
-      # alternative. The boot-tested cpumask-limited profile below is now
-      # the primary kernel; keep this package set commented out.
+      # Legacy alternative 1 (inactive): the unmodified RT-Bore-LTO package set.
+      # The boot-tested cpumask-limited profile below is now the primary kernel.
       # rtBoreLtoV3KernelPackagesFor =
       #   kcfi:
       #   cachyosKernelHelpers.kernelModuleLLVMOverride (
@@ -209,6 +208,15 @@
                   "sysctl.kernel.kexec_load_disabled=1"
                 ];
               };
+            # Legacy alternative 2 (inactive): historical CachyOS LTS recovery
+            # profile. Keep it commented out; it is not a boot entry or build target:
+            # specialisation."lts-kernel".configuration =
+            #   { lib, ... }:
+            #   {
+            #     boot.kernelPackages = lib.mkForce (
+            #       cachyos-kernel.legacyPackages.${system}.linuxPackages-cachyos-lts
+            #     );
+            #   };
             # Hyprland, its companion tools, and xdg-desktop-portal-hyprland
             # come from the same nixpkgs revision to keep their ABI consistent.
             # Keep shared system packages declared in configuration.nix only;
