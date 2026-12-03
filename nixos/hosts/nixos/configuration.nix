@@ -297,11 +297,18 @@ in
   # falls back to its own userspace implementation when the module is absent,
   # so this is an optimization, not a dependency. VFIO is unaffected: ntsync
   # owns no PCI device. Verify availability with `modinfo ntsync`.
+  # The pinned CachyOS RT-Bore-LTO 7.3.7 config uses the Rust Binder
+  # implementation as a built-in kernel feature:
+  # CONFIG_ANDROID_BINDER_IPC_RUST=y, with the legacy C
+  # CONFIG_ANDROID_BINDER_IPC disabled. The upstream config retains
+  # CONFIG_ANDROID_BINDER_DEVICES="binder,hwbinder,vndbinder", but there is
+  # no binder_linux.ko to load. Keep binder_linux out of boot.kernelModules
+  # so systemd-modules-load does not request a nonexistent legacy module.
+  #
   # BBRv3 is built into the selected CachyOS kernel via bbr3 = true in
   # flake.nix, so no separate tcp_bbr module needs to be loaded.
   boot.kernelModules = [
     "kvm-amd"
-    "binder_linux"
     "vfio-pci"
     "ntsync"
   ];
