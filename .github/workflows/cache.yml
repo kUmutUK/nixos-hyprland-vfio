@@ -53,10 +53,11 @@ jobs:
       - name: Install EFI signature verification tools
         run: |
           sudo apt-get update
-          sudo apt-get install -y openssl sbsigntool curl gnupg zstd
+          sudo apt-get install -y openssl sbsigntool curl gnupg
 
-      - name: Verify the pinned EAC header package against official CachyOS metadata
+      - name: Verify the pinned EAC headers archive and CachyOS package signature
         env:
+          EXPECTED_HEADER_VERSION: 7.3.5-2
           EXPECTED_HEADER_HASH: sha256-HNThw9tamHVjliRUVFL1Tj2ygt66h65daqxw6HcUS5I=
           EXPECTED_HEADER_FILENAME: linux-cachyos-eac-headers-7.3.5-2-x86_64.pkg.tar.zst
           CACHYOS_PACKAGE_SIGNING_FINGERPRINT: 882DCFE48E2051D48E2562ABF3B607488DB35A47
@@ -67,99 +68,44 @@ jobs:
           python3 - <<'PY'
           import base64
           import hashlib
-          import io
           import os
           import shutil
-          import subprocess
-          import tarfile
           import urllib.request
           from pathlib import Path
 
           repo_url = "https://mirror.cachyos.org/repo/x86_64/cachyos"
-          database_url = f"{repo_url}/cachyos.db"
-          package_name = "linux-cachyos-eac-headers"
-          expected_version = "7.3.5-2"
+          expected_version = os.environ["EXPECTED_HEADER_VERSION"]
           expected_filename = os.environ["EXPECTED_HEADER_FILENAME"]
           expected_hash = os.environ["EXPECTED_HEADER_HASH"]
+          if expected_filename != f"linux-cachyos-eac-headers-{expected_version}-x86_64.pkg.tar.zst":
+              raise SystemExit("Pinned EAC header version and filename do not agree.")
 
-          def open_cachyos_url(url, timeout):
-              # The official CachyOS mirror rejects generic Python urllib requests.
-              # Identify this as a CachyOS client for both metadata and package fetches.
-              request = urllib.request.Request(
-                  url,
-                  headers={"User-Agent": "cachyos"},
-              )
-              return urllib.request.urlopen(request, timeout=timeout)
-
-          with open_cachyos_url(database_url, timeout=120) as response:
-              compressed_database = response.read()
-          database_tar = subprocess.run(
-              ["zstd", "-dc"],
-              input=compressed_database,
-              stdout=subprocess.PIPE,
-              check=True,
-          ).stdout
-
-          matches = []
-          with tarfile.open(fileobj=io.BytesIO(database_tar), mode="r:") as database:
-              for member in database.getmembers():
-                  if not member.name.endswith("/desc"):
-                      continue
-                  item = database.extractfile(member)
-                  if item is None:
-                      continue
-                  fields = {}
-                  current = None
-                  for line in item.read().decode("utf-8").splitlines():
-                      if line.startswith("%") and line.endswith("%"):
-                          current = line.strip("%")
-                          fields[current] = []
-                      elif line and current is not None:
-                          fields[current].append(line)
-                      else:
-                          current = None
-                  if fields.get("NAME", [None])[0] == package_name:
-                      matches.append(fields)
-
-          if len(matches) != 1:
-              raise SystemExit(
-                  f"Expected one {package_name} entry in the official CachyOS database; found {len(matches)}"
-              )
-          metadata = matches[0]
-          version = metadata.get("VERSION", [""])[0]
-          filename = metadata.get("FILENAME", [""])[0]
-          checksum = metadata.get("SHA256SUM", [""])[0]
-          if version != expected_version or filename != expected_filename:
-              raise SystemExit(
-                  f"Official CachyOS metadata changed: version={version!r}, filename={filename!r}"
-              )
-          database_hash = "sha256-" + base64.b64encode(bytes.fromhex(checksum)).decode("ascii")
-          if database_hash != expected_hash:
-              raise SystemExit(
-                  "Pinned EAC headers hash does not match the official CachyOS database: "
-                  f"pinned={expected_hash}, official={database_hash}"
-              )
-
-          archive_path = Path(os.environ["RUNNER_TEMP"]) / filename
+          archive_path = Path(os.environ["RUNNER_TEMP"]) / expected_filename
           signature_path = Path(str(archive_path) + ".sig")
-          for url, destination in (
-              (f"{repo_url}/{filename}", archive_path),
-              (f"{repo_url}/{filename}.sig", signature_path),
-          ):
-              with open_cachyos_url(url, timeout=300) as response, destination.open("wb") as output:
+          user_agent = "https://github.com/xddxdd/nix-cachyos-kernel updater"
+
+          def download(url, destination):
+              request = urllib.request.Request(url, headers={"User-Agent": user_agent})
+              with urllib.request.urlopen(request, timeout=300) as response, destination.open("wb") as output:
                   shutil.copyfileobj(response, output)
 
+          # Verify the immutable, lock-pinned archive; do not compare it with the
+          # mutable latest-package index, which may already point at a newer kernel.
+          download(f"{repo_url}/{expected_filename}", archive_path)
           digest = hashlib.sha256()
           with archive_path.open("rb") as archive:
               for block in iter(lambda: archive.read(1024 * 1024), b""):
                   digest.update(block)
           archive_hash = "sha256-" + base64.b64encode(digest.digest()).decode("ascii")
-          if archive_hash != database_hash:
+          if archive_hash != expected_hash:
               raise SystemExit(
-                  f"Downloaded EAC headers archive failed SHA-256 validation: {archive_hash}"
+                  "Pinned CachyOS EAC headers archive failed SHA-256 validation: "
+                  f"expected={expected_hash}, actual={archive_hash}"
               )
-          print(f"Official CachyOS metadata and archive SHA-256 verified: {archive_hash}")
-          print(f"Downloaded package and signature: {archive_path}")
+
+          download(f"{repo_url}/{expected_filename}.sig", signature_path)
+          print(f"Pinned CachyOS EAC headers SHA-256 verified: {archive_hash}")
+          print(f"Downloaded pinned package and detached signature: {archive_path}")
           PY
 
           gpg --batch --keyserver hkps://keys.openpgp.org --recv-keys "$CACHYOS_PACKAGE_SIGNING_FINGERPRINT"
