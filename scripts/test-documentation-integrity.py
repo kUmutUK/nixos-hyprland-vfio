@@ -1839,7 +1839,7 @@ cache_doc_requirements = [
     (
         "read-only EAC verification workflow uses the same pinned header gate",
         "EXPECTED_EAC_VERSION: 7.3.7-2" in KERNEL_BUILD
-        "EXPECTED_KERNEL_HASH: sha256-F0tSYYjsobYz0JxiVoXHLpS7inQElZCSAFJGyK2CUT8=" in KERNEL_BUILD
+        and "EXPECTED_KERNEL_HASH: sha256-F0tSYYjsobYz0JxiVoXHLpS7inQElZCSAFJGyK2CUT8=" in KERNEL_BUILD
         and "EXPECTED_HEADERS_HASH: sha256-KTaJTo9D6PPK6Am0BeDYnh1IfO2i34+rwHSuJUw6U4I=" in KERNEL_BUILD
         and 'user_agent = "https://github.com/xddxdd/nix-cachyos-kernel updater"' in KERNEL_BUILD
         and 'repo_url = "https://cdn77.cachyos.org/repo/x86_64/cachyos"' in KERNEL_BUILD
