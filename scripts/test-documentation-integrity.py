@@ -609,8 +609,9 @@ require(
     and "# CONFIG_ANDROID_BINDER_IPC is not set" in CONFIG
     and "CONFIG_ANDROID_BINDER_IPC_RUST=y" in CONFIG
     and 'CONFIG_ANDROID_BINDER_DEVICES="binder,hwbinder,vndbinder"' in CONFIG
-    and "built-in" in CONFIG,
-    "the pinned CachyOS Rust Binder driver must not be requested as the legacy binder_linux module",
+    and "built-in" in CONFIG
+    and "Waydroid Binder on the pinned kernel" in BTRFS_KERNEL_GUIDE,
+    "the pinned CachyOS Rust Binder driver must stay built in, documented, and absent from the legacy binder_linux module list",
 )
 require(
     isinstance(cachyos_revision, str) and re.fullmatch(r"[0-9a-f]{40}", cachyos_revision) is not None,
