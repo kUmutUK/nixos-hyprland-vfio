@@ -432,12 +432,11 @@ let
         hl.bind(mainMod .. " + SHIFT + " .. key, hl.dsp.window.move({ workspace = i, follow = false }))
     end
     hl.bind(mainMod .. " + G", hl.dsp.group.toggle({}))
-    -- Window cycling mirrors the reference desktop's switcher overlay: Super+Tab
-    -- walks forward through windows on the focused workspace, Super+SHIFT+Tab
-    -- walks back. The previous-workspace jump moves to a free key so the
-    -- classic alt-tab muscle memory keeps working.
-    hl.bind(mainMod .. " + Tab", hl.dsp.window.cycle_next({ next = true }), { repeating = true })
-    hl.bind(mainMod .. " + SHIFT + Tab", hl.dsp.window.cycle_next({ next = false }), { repeating = true })
+    -- Conventional Alt+Tab switching cycles windows on the focused workspace;
+    -- Alt+Shift+Tab walks backward. Super+grave remains the previous-workspace
+    -- shortcut and is intentionally independent of the window switcher.
+    hl.bind("ALT + Tab", hl.dsp.window.cycle_next({ next = true }), { repeating = true })
+    hl.bind("ALT + SHIFT + Tab", hl.dsp.window.cycle_next({ next = false }), { repeating = true })
     hl.bind(mainMod .. " + grave", hl.dsp.focus({ workspace = "previous" }))
 
     -- Multimedia keys route through the Serpantinum CLI so the bar's volume
