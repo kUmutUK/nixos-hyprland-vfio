@@ -56,8 +56,9 @@
         config.allowUnfree = true;
       };
       cachyosKernelHelpers = cachyosPkgs.callPackage "${cachyos-kernel}/helpers.nix" { };
-      # Official CachyOS EAC artifacts are prebuilt binary packages signed by
-      # the CachyOS EAC CA trusted by Epic. Do not rebuild or re-sign these files.
+      # Official CachyOS EAC artifacts are prebuilt binaries signed by the
+      # CachyOS EAC CA. Public Epic key-list acceptance is not independently
+      # confirmed; see docs/EAC-RT-BORE-LTO.md. Never rebuild or re-sign them.
       cachyosEacPackages = cachyos-kernel.legacyPackages.${system};
       cachyosEacKernelPackages = cachyosEacPackages.linuxPackages-cachyos-eac;
       cachyosEacSignedBootloader = cachyosEacPackages.systemd-boot-cachyos-signed;
