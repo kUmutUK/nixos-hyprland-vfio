@@ -1122,7 +1122,9 @@ if ! grep -Fq 'boot.kernelPackages = rtBoreLtoV3ScxTestKernelPackagesFor config.
   || ! grep -Fq 'bbr3 = true;' "$FLAKE" \
   || ! grep -Fq 'inherit kcfi;' "$FLAKE" \
   || ! grep -Fq 'processorOpt = "x86_64-v3";' "$FLAKE" \
-  || ! grep -Fq 'cachyosEacPackages = cachyos-kernel.legacyPackages.${system};' "$FLAKE" \
+  || ! grep -Fq 'cachyosEacPackages = cachyosPkgs.callPackage "${cachyos-kernel}/eac/default.nix" {' "$FLAKE" \
+  || ! grep -Fq 'cachyosEacHeaderHash = "sha256-HNThw9tamHVjliRUVFL1Tj2ygt66h65daqxw6HcUS5I=";' "$FLAKE" \
+  || ! grep -Fq 'if args.url == cachyosEacHeaderUrl then' "$FLAKE" \
   || ! grep -Fq 'cachyosEacKernelPackages = cachyosEacPackages.linuxPackages-cachyos-eac;' "$FLAKE" \
   || ! grep -Fq 'boot.kernelPackages = lib.mkForce cachyosEacKernelPackages;' "$FLAKE" \
   || ! grep -Fq 'boot.kernelPatches = lib.mkForce [ ];' "$FLAKE" \
