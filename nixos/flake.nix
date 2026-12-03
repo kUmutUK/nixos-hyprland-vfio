@@ -81,12 +81,12 @@
             // {
               "linux-cachyos-eac" = sourceVersions."linux-cachyos-eac" // {
                 version = cachyosEacVersion;
-                url = "${cachyosEacUpstreamRepo}" + "linux-cachyos-eac-${cachyosEacVersion}-x86_64.pkg.tar.zst";
+                url = "${cachyosEacUpstreamRepo}linux-cachyos-eac-${cachyosEacVersion}-x86_64.pkg.tar.zst";
                 hash = cachyosEacKernelHash;
               };
               "linux-cachyos-eac-headers" = sourceVersions."linux-cachyos-eac-headers" // {
                 version = cachyosEacVersion;
-                url = "${cachyosEacUpstreamRepo}" + "linux-cachyos-eac-headers-${cachyosEacVersion}-x86_64.pkg.tar.zst";
+                url = "${cachyosEacUpstreamRepo}linux-cachyos-eac-headers-${cachyosEacVersion}-x86_64.pkg.tar.zst";
                 hash = cachyosEacHeadersHash;
               };
             }
