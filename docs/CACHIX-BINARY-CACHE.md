@@ -41,9 +41,16 @@ kernel `.config` and requires all of the following:
 
 - `CONFIG_MAXSMP` is disabled.
 - `CONFIG_NR_CPUS=128`.
-- `CONFIG_CPUMASK_OFFSTACK=y`.
 - `CONFIG_SCHED_CLASS_EXT=y`, `CONFIG_PREEMPT_RT=y`, `CONFIG_SCHED_BORE=y`,
   and `CONFIG_LTO_CLANG_THIN=y` remain enabled.
+
+The profile intentionally does not require `CONFIG_CPUMASK_OFFSTACK=y`. On
+x86, `MAXSMP` selects `CPUMASK_OFFSTACK`; disabling `MAXSMP` removes that
+implicit selection. The profile does not enable `DEBUG_PER_CPU_MAPS` merely
+to expose the optional `CPUMASK_OFFSTACK` prompt: upstream Kconfig documents
+that debug option as adding a fair amount of code and decreasing performance.
+The workflow therefore fails only if `CPUMASK_OFFSTACK` is unexpectedly
+enabled.
 
 The publisher collects every declared kernel output (`out`, `modules`, and
 `dev`) through Nix's `^*` selector and pushes those paths plus their runtime

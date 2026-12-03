@@ -71,8 +71,11 @@
 
       # Diagnostic variant for the sched_ext BPF cpumask allocation failures
       # observed with the reference host's 12 online CPUs and NR_CPUS=8192.
-      # Only MAXSMP and NR_CPUS differ from the daily profile; RT-Bore,
-      # PREEMPT_RT, ThinLTO, BPF, and the x86-64-v3 baseline remain unchanged.
+      # The explicit overrides are MAXSMP and NR_CPUS. On x86, MAXSMP also
+      # selects CPUMASK_OFFSTACK; disabling it removes that Kconfig selection.
+      # Do not enable DEBUG_PER_CPU_MAPS just to expose CPUMASK_OFFSTACK's
+      # optional prompt: upstream documents a performance cost for that debug
+      # option. RT-Bore, PREEMPT_RT, ThinLTO, BPF, and x86-64-v3 remain unchanged.
       # This is an experiment, not a claimed fix or a validated daily kernel.
       rtBoreLtoV3ScxTestKernelFor =
         kcfi:

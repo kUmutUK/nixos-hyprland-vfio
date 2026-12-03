@@ -96,9 +96,20 @@ jobs:
           }
 
           for symbol in CONFIG_SCHED_BORE CONFIG_PREEMPT_RT CONFIG_LTO_CLANG_THIN \
-                        CONFIG_SCHED_CLASS_EXT CONFIG_CPUMASK_OFFSTACK; do
+                        CONFIG_SCHED_CLASS_EXT; do
             require_enabled "$symbol"
           done
+
+          # On x86, MAXSMP selects CPUMASK_OFFSTACK. This diagnostic profile
+          # disables MAXSMP to reduce NR_CPUS, so it must not retain that
+          # implicit selection. Do not enable DEBUG_PER_CPU_MAPS merely to
+          # expose CPUMASK_OFFSTACK's optional prompt.
+          if grep -Fxq 'CONFIG_CPUMASK_OFFSTACK=y' "$scx_config"; then
+            echo "::error::Expected CONFIG_CPUMASK_OFFSTACK not to be enabled when MAXSMP is disabled."
+            grep -E '^CONFIG_CPUMASK_OFFSTACK=' "$scx_config" || true
+            exit 1
+          fi
+
           require_disabled CONFIG_MAXSMP
           if ! grep -Fxq 'CONFIG_NR_CPUS=128' "$scx_config"; then
             echo "::error::Expected CONFIG_NR_CPUS=128 in $scx_config"
