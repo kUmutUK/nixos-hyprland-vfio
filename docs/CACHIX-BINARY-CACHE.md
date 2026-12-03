@@ -36,46 +36,58 @@ key in the root-managed NixOS `nix.settings.trusted-public-keys` configuration.
 
 The manual **CachyOS kernel binary cache (manual)** workflow
 (`.github/workflows/cache.yml`) builds and publishes **only** the
-`scx-cpumask-test` NixOS specialisation. Before compiling, it generates the
-kernel `.config` and requires all of the following:
+`eac-rt-bore-lto` NixOS specialisation. Before compiling, it generates the
+EAC kernel `.config` and requires:
 
-- `CONFIG_MAXSMP` is disabled.
-- `CONFIG_NR_CPUS=128`.
-- `CONFIG_SCHED_CLASS_EXT=y`, `CONFIG_PREEMPT_RT=y`, `CONFIG_SCHED_BORE=y`,
-  and `CONFIG_LTO_CLANG_THIN=y` remain enabled.
+- RT-Bore, `CONFIG_PREEMPT_RT=y`, and `CONFIG_LTO_CLANG_THIN=y`.
+- Lockdown LSM, BPF syscall/BPF LSM, module signing, and the secondary trusted
+  keyring options to be enabled.
+- `CONFIG_MODULE_SIG_HASH="sha512"` and `CONFIG_MODULE_SIG_ALL=y`.
+- `CONFIG_MODULE_SIG_FORCE` and forced lockdown integrity to remain disabled,
+  along with the machine keyring, hibernation, ACPI table upgrade, IOMMU
+  passthrough, and PCI ACS override.
 
-The profile intentionally does not require `CONFIG_CPUMASK_OFFSTACK=y`. On
-x86, `MAXSMP` selects `CPUMASK_OFFSTACK`; disabling `MAXSMP` removes that
-implicit selection. The profile does not enable `DEBUG_PER_CPU_MAPS` merely
-to expose the optional `CPUMASK_OFFSTACK` prompt: upstream Kconfig documents
-that debug option as adding a fair amount of code and decreasing performance.
-The workflow therefore fails only if `CPUMASK_OFFSTACK` is unexpectedly
-enabled.
+`MODULE_SIG_ALL` signs built kernel modules with the build's configured
+module-signing certificate. It does **not** sign the EFI kernel image with an
+Epic-accepted key, sign the boot manager, or establish Secure Boot/TPM
+measured-boot readiness. Signature enforcement remains disabled because the
+previous enforced-signature EAC experiment rejected initrd modules and made
+the host unbootable.
 
-The publisher collects every declared kernel output (`out`, `modules`, and
-`dev`) through Nix's `^*` selector and pushes those paths plus their runtime
-closures. It does **not** build or publish the daily/default kernel or the EAC specialisation, nor the complete NixOS system toplevel, LSFG-VK, MAKO Renderer, or unrelated packages. A cache miss for those other profiles can still require a local build.
+The publisher collects every declared EAC kernel output (`out`, `modules`,
+and `dev`) through Nix's `^*` selector and pushes those paths plus their
+runtime closures. It does **not** build or publish the primary daily/default
+kernel, the two inactive legacy kernel alternatives, the complete NixOS
+system toplevel, LSFG-VK, MAKO Renderer, or unrelated packages.
 
-The SCX profile is a diagnostic experiment based on the observed
-`bpf_cpumask_create()` allocation failures. It changes only `MAXSMP` and
-`NR_CPUS` from the daily kernel's configuration, using a distinct
-`-cachyos-lto-scx-test` release/module suffix. The test is intended to help
-determine whether the very large configured CPU bitmap is related to the
-scheduler allocator failures. It is **not** a proven root-cause fix and has not
-passed physical-host boot or scheduler validation merely because CI can build
-it.
+The primary/default kernel is the boot-tested CachyOS 7.3.7
+`linux-cachyos-rt-bore-lto-scx-test` derivation. It retains the diagnostic
+cpumask settings (`MAXSMP` disabled and `NR_CPUS=128`) and is now the normal
+daily boot entry rather than a separate specialisation. On the reference
+host, the kernel booted, `systemctl --failed` reported no failed units, the
+AMD GPU was bound to `amdgpu`, and the VFIO/KVM modules and USB keyboard/mouse
+were detected. Bpfland 1.1.5 initially returned `ops.init() failed (-12)`;
+SCX Loader retried and then reported the scheduler attached. This is a
+successful boot/runtime smoke test, not a benchmark or proof that the
+cpumask setting fixed the original allocator issue.
 
-The current `nixos/flake.lock` pins the CachyOS source to `d88f87339ebb0e4312c2c9bed72a267ded465b80`, its nested `nixos-unstable-small` Nixpkgs package set to `43844b09b2316c3e6c5949429378742b263e003d`, and the root `nixos-unstable` Nixpkgs package set to `c555305170f8bdcc9d420912c04cdf3d6d61d08c`. These are distinct lock nodes. The selected RT-Bore package is 7.3.7. The cache publisher must be dispatched manually from the current
-`main` branch after the profile is introduced or its derivation changes. No
-successful publication of the new SCX test derivation is recorded yet, so its
-remote store paths must be treated as unconfirmed until the manual run
-completes.
+The current `nixos/flake.lock` pins the CachyOS source to
+`d88f87339ebb0e4312c2c9bed72a267ded465b80`, its nested
+`nixos-unstable-small` Nixpkgs package set to
+`43844b09b2316c3e6c5949429378742b263e003d`, and the root
+`nixos-unstable` Nixpkgs package set to
+`c555305170f8bdcc9d420912c04cdf3d6d61d08c`. These are distinct lock nodes.
+The selected RT-Bore package is 7.3.7. Dispatch the EAC publisher manually
+from the current `main` branch after the EAC profile is introduced or its
+derivation changes. No successful publication of the current EAC derivation
+is claimed yet; treat its remote store paths as unconfirmed until the manual
+run completes.
 
-The separate **CachyOS Kernel Build (manual)** workflow still validates and
-builds the daily/default and EAC kernel profiles; it does not publish to
-Cachix. The **Full NixOS System Build** workflow also consumes the public
-cache read-only. Neither workflow changes the manual publisher's one-profile
-scope.
+The separate **CachyOS Kernel Build (manual)** workflow also validates and
+builds **only** the EAC kernel package; it does not build the primary kernel
+or publish to Cachix. The **Full NixOS System Build** workflow consumes the
+public cache read-only. A cache miss for the main kernel in that workflow may
+still require a local build.
 
 ## Credentials and verification
 
