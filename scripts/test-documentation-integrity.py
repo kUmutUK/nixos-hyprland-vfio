@@ -2057,11 +2057,11 @@ require(
     and "CachyOS EAC CA" in EAC_KERNEL_GUIDE
     and "7.3.5-2" in EAC_KERNEL_GUIDE
     and "Do not enable Secure Boot from this change alone" in EAC_KERNEL_GUIDE
-    and "do not re-sign either upstream binary" in EAC_KERNEL_GUIDE
+    and "sign/re-sign either binary" in EAC_KERNEL_GUIDE
     and "does not compile a custom kernel" in EAC_KERNEL_GUIDE
     and "enroll firmware keys" in EAC_KERNEL_GUIDE
     and "linux-cachyos-rt-bore-lto-scx-test" in EAC_KERNEL_GUIDE
-    and "does not build or publish" in CACHE_GUIDE
+    and "build or publish the primary daily kernel" in CACHE_GUIDE
     and "Cachix signatures authenticate Nix store paths only" in CACHE_GUIDE,
     "the EAC profile must use the official pinned CachyOS signed kernel/bootloader/CA artifacts, verify signatures, preserve the daily kernel, and keep Secure Boot activation as an explicit host-side step",
 )
