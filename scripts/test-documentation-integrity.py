@@ -1817,57 +1817,70 @@ CACHE_KEY = (
     "kumutuk-nixos-hyprland-vfio.cachix.org-1:"
     "wgWsd619A9+2Mj+iEDABPbnIB1YqJnVJWt2D7Bv9JTQ="
 )
+cache_doc_requirements = [
+    ("README maintainer-cache heading", "Maintainer binary cache (Cachix) activation" in README),
+    ("README write-token reference", "CACHIX_AUTH_TOKEN" in README),
+    ("README manual EAC cache workflow", "CachyOS EAC kernel binary cache (manual)" in README),
+    ("publisher cachix-action", "cachix-action" in CACHE_WORKFLOW),
+    ("publisher token secret", "secrets.CACHIX_AUTH_TOKEN" in CACHE_WORKFLOW),
+    ("publisher official-artifact description", "official CachyOS EAC artifacts" in CACHE_WORKFLOW),
+    ("publisher EAC kernel outputs selector", ".#cachyos-eac-kernel^*" in CACHE_WORKFLOW),
+    ("publisher signed bootloader output", ".#cachyos-eac-systemd-boot" in CACHE_WORKFLOW),
+    ("publisher public CA output", ".#cachyos-eac-signing-key" in CACHE_WORKFLOW),
+    ("publisher EAC specialisation version", 'specialisation."eac-cachyos-signed".configuration.boot.kernelPackages.kernel.version' in CACHE_WORKFLOW),
+    ("publisher linux-cachyos-eac name", "linux-cachyos-eac" in CACHE_WORKFLOW),
+    ("publisher systemd-boot EFI filename", "systemd-bootx64.efi" in CACHE_WORKFLOW),
+    ("publisher upstream EFI signature verification", "sbverify --cert" in CACHE_WORKFLOW),
+    ("publisher kernel outputs", "kernel_outputs" in CACHE_WORKFLOW),
+    ("publisher pathsToPush", "pathsToPush" in CACHE_WORKFLOW),
+    ("verification workflow read-only Cachix", "Cachix EAC cache (read-only)" in KERNEL_BUILD),
+    ("README EAC_KERNEL command", "EAC_KERNEL" in README),
+    ("README EAC_BOOT command", "EAC_BOOT" in README),
+    ("README EAC_CA command", "EAC_CA" in README),
+    ("README EAC specialisation", 'specialisation."eac-cachyos-signed"' in README),
+    ("Cachix guide EAC package", "linux-cachyos-eac" in CACHE_GUIDE),
+    ("Cachix guide daily kernel", "daily kernel" in CACHE_GUIDE),
+    ("Cachix guide primary/default kernel", "primary/default kernel" in CACHE_GUIDE),
+    ("Cachix guide EAC version", "7.3.5-2" in CACHE_GUIDE),
+    ("Cachix guide EFI signature verification", "sbverify --cert" in CACHE_GUIDE),
+    ("Cachix guide excludes daily build/publish", "build or publish the primary daily kernel" in CACHE_GUIDE),
+    ("Cachix store-path signature explanation", "Cachix signatures authenticate Nix store paths only" in CACHE_GUIDE),
+    ("README read-only Nix build command", "nix build --no-link --print-out-paths" in README),
+    ("publisher Cachix URL", CACHE_URL in CACHE_WORKFLOW),
+    ("publisher Cachix store signing key", CACHE_KEY in CACHE_WORKFLOW),
+    ("publisher manual workflow label", "CachyOS EAC kernel binary cache (manual)" in CACHE_WORKFLOW),
+    ("publisher excludes full system toplevel", "config.system.build.toplevel" not in CACHE_WORKFLOW),
+    ("publisher excludes LSFG-VK", "lsfg-vk-v2" not in CACHE_WORKFLOW),
+    ("publisher excludes MAKO", "mako-renderer" not in CACHE_WORKFLOW),
+    ("changelog kernel-only publisher scope", "Cachix kernel-only push re-scope" in CHANGELOG),
+    ("changelog cache activation", "Cachix kernel cache activated" in CHANGELOG),
+    ("README Cachix URL", CACHE_URL in README),
+    ("Flake Cachix URL", CACHE_URL in FLAKE),
+    ("NixOS daemon Cachix URL", CACHE_URL in CONFIG),
+    ("README daemon-owned trusted-public-keys", "trusted-public-keys" in README),
+    ("Flake does not own Cachix signing trust", CACHE_KEY not in FLAKE),
+    ("Flake does not set restricted extra-trusted-public-keys", "extra-trusted-public-keys" not in FLAKE),
+    ("NixOS daemon owns Cachix signing key", CACHE_KEY in CONFIG),
+    ("verification workflow Cachix URL", CACHE_URL in KERNEL_BUILD),
+    ("verification workflow Cachix signing key", CACHE_KEY in KERNEL_BUILD),
+    ("full-system workflow Cachix URL", CACHE_URL in FULL_SYSTEM_WORKFLOW),
+    ("full-system workflow Cachix signing key", CACHE_KEY in FULL_SYSTEM_WORKFLOW),
+    ("verification workflow exact read-only cache label", "Cachix EAC cache (read-only)" in KERNEL_BUILD),
+    ("full-system workflow read-only cache consumption", "Consume the project's Cachix kernel cache (read-only)" in FULL_SYSTEM_WORKFLOW),
+    ("changelog read-only CI cache note", "CI read-only kernel cache consumption" in CHANGELOG),
+]
+cache_doc_failures = [name for name, passed in cache_doc_requirements if not passed]
+if cache_doc_failures:
+    print(
+        "DEBUG: failed Cachix/EAC documentation conditions: "
+        + "; ".join(cache_doc_failures),
+        file=sys.stderr,
+    )
 require(
-    "Maintainer binary cache (Cachix) activation" in README
-    and "CACHIX_AUTH_TOKEN" in README
-    and "CachyOS EAC kernel binary cache (manual)" in README
-    and "cachix-action" in CACHE_WORKFLOW
-    and "secrets.CACHIX_AUTH_TOKEN" in CACHE_WORKFLOW
-    and "official CachyOS EAC artifacts" in CACHE_WORKFLOW
-    and ".#cachyos-eac-kernel^*" in CACHE_WORKFLOW
-    and ".#cachyos-eac-systemd-boot" in CACHE_WORKFLOW
-    and ".#cachyos-eac-signing-key" in CACHE_WORKFLOW
-    and 'specialisation."eac-cachyos-signed".configuration.boot.kernelPackages.kernel.version' in CACHE_WORKFLOW
-    and "linux-cachyos-eac" in CACHE_WORKFLOW
-    and "systemd-bootx64.efi" in CACHE_WORKFLOW
-    and "sbverify --cert" in CACHE_WORKFLOW
-    and "kernel_outputs" in CACHE_WORKFLOW
-    and "pathsToPush" in CACHE_WORKFLOW
-    and "Cachix EAC cache (read-only)" in KERNEL_BUILD
-    and "EAC_KERNEL" in README
-    and "EAC_BOOT" in README
-    and "EAC_CA" in README
-    and 'specialisation."eac-cachyos-signed"' in README
-    and "linux-cachyos-eac" in CACHE_GUIDE
-    and "daily kernel" in CACHE_GUIDE
-    and "primary/default kernel" in CACHE_GUIDE
-    and "7.3.5-2" in CACHE_GUIDE
-    and "sbverify --cert" in CACHE_GUIDE
-    and "nix build --no-link --print-out-paths" in README
-    and CACHE_URL in CACHE_WORKFLOW
-    and CACHE_KEY in CACHE_WORKFLOW
-    and "CachyOS EAC kernel binary cache (manual)" in CACHE_WORKFLOW
-    and "config.system.build.toplevel" not in CACHE_WORKFLOW
-    and "lsfg-vk-v2" not in CACHE_WORKFLOW
-    and "mako-renderer" not in CACHE_WORKFLOW
-    and "Cachix kernel-only push re-scope" in CHANGELOG
-    and "Cachix kernel cache activated" in CHANGELOG
-    and CACHE_URL in README
-    and CACHE_URL in FLAKE
-    and CACHE_URL in CONFIG
-    and "trusted-public-keys" in README
-    and CACHE_KEY not in FLAKE
-    and "extra-trusted-public-keys" not in FLAKE
-    and CACHE_KEY in CONFIG
-    and CACHE_URL in KERNEL_BUILD
-    and CACHE_KEY in KERNEL_BUILD
-    and CACHE_URL in FULL_SYSTEM_WORKFLOW
-    and CACHE_KEY in FULL_SYSTEM_WORKFLOW
-    and "CachyOS EAC cache (read-only)" in KERNEL_BUILD
-    and "Consume the project's Cachix kernel cache (read-only)" in FULL_SYSTEM_WORKFLOW
-    and "CI read-only kernel cache consumption" in CHANGELOG,
+    not cache_doc_failures,
     "the README and Cachix guide must describe official prebuilt EAC binaries, verify upstream EFI signatures before publishing, exclude the daily kernel, and preserve daemon-owned Cachix trust plus read-only CI consumption",
 )
+
 kernel_summary = next(
     (line for line in README.splitlines() if line.startswith("| Kernel |")),
     "",
