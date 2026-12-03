@@ -41,6 +41,15 @@ against that certificate. It never compiles a custom EAC kernel and never
 re-signs either upstream binary. Nix fetches the official CachyOS package
 archives and unpacks their already-signed contents into immutable store paths.
 
+CachyOS's published guide says its EAC kernel and signed systemd-boot
+use the CachyOS EAC CA. Epic's public EAC Linux v2 article currently lists
+Canonical, Fedora, Universal Blue, Debian, openSUSE, SUSE, Rocky Linux,
+Microsoft UEFI CA, and AlmaLinux, but does not name CachyOS. Epic asks distro
+maintainers to contact it to have keys added to the well-known list. Until an
+official update or confirmation is available, the publisher's signature
+verification proves only that the binaries match the CachyOS CA—not that Epic
+accepts that CA or that a protected game will pass EAC.
+
 The current `nixos/flake.lock` pins CachyOS source
 `d88f87339ebb0e4312c2c9bed72a267ded465b80`. The pinned upstream metadata
 currently resolves to EAC kernel `7.3.5-2`, signed systemd-boot
