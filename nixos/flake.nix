@@ -74,10 +74,9 @@
           let
             mirroredArgs =
               if nixpkgs.lib.hasPrefix cachyosEacUpstreamRepo args.url then
-                args // {
-                  url =
-                    cachyosEacMirrorRepo
-                    + (nixpkgs.lib.removePrefix cachyosEacUpstreamRepo args.url);
+                args
+                // {
+                  url = cachyosEacMirrorRepo + (nixpkgs.lib.removePrefix cachyosEacUpstreamRepo args.url);
                 }
               else
                 args;
