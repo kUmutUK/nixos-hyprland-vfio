@@ -1222,7 +1222,7 @@ require(
     and "source checkout clean" in CHECK_WORKFLOW,
     "normal CI must reject untracked or modified files left by validation",
 )
-require("packages.${system} = {" in FLAKE and "lsfg-vk-v2 = lsfgVkV2Package;" in FLAKE and "helium = heliumPackage;" in FLAKE and "kernel-manager = kernelManagerPackage;" in FLAKE and "cachyos-main-kernel = (rtBoreLtoV3ScxTestKernelPackagesFor false).kernel;" in FLAKE and "packages.${system}.lsfg-vk =" not in FLAKE, "README package commands must match the declared grouped flake outputs")
+require("packages.${system} = {" in FLAKE and "lsfg-vk-v2 = lsfgVkV2Package;" in FLAKE and "helium = heliumPackage;" in FLAKE and "kernel-manager = kernelManagerPackage;" in FLAKE and "cachyos-main-kernel = self.nixosConfigurations.nixos.config.boot.kernelPackages.kernel;" in FLAKE and "packages.${system}.lsfg-vk =" not in FLAKE, "README package commands must match the declared grouped flake outputs")
 require(
     'version = "0.22.4.1";' in HELIUM_PACKAGE
     and "helium-${finalAttrs.version}-x86_64.AppImage" in HELIUM_PACKAGE
@@ -1892,8 +1892,9 @@ cache_doc_requirements = [
     ("publisher Cachix store signing key", CACHE_KEY in CACHE_WORKFLOW),
     ("main-kernel publisher workflow is manual", "workflow_dispatch:" in MAIN_KERNEL_CACHE_WORKFLOW),
     ("main-kernel publisher uses the default kernel output", ".#cachyos-main-kernel" in MAIN_KERNEL_CACHE_WORKFLOW and ".#cachyos-main-kernel^*" in MAIN_KERNEL_CACHE_WORKFLOW),
-    ("main-kernel publisher falls back to local builds for cache misses", MAIN_KERNEL_CACHE_WORKFLOW.count("nix build --fallback") == 2),
-    ("main-kernel alias uses the daily RT-Bore-LTO package factory", "cachyos-main-kernel = (rtBoreLtoV3ScxTestKernelPackagesFor false).kernel;" in FLAKE),
+    ("main-kernel publisher falls back to local builds for cache misses", MAIN_KERNEL_CACHE_WORKFLOW.count("nix --accept-flake-config build --fallback") == 2),
+    ("main-kernel publisher accepts configured Cachix substituters", MAIN_KERNEL_CACHE_WORKFLOW.count("--accept-flake-config") == 6),
+    ("main-kernel alias directly tracks the NixOS-selected kernel", "self," in FLAKE and "cachyos-main-kernel = self.nixosConfigurations.nixos.config.boot.kernelPackages.kernel;" in FLAKE),
     ("main-kernel publisher proves it matches the evaluated default derivation", "cache_drv" in MAIN_KERNEL_CACHE_WORKFLOW and "selected_drv" in MAIN_KERNEL_CACHE_WORKFLOW and 'if [[ "$cache_drv" != "$selected_drv" ]]' in MAIN_KERNEL_CACHE_WORKFLOW),
     ("main-kernel publisher pins the expected profile identity", "linux-cachyos-rt-bore-lto-scx-test" in MAIN_KERNEL_CACHE_WORKFLOW),
     ("main-kernel publisher checks all three kernel outputs", '"${#kernel_output_paths[@]}" -ne 3' in MAIN_KERNEL_CACHE_WORKFLOW and "paste -sd ' ' -" in MAIN_KERNEL_CACHE_WORKFLOW),

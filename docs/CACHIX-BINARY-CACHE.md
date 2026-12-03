@@ -41,7 +41,7 @@ The **CachyOS main kernel binary cache (manual)** workflow
 The flake alias is tied to the NixOS module result:
 
 ```nix
-cachyos-main-kernel = nixosConfigurations.nixos.config.boot.kernelPackages.kernel;
+cachyos-main-kernel = self.nixosConfigurations.nixos.config.boot.kernelPackages.kernel;
 ```
 
 It therefore follows the actual primary/default kernel selected by the host
@@ -50,8 +50,11 @@ configuration. It currently resolves to the boot-tested CachyOS 7.3.7
 ThinLTO, sched_ext, `MAXSMP` disabled, and `NR_CPUS=128`. It does not select
 the EAC specialisation or either inactive legacy kernel.
 
-The workflow builds the declared `out`, `dev`, and `modules` outputs and
-publishes those paths plus runtime closures. It does not build the complete
+The workflow explicitly accepts the flake's configured Cachix and
+nix-community substituters, asks Nix to use matching cached store paths first,
+and enables `--fallback` so unavailable paths are built locally. The workflow
+builds the declared `out`, `dev`, and `modules` outputs and publishes those
+paths plus runtime closures. It does not build the complete
 NixOS system toplevel or unrelated desktop packages. The Cachix action uploads
 during its post-job hook, so a dependent verification job checks all three
 remote store paths only after that upload finishes. The full-system build

@@ -59,10 +59,10 @@ jobs:
         run: |
           set -euo pipefail
 
-          kernel_pname="$(nix eval --raw --no-update-lock-file '.#cachyos-main-kernel.pname')"
-          kernel_version="$(nix eval --raw --no-update-lock-file '.#nixosConfigurations.nixos.config.boot.kernelPackages.kernel.version')"
-          cache_drv="$(nix eval --raw --no-update-lock-file '.#cachyos-main-kernel.drvPath')"
-          selected_drv="$(nix eval --raw --no-update-lock-file '.#nixosConfigurations.nixos.config.boot.kernelPackages.kernel.drvPath')"
+          kernel_pname="$(nix --accept-flake-config eval --raw --no-update-lock-file '.#cachyos-main-kernel.pname')"
+          kernel_version="$(nix --accept-flake-config eval --raw --no-update-lock-file '.#nixosConfigurations.nixos.config.boot.kernelPackages.kernel.version')"
+          cache_drv="$(nix --accept-flake-config eval --raw --no-update-lock-file '.#cachyos-main-kernel.drvPath')"
+          selected_drv="$(nix --accept-flake-config eval --raw --no-update-lock-file '.#nixosConfigurations.nixos.config.boot.kernelPackages.kernel.drvPath')"
           if [[ "$kernel_pname" != "linux-cachyos-rt-bore-lto-scx-test" ]]; then
             echo "::error::The primary kernel changed unexpectedly: $kernel_pname"
             exit 1
@@ -75,9 +75,9 @@ jobs:
           fi
 
           # Try all configured substituters first; build only outputs that are not cached.
-          kernel_out="$(nix build --fallback --no-link --print-out-paths --show-trace \
+          kernel_out="$(nix --accept-flake-config build --fallback --no-link --print-out-paths --show-trace \
             --no-update-lock-file '.#cachyos-main-kernel')"
-          kernel_outputs="$(nix build --fallback --no-link --print-out-paths --show-trace \
+          kernel_outputs="$(nix --accept-flake-config build --fallback --no-link --print-out-paths --show-trace \
             --no-update-lock-file '.#cachyos-main-kernel^*' | paste -sd ' ' -)"
 
           test -s "$kernel_out/bzImage"

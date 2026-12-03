@@ -35,6 +35,7 @@
 
   outputs =
     {
+      self,
       nixpkgs,
       cachyos-kernel,
       cachyos-nixpkgs,
@@ -276,10 +277,9 @@
         mako-renderer = makoRendererPackage;
         helium = heliumPackage;
         kernel-manager = kernelManagerPackage;
-        # The host's current kernelKcfi default is false. The publisher additionally
-        # compares this derivation with the evaluated NixOS-selected kernel before pushing.
-        # Keep the alias on the same RT-Bore-LTO package factory as the daily profile.
-        cachyos-main-kernel = (rtBoreLtoV3ScxTestKernelPackagesFor false).kernel;
+        # Resolve the package output from the evaluated host configuration itself.
+        # This keeps opt-in KCFI and future host kernel options in sync automatically.
+        cachyos-main-kernel = self.nixosConfigurations.nixos.config.boot.kernelPackages.kernel;
         cachyos-eac-kernel = cachyosEacPackages.linux-cachyos-eac;
         cachyos-eac-systemd-boot = cachyosEacSignedBootloader;
         cachyos-eac-signing-key = cachyosEacSigningKey;
