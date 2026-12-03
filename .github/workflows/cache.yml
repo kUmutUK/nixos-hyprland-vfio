@@ -1,28 +1,22 @@
 name: CachyOS kernel binary cache (manual)
 
-# Build only the opt-in SCX cpumask diagnostic profile. Check its generated
-# Kconfig before compiling, then publish every declared kernel output (out,
-# modules, and dev) plus each output's runtime closure. The daily/default and
-# EAC profiles are deliberately not build targets of this cache publisher.
-# This experiment does not claim that NR_CPUS=8192 caused the allocator errors
-# or that the smaller profile has passed a physical-host boot/scheduler test.
-# Cachix signatures authenticate Nix store paths only; they do not sign an EFI
-# kernel image, a boot manager, or establish EAC/Secure Boot readiness.
+# Build only the separate EAC RT-Bore-LTO profile. Validate generated
+# Kconfig before compiling, then publish every declared kernel output and
+# its runtime closure. The boot-tested 7.3.7 main kernel and two inactive
+# legacy kernel alternatives are not build targets of this publisher.
+#
+# MODULE_SIG_ALL signs built modules using the configured SHA-512 module
+# key. This does not sign the EFI image with an Epic-accepted key, sign a
+# boot manager, or establish Secure Boot / TPM measured-boot readiness.
 #
 # One-time setup:
-#   1. Create a PUBLIC Cachix cache named:
-#      kumutuk-nixos-hyprland-vfio
-#      (Managed by Cachix signing is recommended).
-#   2. Create a cache write token and add it to GitHub Actions secrets as
-#      CACHIX_AUTH_TOKEN.
-#   3. After the first successful push, copy the cache's public signing key
-#      from its Cachix dashboard into nixos/hosts/nixos/configuration.nix.
-#      Keep restricted trusted-public-keys daemon settings out of flake nixConfig.
+#   1. Create a PUBLIC Cachix cache named kumutuk-nixos-hyprland-vfio.
+#   2. Add a write token as the CACHIX_AUTH_TOKEN GitHub Actions secret.
+#   3. Keep the public key in root-managed NixOS configuration, not flake nixConfig.
 #
-# This workflow publishes only the SCX diagnostic kernel outputs. It does not
-# change the daily kernel selection, EAC profile, flake inputs, lock file,
-# VFIO settings, or host-specific machine identity.
-
+# This workflow publishes only EAC kernel outputs. It does not change the
+# primary kernel selection, inactive legacy profiles, flake inputs, lock
+# file, VFIO settings, host-specific machine identity, or signing credentials.
 on:
   workflow_dispatch:
 
@@ -35,7 +29,7 @@ concurrency:
 
 jobs:
   push-kernel:
-    name: Build and publish only the SCX cpumask test kernel
+    name: Build and publish only the EAC RT-Bore-LTO kernel
     runs-on: ubuntu-24.04
     timeout-minutes: 360
     steps:
@@ -58,9 +52,7 @@ jobs:
       - name: Report available disk space
         run: df -h "$GITHUB_WORKSPACE" "$RUNNER_TEMP"
 
-      - name: Consume existing Cachix SCX test outputs (read-only)
-        # Reuse outputs already published for this exact SCX profile. A cache
-        # miss builds only this derivation; it does not trigger default/EAC builds.
+      - name: Consume existing Cachix EAC outputs (read-only)
         run: |
           sudo mkdir -p /etc/nix
           {
@@ -69,90 +61,78 @@ jobs:
           } | sudo tee -a /etc/nix/nix.conf
           sudo systemctl restart nix-daemon
 
-      - name: Generate and validate the SCX cpumask test kernel configuration
+      - name: Generate and validate the EAC kernel configuration
         working-directory: nixos
         run: |
           set -euo pipefail
-          scx_config="$(nix build --no-link --print-out-paths --show-trace \
+          eac_config="$(nix build --no-link --print-out-paths --show-trace \
             --no-update-lock-file \
-            '.#nixosConfigurations.nixos.config.specialisation."scx-cpumask-test".configuration.boot.kernelPackages.kernel.configfile')"
-          test -s "$scx_config"
-
+            '.#nixosConfigurations.nixos.config.specialisation."eac-rt-bore-lto".configuration.boot.kernelPackages.kernel.configfile')"
+          test -s "$eac_config"
           require_enabled() {
             local symbol="$1"
-            if ! grep -Fxq "$symbol=y" "$scx_config"; then
-              echo "::error::Expected $symbol=y in $scx_config"
-              grep -E "^($symbol=|# $symbol is not set)" "$scx_config" || true
+            grep -Fxq "$symbol=y" "$eac_config" || {
+              echo "::error::Expected $symbol=y"
+              grep -E "^($symbol=|# $symbol is not set)" "$eac_config" || true
               exit 1
-            fi
+            }
           }
           require_disabled() {
             local symbol="$1"
-            if ! grep -Fxq "# $symbol is not set" "$scx_config"; then
-              echo "::error::Expected $symbol to be disabled in $scx_config"
-              grep -E "^($symbol=|# $symbol is not set)" "$scx_config" || true
+            grep -Fxq "# $symbol is not set" "$eac_config" || {
+              echo "::error::Expected $symbol disabled"
+              grep -E "^($symbol=|# $symbol is not set)" "$eac_config" || true
               exit 1
-            fi
+            }
           }
-
+          require_string() {
+            local symbol="$1" value="$2"
+            grep -Fxq "$symbol=\"$value\"" "$eac_config" || {
+              echo "::error::Expected $symbol=\"$value\""
+              exit 1
+            }
+          }
           for symbol in CONFIG_SCHED_BORE CONFIG_PREEMPT_RT CONFIG_LTO_CLANG_THIN \
-                        CONFIG_SCHED_CLASS_EXT; do
+                        CONFIG_SECURITY_LOCKDOWN_LSM CONFIG_SECURITY_LOCKDOWN_LSM_EARLY \
+                        CONFIG_LOCK_DOWN_KERNEL_FORCE_NONE CONFIG_BPF_SYSCALL CONFIG_BPF_LSM \
+                        CONFIG_MODULE_SIG CONFIG_MODULE_SIG_ALL CONFIG_MODULE_SIG_SHA512 \
+                        CONFIG_SECONDARY_TRUSTED_KEYRING CONFIG_SECONDARY_TRUSTED_KEYRING_SIGNED_BY_BUILTIN; do
             require_enabled "$symbol"
           done
+          require_string CONFIG_MODULE_SIG_HASH sha512
+          for symbol in CONFIG_LOCK_DOWN_KERNEL_FORCE_INTEGRITY CONFIG_MODULE_SIG_FORCE \
+                        CONFIG_INTEGRITY_MACHINE_KEYRING CONFIG_HIBERNATION CONFIG_ACPI_TABLE_UPGRADE \
+                        CONFIG_IOMMU_DEFAULT_PASSTHROUGH CONFIG_PCI_ACS_OVERRIDE; do
+            require_disabled "$symbol"
+          done
+          echo "EAC Kconfig assertions passed; EFI-image signing and enforcement are not provided."
 
-          # On x86, MAXSMP selects CPUMASK_OFFSTACK. This diagnostic profile
-          # disables MAXSMP to reduce NR_CPUS, so it must not retain that
-          # implicit selection. Do not enable DEBUG_PER_CPU_MAPS merely to
-          # expose CPUMASK_OFFSTACK's optional prompt.
-          if grep -Fxq 'CONFIG_CPUMASK_OFFSTACK=y' "$scx_config"; then
-            echo "::error::Expected CONFIG_CPUMASK_OFFSTACK not to be enabled when MAXSMP is disabled."
-            grep -E '^CONFIG_CPUMASK_OFFSTACK=' "$scx_config" || true
-            exit 1
-          fi
-
-          require_disabled CONFIG_MAXSMP
-          if ! grep -Fxq 'CONFIG_NR_CPUS=128' "$scx_config"; then
-            echo "::error::Expected CONFIG_NR_CPUS=128 in $scx_config"
-            grep -E '^CONFIG_NR_CPUS(=|_)' "$scx_config" || true
-            exit 1
-          fi
-
-          echo "SCX cpumask test kernel .config assertions passed."
-          echo "Only this diagnostic profile will be compiled and published."
-
-      - name: Build every declared output of the SCX cpumask test kernel
+      - name: Build every declared output of the EAC RT-Bore-LTO kernel
         id: kernel
         working-directory: nixos
         run: |
           set -euo pipefail
-          scx_outputs="$(nix build --no-link --print-out-paths --show-trace \
+          eac_outputs="$(nix build --no-link --print-out-paths --show-trace \
             --no-update-lock-file \
-            '.#nixosConfigurations.nixos.config.specialisation."scx-cpumask-test".configuration.boot.kernelPackages.kernel^*')"
-          test -n "$scx_outputs"
-
-          printf '%s\n' "$scx_outputs" | while IFS= read -r kernel_path; do
+            '.#nixosConfigurations.nixos.config.specialisation."eac-rt-bore-lto".configuration.boot.kernelPackages.kernel^*')"
+          test -n "$eac_outputs"
+          printf '%s\n' "$eac_outputs" | while IFS= read -r kernel_path; do
             test -e "$kernel_path"
-            printf 'SCX cpumask test kernel output: %s\n' "$kernel_path"
+            printf 'EAC kernel output: %s\n' "$kernel_path"
           done
-
-          # Collect all declared outputs (out, modules, dev) without duplicates.
-          kernel_outputs="$(printf '%s\n' "$scx_outputs" | awk 'NF && !seen[$0]++')"
+          kernel_outputs="$(printf '%s\n' "$eac_outputs" | awk 'NF && !seen[$0]++')"
           test -n "$kernel_outputs"
-          kernel_output_count="$(printf '%s\n' "$kernel_outputs" | wc -l)"
-          echo "Collected $kernel_output_count unique SCX test kernel output paths."
-
-          # cachix-action's pathsToPush accepts a whitespace-separated list.
           kernel_paths="$(printf '%s\n' "$kernel_outputs" | paste -sd ' ' -)"
           printf 'paths=%s\n' "$kernel_paths" >> "$GITHUB_OUTPUT"
 
-      - name: Publish SCX test kernel outputs and their runtime closures
+      - name: Publish EAC kernel outputs and their runtime closures
         uses: cachix/cachix-action@38b082610b782e7e93e209c35fd730d399dee866 # v17
         with:
           name: kumutuk-nixos-hyprland-vfio
-          authToken: ${{ secrets.CACHIX_AUTH_TOKEN }}
+          authToken: \${{ secrets.CACHIX_AUTH_TOKEN }}
           skipAddingSubstituter: true
           useDaemon: false
-          pathsToPush: ${{ steps.kernel.outputs.paths }}
+          pathsToPush: \${{ steps.kernel.outputs.paths }}
 
       - name: Verify the lock file was not rewritten
         run: |
