@@ -7,6 +7,10 @@ matching signed systemd-boot binary from the repository's pinned
 `cachyos-kernel` Flake input. It does **not** derive a local RT-Bore-LTO
 kernel and does **not** replace the tested daily kernel.
 
+This NixOS integration does not compile a custom kernel: it selects the
+pinned upstream prebuilt, already-signed EAC package. It does not enroll firmware keys,
+create a UEFI NVRAM entry, or enable Secure Boot.
+
 The current lock pin is CachyOS
 `d88f87339ebb0e4312c2c9bed72a267ded465b80`. Its upstream EAC package
 metadata currently provides:
@@ -37,12 +41,16 @@ database lets the firmware verify those binaries. That proves the package
 signature and firmware trust relationship; it does **not** by itself prove
 that EAC accepts the CA as one of Epic's well-known signing keys.
 
-Epic's published EAC Linux v2 article, including its 2 December 2026 update,
+Epic does not directly sign third-party kernels. The distribution signs its
+own kernel and modules, and EAC checks whether the signing key is in Epic's
+well-known list. Epic's 2 December 2026 EAC Linux v2 launch announcement names
+CachyOS among the distributions it has successfully tested. Separately, the
+public well-known-key list in Epic's October 14 article (updated December 2)
 lists Canonical, Fedora, Universal Blue, Debian, openSUSE, SUSE, Rocky Linux,
-Microsoft UEFI CA, and AlmaLinux. It does not name CachyOS. Epic says
-distribution maintainers should contact it to have their signing keys added
-to the well-known list. The public sources available for this repository do
-not confirm that the CachyOS EAC CA has subsequently been added.
+Microsoft UEFI CA, and AlmaLinux, but does not identify the CachyOS EAC CA by
+name or fingerprint. The launch announcement is positive evidence of
+CachyOS-level testing, but the public material does not let this repository
+independently map the exact CA certificate to an Epic-recognized key.
 
 Therefore this repository can fetch the official CachyOS-signed kernel and
 bootloader and cryptographically verify their signatures against the bundled

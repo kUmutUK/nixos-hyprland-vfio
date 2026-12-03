@@ -40,6 +40,8 @@ Before publishing, the workflow converts the DER certificate to PEM and uses
 against that certificate. It never compiles a custom EAC kernel and never
 re-signs either upstream binary. Nix fetches the official CachyOS package
 archives and unpacks their already-signed contents into immutable store paths.
+The publisher does not build or publish the primary daily kernel; it is limited
+to the upstream EAC kernel outputs, signed bootloader, and public CA.
 
 CachyOS's published guide says its EAC kernel and signed systemd-boot
 use the CachyOS EAC CA. Epic's public EAC Linux v2 article currently lists

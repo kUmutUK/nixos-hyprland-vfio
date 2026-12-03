@@ -3,6 +3,7 @@ name: CachyOS EAC kernel binary cache (manual)
 # Publish only the official, prebuilt CachyOS EAC kernel, its declared outputs,
 # the matching CachyOS-signed systemd-boot, and the public EAC CA certificate.
 # The kernel and bootloader signatures are verified before publication.
+# `linux-cachyos-eac` is fetched as the official prebuilt, already-signed binary.
 # No custom kernel is compiled or re-signed; the daily 7.3.7 kernel is excluded.
 
 on:
