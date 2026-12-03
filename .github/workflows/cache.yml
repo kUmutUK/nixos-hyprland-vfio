@@ -110,10 +110,6 @@ jobs:
                       shutil.copyfileobj(response, output)
 
               size = destination.stat().st_size
-              if size < minimum_size or size > maximum_size:
-                  raise SystemExit(
-                      f"Unexpected artifact size for {destination.name}: {size} bytes"
-                  )
               if magic is not None:
                   with destination.open("rb") as artifact:
                       actual_magic = artifact.read(len(magic))
@@ -121,6 +117,10 @@ jobs:
                       raise SystemExit(
                           f"Invalid Zstandard package signature for {destination.name}"
                       )
+              if size < minimum_size or size > maximum_size:
+                  raise SystemExit(
+                      f"Unexpected artifact size for {destination.name}: {size} bytes"
+                  )
               print(f"Downloaded {destination.name}: {size} bytes ({content_type})")
 
           size_limits = {
@@ -130,7 +130,7 @@ jobs:
               },
               "headers": {
                   "minimum_size": 16 * 1024 * 1024,
-                  "maximum_size": 64 * 1024 * 1024,
+                  "maximum_size": 128 * 1024 * 1024,
               },
           }
           hashes = {}
