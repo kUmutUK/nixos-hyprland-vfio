@@ -289,6 +289,13 @@ in
   # initializes the GPU reliably without early amdgpu availability.
   boot.initrd.availableKernelModules = lib.mkAfter [ "amdgpu" ];
   boot.initrd.kernelModules = [ "dm-crypt" ];
+  # Recovery aid: if the initrd cannot find the LUKS/root device the emergency
+  # target otherwise refuses a shell because the root account is locked. This
+  # shell exists only in the initrd, before the encrypted volume is unlocked.
+  boot.initrd.systemd.emergencyAccess = true;
+  # Keep kernel warnings (for example sched_ext retries) from overdrawing the
+  # tuigreet screen on tty1; full messages remain in the journal and dmesg.
+  boot.consoleLogLevel = 3;
   # Waydroid on Linux 5.18 and newer uses memfd rather than the removed
   # `ashmem_linux` module. Do not attempt to load `ashmem_linux`; after `waydroid init`,
   # verify `sys.use_memfd=true` in `/var/lib/waydroid/waydroid_base.prop`.

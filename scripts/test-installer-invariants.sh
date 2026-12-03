@@ -1123,12 +1123,14 @@ if ! grep -Fq 'boot.kernelPackages = rtBoreLtoV3KernelPackagesFor config.kumutuk
   || ! grep -Fq 'pname = "linux-cachyos-rt-bore-lto-eac";' "$FLAKE" \
   || ! grep -Fq 'structuredExtraConfig = eacKernelStructuredExtraConfig;' "$FLAKE" \
   || ! grep -Fq 'specialisation."eac-rt-bore-lto".configuration' "$FLAKE" \
-  || ! grep -Fq 'LOCK_DOWN_KERNEL_FORCE_INTEGRITY = yes;' "$FLAKE" \
-  || ! grep -Fq 'MODULE_SIG_FORCE = yes;' "$FLAKE" \
+  || ! grep -Fq 'LOCK_DOWN_KERNEL_FORCE_INTEGRITY = cachyosPkgs.lib.mkForce no;' "$FLAKE" \
+  || ! grep -Fq 'MODULE_SIG_FORCE = cachyosPkgs.lib.mkForce no;' "$FLAKE" \
+  || grep -Fq '"module.sig_enforce=1"' "$FLAKE" \
+  || grep -Fq '"lockdown=integrity"' "$FLAKE" \
   || ! grep -Fq 'SECONDARY_TRUSTED_KEYRING_SIGNED_BY_BUILTIN = yes;' "$FLAKE" \
   || ! grep -Fq '"sysctl.kernel.kexec_load_disabled=1"' "$FLAKE" \
   || ! grep -Fq '"iommu.passthrough=0"' "$FLAKE"; then
-  echo "FAIL: the flake must preserve the daily RT-Bore-LTO kernel and provide a separate EAC + RT-Bore + ThinLTO x86-64-v3 profile with enforced lockdown/module signatures." >&2
+  echo "FAIL: the flake must preserve the daily RT-Bore-LTO kernel and provide a separate EAC + RT-Bore + ThinLTO x86-64-v3 profile without enforced lockdown/module signatures (enforcement bricks boot until a signing pipeline exists)." >&2
   exit 1
 fi
 

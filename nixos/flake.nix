@@ -74,8 +74,14 @@
       eacKernelStructuredExtraConfig = with cachyosPkgs.lib.kernel; {
         SECURITY_LOCKDOWN_LSM = yes;
         SECURITY_LOCKDOWN_LSM_EARLY = yes;
-        LOCK_DOWN_KERNEL_FORCE_NONE = no;
-        LOCK_DOWN_KERNEL_FORCE_INTEGRITY = yes;
+        # Do NOT force lockdown/module-signature enforcement yet. The Nix-built
+        # modules are not signed with a key the kernel trusts, so enforcing
+        # signatures rejects every initrd module (autofs4: "Key was rejected by
+        # service"), the NVMe/LUKS devices never appear, and the host drops to
+        # an emergency shell with dead USB input. Enforce only after a
+        # controlled signing pipeline exists (docs/EAC-RT-BORE-LTO.md).
+        LOCK_DOWN_KERNEL_FORCE_NONE = cachyosPkgs.lib.mkForce yes;
+        LOCK_DOWN_KERNEL_FORCE_INTEGRITY = cachyosPkgs.lib.mkForce no;
         LOCK_DOWN_KERNEL_FORCE_CONFIDENTIALITY = no;
 
         BPF_SYSCALL = yes;
@@ -83,7 +89,7 @@
 
         MODULE_SIG = yes;
         MODULE_SIG_ALL = yes;
-        MODULE_SIG_FORCE = yes;
+        MODULE_SIG_FORCE = cachyosPkgs.lib.mkForce no;
         MODULE_SIG_SHA512 = yes;
         MODULE_SIG_HASH = freeform "sha512";
         INTEGRITY_MACHINE_KEYRING = cachyosPkgs.lib.mkForce no;
@@ -158,7 +164,7 @@
               {
                 boot.kernelPackages = lib.mkForce (rtBoreLtoV3EacKernelPackagesFor config.kumutuk.host.kernelKcfi);
 
-                # Preserve AppArmor, add lockdown/integrity, and keep BPF last.
+                # Preserve AppArmor, keep the lockdown LSM available (not enforced), and keep BPF last.
                 security.lsm = lib.mkForce [
                   "landlock"
                   "lockdown"
@@ -169,9 +175,7 @@
                 ];
 
                 boot.kernelParams = lib.mkAfter [
-                  "lockdown=integrity"
                   "iommu.passthrough=0"
-                  "module.sig_enforce=1"
                   "sysctl.kernel.kexec_load_disabled=1"
                 ];
               };
