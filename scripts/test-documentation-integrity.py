@@ -2085,8 +2085,14 @@ require(
     and ".#cachyos-eac-systemd-boot" in KERNEL_BUILD
     and "sbverify --cert" in KERNEL_BUILD
     and "sbverify --cert" in CACHE_WORKFLOW
-    and "Verify the pinned EAC header package against official CachyOS metadata" in CACHE_WORKFLOW
-    and "Verify the pinned EAC header package against official CachyOS metadata" in KERNEL_BUILD
+    and "Verify the pinned EAC headers archive and CachyOS package signature" in CACHE_WORKFLOW
+    and "Verify the pinned EAC headers archive and CachyOS package signature" in KERNEL_BUILD
+    and "EXPECTED_HEADER_VERSION: 7.3.5-2" in CACHE_WORKFLOW
+    and "EXPECTED_HEADER_VERSION: 7.3.5-2" in KERNEL_BUILD
+    and "Pinned CachyOS EAC headers archive failed SHA-256 validation" in CACHE_WORKFLOW
+    and "Pinned CachyOS EAC headers archive failed SHA-256 validation" in KERNEL_BUILD
+    and "cachyos.db" not in CACHE_WORKFLOW
+    and "cachyos.db" not in KERNEL_BUILD
     and 'CACHYOS_PACKAGE_SIGNING_FINGERPRINT: 882DCFE48E2051D48E2562ABF3B607488DB35A47' in CACHE_WORKFLOW
     and 'CACHYOS_PACKAGE_SIGNING_FINGERPRINT: 882DCFE48E2051D48E2562ABF3B607488DB35A47' in KERNEL_BUILD
     and "gpg --batch --verify" in CACHE_WORKFLOW
