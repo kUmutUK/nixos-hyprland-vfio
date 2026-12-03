@@ -169,6 +169,10 @@
               {
                 boot.kernelPackages = lib.mkForce cachyosEacKernelPackages;
 
+                # The official kernel is a prebuilt signed binary package;
+                # do not pass the daily kernel's local BTF workarounds into it.
+                boot.kernelPatches = lib.mkForce [ ];
+
                 # EAC's documented command line and LSM order. AppArmor remains
                 # enabled in the daily profile, but is excluded from this EAC entry.
                 security.apparmor.enable = lib.mkForce false;
