@@ -1863,7 +1863,13 @@ cache_doc_requirements = [
     ("publisher upstream EFI signature verification", "sbverify --cert" in CACHE_WORKFLOW),
     ("publisher kernel outputs", "kernel_outputs" in CACHE_WORKFLOW),
     ("publisher kernel paths are whitespace-separated", "paste -sd ' ' -" in CACHE_WORKFLOW and "kernel_outputs=%s\\n" in CACHE_WORKFLOW and "kernel_outputs<<EOF" not in CACHE_WORKFLOW),
-    ("publisher verifies every EAC path in Cachix", "Verify all official EAC store paths are present in Cachix" in CACHE_WORKFLOW and "nix path-info --store" in CACHE_WORKFLOW),
+    (
+        "publisher verifies every EAC path after Cachix post-push",
+        "verify-cache:" in CACHE_WORKFLOW
+        and "needs: push-kernel" in CACHE_WORKFLOW
+        and "KERNEL_OUTPUTS: ${{ needs.push-kernel.outputs.kernel_outputs }}" in CACHE_WORKFLOW
+        and "nix path-info --store" in CACHE_WORKFLOW,
+    ),
     ("publisher pathsToPush", "pathsToPush" in CACHE_WORKFLOW),
     ("verification workflow read-only Cachix", "Cachix EAC cache (read-only)" in KERNEL_BUILD),
     ("README EAC_KERNEL command", "EAC_KERNEL" in README),
