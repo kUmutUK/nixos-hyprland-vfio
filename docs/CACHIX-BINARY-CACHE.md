@@ -47,10 +47,7 @@ kernel `.config` and requires all of the following:
 
 The publisher collects every declared kernel output (`out`, `modules`, and
 `dev`) through Nix's `^*` selector and pushes those paths plus their runtime
-closures. It does **not** build or publish the daily/default kernel, the EAC
-specialisation, the complete NixOS system toplevel, LSFG-VK, MAKO Renderer, or
-unrelated packages. A cache miss for those other profiles can still require a
-local build.
+closures. It does **not** build or publish the daily/default kernel or the EAC specialisation, nor the complete NixOS system toplevel, LSFG-VK, MAKO Renderer, or unrelated packages. A cache miss for those other profiles can still require a local build.
 
 The SCX profile is a diagnostic experiment based on the observed
 `bpf_cpumask_create()` allocation failures. It changes only `MAXSMP` and
@@ -61,9 +58,7 @@ scheduler allocator failures. It is **not** a proven root-cause fix and has not
 passed physical-host boot or scheduler validation merely because CI can build
 it.
 
-The current `nixos/flake.lock` pins the CachyOS source to
-`d88f87339ebb0e4312c2c9bed72a267ded465b80`; the selected RT-Bore package is
-7.3.7. The cache publisher must be dispatched manually from the current
+The current `nixos/flake.lock` pins the CachyOS source to `d88f87339ebb0e4312c2c9bed72a267ded465b80`, its nested `nixos-unstable-small` Nixpkgs package set to `43844b09b2316c3e6c5949429378742b263e003d`, and the root `nixos-unstable` Nixpkgs package set to `c555305170f8bdcc9d420912c04cdf3d6d61d08c`. These are distinct lock nodes. The selected RT-Bore package is 7.3.7. The cache publisher must be dispatched manually from the current
 `main` branch after the profile is introduced or its derivation changes. No
 successful publication of the new SCX test derivation is recorded yet, so its
 remote store paths must be treated as unconfirmed until the manual run
