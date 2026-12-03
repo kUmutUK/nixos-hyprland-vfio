@@ -59,35 +59,61 @@
       # Official CachyOS EAC artifacts are prebuilt binaries signed by the
       # CachyOS EAC CA. Public Epic key-list acceptance is not independently
       # confirmed; see docs/EAC-RT-BORE-LTO.md. Never rebuild or re-sign them.
-      # The canonical mirror hostname is currently serving a generic HTML
-      # setup page. Keep the locked upstream package versions intact but redirect
-      # every EAC archive URL to the healthy CachyOS-listed Lansing mirror. Override
-      # only the exact 7.3.5-2 headers hash; both manual workflows validate the
-      # downloaded package bytes and detached CachyOS signature before accepting it.
+      # The upstream release input still has EAC 7.3.5-2 metadata, but that
+      # archive has rolled off the live repository mirrors. Keep the package
+      # factory and flake.lock pinned; override only the EAC kernel and headers
+      # metadata to the currently published official 7.3.7-2 signed packages.
+      # Both manual workflows verify the CachyOS PGP signatures before accepting
+      # these exact SHA-256 pins. The daily SCX kernel is untouched.
+      cachyosEacVersion = "7.3.7-2";
+      cachyosEacKernelHash = "sha256-F0tSYYjsobYz0JxiVoXHLpS7inQElZCSAFJGyK2CUT8=";
+      cachyosEacHeadersHash = "sha256-KTaJTo9D6PPK6Am0BeDYnh1IfO2i34+rwHSuJUw6U4I=";
       cachyosEacUpstreamRepo = "https://mirror.cachyos.org/repo/x86_64/cachyos/";
-      cachyosEacMirrorRepo = "https://mirrors.lansing2600.org/cachyos/repo/x86_64/cachyos/";
-      cachyosEacHeaderUrl = "${cachyosEacUpstreamRepo}linux-cachyos-eac-headers-7.3.5-2-x86_64.pkg.tar.zst";
-      cachyosEacHeaderHash = "sha256-HNThw9tamHVjliRUVFL1Tj2ygt66h65daqxw6HcUS5I=";
+      cachyosEacMirrorRepo = "https://cdn77.cachyos.org/repo/x86_64/cachyos/";
+      cachyosEacLib =
+        cachyosPkgs.lib
+        // {
+          importJSON =
+            path:
+            let
+              sourceVersions = cachyosPkgs.lib.importJSON path;
+            in
+            if builtins.toString path == "${cachyos-kernel}/eac/version.json" then
+              sourceVersions
+              // {
+                "linux-cachyos-eac" = sourceVersions."linux-cachyos-eac" // {
+                  version = cachyosEacVersion;
+                  url = "${cachyosEacUpstreamRepo}linux-cachyos-eac-${cachyosEacVersion}-x86_64.pkg.tar.zst";
+                  hash = cachyosEacKernelHash;
+                };
+                "linux-cachyos-eac-headers" = sourceVersions."linux-cachyos-eac-headers" // {
+                  version = cachyosEacVersion;
+                  url = "${cachyosEacUpstreamRepo}linux-cachyos-eac-headers-${cachyosEacVersion}-x86_64.pkg.tar.zst";
+                  hash = cachyosEacHeadersHash;
+                };
+              }
+            else
+              sourceVersions;
+        };
       cachyosEacPackages = cachyosPkgs.callPackage "${cachyos-kernel}/eac/default.nix" {
+        lib = cachyosEacLib;
         fetchurl =
           args:
           let
             mirroredArgs =
-              if nixpkgs.lib.hasPrefix cachyosEacUpstreamRepo args.url then
+              if cachyosPkgs.lib.hasPrefix cachyosEacUpstreamRepo args.url then
                 args
                 // {
-                  url = cachyosEacMirrorRepo + (nixpkgs.lib.removePrefix cachyosEacUpstreamRepo args.url);
+                  url =
+                    cachyosEacMirrorRepo
+                    + (cachyosPkgs.lib.removePrefix cachyosEacUpstreamRepo args.url);
                 }
               else
                 args;
           in
-          cachyosPkgs.fetchurl (
-            if args.url == cachyosEacHeaderUrl then
-              mirroredArgs // { hash = cachyosEacHeaderHash; }
-            else
-              mirroredArgs
-          );
+          cachyosPkgs.fetchurl mirroredArgs;
       };
+
       cachyosEacKernelPackages = cachyosEacPackages.linuxPackages-cachyos-eac;
       cachyosEacSignedBootloader = cachyosEacPackages.systemd-boot-cachyos-signed;
       cachyosEacSigningKey = cachyosEacPackages.cachyos-eac-signing-key;

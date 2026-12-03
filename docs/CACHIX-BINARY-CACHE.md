@@ -43,34 +43,24 @@ archives and unpacks their already-signed contents into immutable store paths.
 The publisher does not build or publish the primary daily kernel; it is limited
 to the upstream EAC kernel outputs, signed bootloader, and public CA.
 
-The locked upstream EAC metadata has a stale SHA-256 for its 7.3.5-2 headers
-archive. The local flake calls the same upstream eac/default.nix package
-factory and changes only the fetch hash for that exact URL. Before either
-manual EAC workflow builds anything, it downloads the exact lock-pinned
-7.3.5-2 archive and detached signature from the CachyOS-listed
-`mirrors.lansing2600.org` endpoint, which is currently HEALTHY (10/10) on the
-CachyOS mirrors dashboard. The former `mirror.cachyos.org` endpoint is serving
-a generic HTML setup page, so the flake and both manual workflows now remap
-the upstream EAC URL prefix to the Lansing mirror. The download gate rejects
-HTML, checks the archive's Zstandard magic and minimum size, verifies the
-detached PGP signature with the pinned CachyOS package-signing fingerprint,
-and only then compares the archive with the pinned SHA-256. A missing archive,
-invalid signature, fingerprint mismatch, or digest mismatch aborts before
-Nix build or cache publication.
+The locked upstream `eac/version.json` still names EAC `7.3.5-2`, but
+that package has rolled off the live mirrors. The local flake keeps the
+locked CachyOS source and upstream package factory, overriding only the EAC
+kernel and headers metadata to `7.3.7-2`. It redirects the upstream EAC
+repository prefix to the official CDN77 Tier-1 mirror listed by CachyOS.
 
-Manual cache run #47171058273 stopped on a digest mismatch before PGP
-verification. Run #47172772681 showed that the downloaded response was the
-mirror's HTML setup page rather than a package; its
-sha256-4Tn6Z+ktyxN7ACj8g0WdfLxSbYh783LGjRC+zsuV84M= value is not a package
-checksum. Neither run authenticated the archive, so the pinned Nix hash must
-not be replaced until PGP verification succeeds on the exact package bytes.
+Before building anything, both manual workflows download the EAC kernel and
+headers archives and their detached signatures. They reject HTML and
+unexpected file sizes, check Zstandard magic, verify both signatures with
+the pinned CachyOS package-signing fingerprint, and only then compare the
+SHA-256 values with the pins in the flake. A failed download, signature,
+fingerprint, or hash check aborts before Nix build or cache publication.
 
-The live CachyOS repository database may advertise a newer EAC package than
-the repository's locked upstream Flake input. On 3 December 2026 it reported
-7.3.7-2 while the locked EAC package remained 7.3.5-2. The manual workflows
-therefore verify the immutable package selected by the Flake lock instead of
-requiring it to match the mutable latest-package database. This does not
-upgrade or rebuild the primary daily kernel.
+Manual run `#47177102962` failed because the retired `7.3.5-2` header
+archive returned HTTP 404 from the previous mirror. It never reached PGP
+verification or Nix build, and no EAC outputs were published. The new gate
+targets the currently listed official `7.3.7-2` kernel and headers instead.
+Keep the daily 7.3.7 RT-Bore-LTO SCX kernel and `flake.lock` unchanged.
 
 CachyOS's published guide says its EAC kernel and signed systemd-boot
 use the CachyOS EAC CA. Epic's public EAC Linux v2 article currently lists
@@ -82,10 +72,10 @@ verification proves only that the binaries match the CachyOS CA—not that Epic
 accepts that CA or that a protected game will pass EAC.
 
 The current `nixos/flake.lock` pins CachyOS source
-`d88f87339ebb0e4312c2c9bed72a267ded465b80`. The pinned upstream metadata
-currently resolves to EAC kernel `7.3.5-2`, signed systemd-boot
-`262.2_1-1`, and public CA package `1-2`. These are distinct from the
-boot-tested primary/default kernel: CachyOS 7.3.7
+`d88f87339ebb0e4312c2c9bed72a267ded465b80`. The active flake override uses
+official EAC kernel `7.3.7-2`, signed systemd-boot `262.2_1-1`, and public
+CA package `1-2`; the raw upstream EAC metadata remains at `7.3.5-2`.
+These are distinct from the boot-tested primary/default kernel: CachyOS 7.3.7
 `linux-cachyos-rt-bore-lto-scx-test` (`MAXSMP` disabled, `NR_CPUS=128`).
 The daily kernel remains the default and is not a target of this publisher.
 

@@ -1,3 +1,10 @@
+### Align the official EAC profile with CachyOS 7.3.7-2 packages — 2026-12-03
+
+- Manual cache run `#47177102962` returned HTTP 404 because the locked upstream EAC metadata still requested retired 7.3.5-2 headers. The current CachyOS x86_64 repository lists the official EAC kernel and matching headers as 7.3.7-2.
+- Keep the existing CachyOS Flake source revision and `flake.lock`, but locally override only the EAC kernel and headers entries in upstream `eac/version.json`. The package factory remains upstream; the separate EAC profile now uses the official prebuilt 7.3.7-2 kernel, not a custom build or re-sign.
+- Route upstream package URLs to CachyOS's official CDN77 Tier-1 mirror. Both manual workflows now download the kernel and headers archives and detached signatures, reject HTML/non-Zstandard/incorrect-size data, verify both CachyOS PGP signatures, and compare both SHA-256 pins only after PGP succeeds.
+- Preserve the daily 7.3.7 RT-Bore-LTO SCX kernel, its Kconfig, and the existing signed systemd-boot/public CA package versions. No EAC outputs are considered published until a manual run passes package signatures, Nix builds, and EFI signature checks.
+
 ### Pin CachyOS EAC header verification to the locked package — 2026-12-03
 
 - Keep the upstream EAC package factory and the lock-pinned 7.3.5-2 package set. Override the SHA-256 only for the exact linux-cachyos-eac-headers-7.3.5-2 archive URL after the upstream version.json checksum was found stale.

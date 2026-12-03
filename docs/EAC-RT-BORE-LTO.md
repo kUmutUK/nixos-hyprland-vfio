@@ -11,19 +11,22 @@ This NixOS integration does not compile a custom kernel: it selects the
 pinned upstream prebuilt, already-signed EAC package. It does not enroll firmware keys,
 create a UEFI NVRAM entry, or enable Secure Boot.
 
-The current lock pin is CachyOS
-`d88f87339ebb0e4312c2c9bed72a267ded465b80`. Its upstream EAC package
-metadata currently provides:
+The current source lock pin is CachyOS
+`d88f87339ebb0e4312c2c9bed72a267ded465b80`. Its upstream EAC metadata still
+records kernel `7.3.5-2`, but that archive has rolled off the live mirrors.
+The local flake preserves the locked source revision and package factory while
+overriding only the EAC kernel and headers metadata to the currently published
+official version `7.3.7-2`.
 
-| Artifact | Pinned upstream version |
+| Artifact | Active version |
 |---|---:|
-| `linux-cachyos-eac` | `7.3.5-2` |
+| `linux-cachyos-eac` | `7.3.7-2` |
 | `systemd-boot-cachyos-signed` | `262.2_1-1` |
 | `cachyos-eac-signing-key` (public CA) | `1-2` |
 
-The EAC kernel is therefore **7.3.5-2**, not the primary 7.3.7 kernel. The
-primary/default boot entry remains the boot-tested
-`linux-cachyos-rt-bore-lto-scx-test` derivation with `MAXSMP` disabled and
+The EAC kernel is therefore **7.3.7-2**, separate from the primary
+`linux-cachyos-rt-bore-lto-scx-test` derivation. The primary/default boot entry
+remains the boot-tested daily kernel with `MAXSMP` disabled and
 `NR_CPUS=128`. Keep it as the normal daily entry and recovery path.
 
 The upstream Nix package fetches the official CachyOS binary package archives
@@ -33,54 +36,39 @@ The public certificate is provided separately as cachyos-eac-ca.der. The
 private signing key is not part of these packages and must never enter this
 repository, the Nix store, Cachix, or CI artifacts.
 
-### Upstream EAC headers checksum correction
+### Local EAC package pin and mirror correction
 
-The pinned upstream eac/version.json currently specifies
-sha256-F0nwT1vPCVEtlC9f8vEVgtZYlyl16UaV9VWWkyS51DA= for the
-linux-cachyos-eac-headers-7.3.5-2-x86_64.pkg.tar.zst archive, but the failed
-Nix fetch reported sha256-HNThw9tamHVjliRUVFL1Tj2ygt66h65daqxw6HcUS5I=. The
-local flake keeps the upstream EAC package factory and overrides only the
-hash for that exact headers URL; the kernel, module tree, signed bootloader,
-public EAC CA, and daily kernel definitions are unchanged.
+The locked upstream `eac/version.json` remains at `7.3.5-2`, but the
+package has rolled off the live mirrors. Manual cache run `#47177102962`
+returned HTTP 404 for that retired headers package. The current CachyOS x86_64
+repository lists the official EAC kernel and matching headers at `7.3.7-2`.
+The local flake overrides only those two entries in the imported upstream
+version metadata; the upstream package factory, signed bootloader version,
+public EAC CA, and `flake.lock` remain intact.
 
-The pinned 7.3.5-2 archives remain listed on
-`mirrors.lansing2600.org` under
-`/cachyos/repo/x86_64/cachyos`; the CachyOS mirror dashboard currently reports
-that mirror as HEALTHY (10/10 checks). The previous canonical
-`mirror.cachyos.org` endpoint returned a generic server-setup HTML page instead
-of package data. Both manual workflows and the flake's EAC fetch adapter now
-redirect every upstream EAC archive URL to the listed Lansing mirror while
-preserving the locked package filenames and versions.
+The active source is the official CachyOS CDN77 repository endpoint, listed
+as a Tier-1 mirror in the
+[CachyOS mirror list](https://github.com/CachyOS/CachyOS-PKGBUILDS/blob/master/cachyos-mirrorlist/cachyos-mirrorlist).
+Both manual workflows download the kernel and headers packages plus their
+detached signatures. They reject HTML, unexpected sizes, and invalid
+Zstandard magic; import the pinned CachyOS package-signing fingerprint
+`882DCFE48E2051D48E2562ABF3B607488DB35A47`; verify both detached PGP
+signatures; and only then compare both archive hashes.
 
-Before accepting any header digest, each workflow checks that the response is
-not HTML, that the archive is a sufficiently large Zstandard file, and that
-the detached signature has a plausible binary size. It imports and pins the
-CachyOS package-signing key fingerprint
-882DCFE48E2051D48E2562ABF3B607488DB35A47, verifies the detached PGP signature,
-and only then compares the archive with the pinned SHA-256
-sha256-HNThw9tamHVjliRUVFL1Tj2ygt66h65daqxw6HcUS5I=. The download uses the same
-User-Agent convention as upstream's EAC metadata updater. A missing archive,
-HTML response, invalid Zstandard header, invalid signature, key-fingerprint
-mismatch, or digest mismatch stops the workflow before the Nix build or Cachix
-publication.
+| Artifact | Active SHA-256 SRI |
+|---|---|
+| EAC kernel `7.3.7-2` | `sha256-F0tSYYjsobYz0JxiVoXHLpS7inQElZCSAFJGyK2CUT8=` |
+| EAC headers `7.3.7-2` | `sha256-KTaJTo9D6PPK6Am0BeDYnh1IfO2i34+rwHSuJUw6U4I=` |
 
-Manual cache run #47171058273 first observed a digest mismatch before PGP
-verification. Run #47172772681 then exposed the root cause: the canonical
-mirror endpoint supplied HTML rather than a signed package; its observed
-sha256-4Tn6Z+ktyxN7ACj8g0WdfLxSbYh783LGjRC+zsuV84M= is not a package checksum.
-Neither run authenticated the archive, so the pinned Nix hash remains
-unchanged until a subsequent run verifies the exact package signature and
-matching digest.
+The hashes are pins, not a substitute for signature verification. A missing
+archive, HTML response, invalid Zstandard header, key-fingerprint mismatch,
+invalid package signature, or digest mismatch stops both workflows before
+Nix builds or Cachix publication. A successful PGP and SHA check must still
+be observed on a manual run before EAC cache publication is claimed.
 
-The live CachyOS repository database can advance independently of this
-repository's locked upstream Flake input. The 3 December 2026 cache run showed
-the live database at 7.3.7-2 while the locked upstream EAC package remained
-7.3.5-2. The workflows therefore validate the immutable version selected by
-the Flake lock rather than comparing it with the database's latest version.
-This preserves the intentional 7.3.5-2 EAC pin and leaves the daily 7.3.7
-SCX kernel and its configuration unchanged. The EAC cache remains
-unverified until a manual run completes the archive, package-signature,
-Nix-output, and EFI-signature checks.
+This version alignment does not change the primary/default daily
+`7.3.7` RT-Bore-LTO SCX kernel, its Kconfig, or the CachyOS source
+`flake.lock` revision.
 
 ## Epic well-known-key acceptance is not confirmed
 

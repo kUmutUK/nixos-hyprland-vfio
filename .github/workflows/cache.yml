@@ -55,11 +55,13 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y openssl sbsigntool curl gnupg
 
-      - name: Verify the pinned EAC headers archive and CachyOS package signature
+      - name: Verify the official CachyOS EAC kernel and headers package signatures
         env:
-          EXPECTED_HEADER_VERSION: 7.3.5-2
-          EXPECTED_HEADER_HASH: sha256-HNThw9tamHVjliRUVFL1Tj2ygt66h65daqxw6HcUS5I=
-          EXPECTED_HEADER_FILENAME: linux-cachyos-eac-headers-7.3.5-2-x86_64.pkg.tar.zst
+          EXPECTED_EAC_VERSION: 7.3.7-2
+          EXPECTED_KERNEL_HASH: sha256-F0tSYYjsobYz0JxiVoXHLpS7inQElZCSAFJGyK2CUT8=
+          EXPECTED_HEADERS_HASH: sha256-KTaJTo9D6PPK6Am0BeDYnh1IfO2i34+rwHSuJUw6U4I=
+          EXPECTED_KERNEL_FILENAME: linux-cachyos-eac-7.3.7-2-x86_64.pkg.tar.zst
+          EXPECTED_HEADERS_FILENAME: linux-cachyos-eac-headers-7.3.7-2-x86_64.pkg.tar.zst
           CACHYOS_PACKAGE_SIGNING_FINGERPRINT: 882DCFE48E2051D48E2562ABF3B607488DB35A47
         run: |
           set -euo pipefail
@@ -82,15 +84,20 @@ jobs:
           import urllib.request
           from pathlib import Path
 
-          repo_url = "https://mirrors.lansing2600.org/cachyos/repo/x86_64/cachyos"
-          expected_version = os.environ["EXPECTED_HEADER_VERSION"]
-          expected_filename = os.environ["EXPECTED_HEADER_FILENAME"]
-          if expected_filename != f"linux-cachyos-eac-headers-{expected_version}-x86_64.pkg.tar.zst":
-              raise SystemExit("Pinned EAC header version and filename do not agree.")
+          repo_url = "https://cdn77.cachyos.org/repo/x86_64/cachyos"
+          expected_version = os.environ["EXPECTED_EAC_VERSION"]
+          expected_files = {
+              "kernel": os.environ["EXPECTED_KERNEL_FILENAME"],
+              "headers": os.environ["EXPECTED_HEADERS_FILENAME"],
+          }
+          expected_names = {
+              "kernel": f"linux-cachyos-eac-{expected_version}-x86_64.pkg.tar.zst",
+              "headers": f"linux-cachyos-eac-headers-{expected_version}-x86_64.pkg.tar.zst",
+          }
+          if expected_files != expected_names:
+              raise SystemExit("Pinned EAC version and package filenames do not agree.")
 
           runner_temp = Path(os.environ["RUNNER_TEMP"])
-          archive_path = runner_temp / expected_filename
-          signature_path = Path(str(archive_path) + ".sig")
           user_agent = "https://github.com/xddxdd/nix-cachyos-kernel updater"
 
           def download(url, destination, *, minimum_size, maximum_size, magic=None):
@@ -116,41 +123,65 @@ jobs:
                       )
               print(f"Downloaded {destination.name}: {size} bytes ({content_type})")
 
-          # Download both signed objects first. GPG verification runs before
-          # comparing the digest so a changed mirror object is never trusted merely
-          # because its observed hash is copied into the Nix expression.
-          download(
-              f"{repo_url}/{expected_filename}",
-              archive_path,
-              minimum_size=75 * 1024 * 1024,
-              maximum_size=250 * 1024 * 1024,
-              magic=b"\x28\xb5\x2f\xfd",
-          )
-          download(
-              f"{repo_url}/{expected_filename}.sig",
-              signature_path,
-              minimum_size=256,
-              maximum_size=16 * 1024,
-          )
+          size_limits = {
+              "kernel": {
+                  "minimum_size": 120 * 1024 * 1024,
+                  "maximum_size": 200 * 1024 * 1024,
+              },
+              "headers": {
+                  "minimum_size": 75 * 1024 * 1024,
+                  "maximum_size": 100 * 1024 * 1024,
+              },
+          }
+          hashes = {}
+          for name, filename in expected_files.items():
+              archive_path = runner_temp / filename
+              signature_path = Path(str(archive_path) + ".sig")
+              download(
+                  f"{repo_url}/{filename}",
+                  archive_path,
+                  **size_limits[name],
+                  magic=b"\x28\xb5\x2f\xfd",
+              )
+              download(
+                  f"{repo_url}/{filename}.sig",
+                  signature_path,
+                  minimum_size=256,
+                  maximum_size=16 * 1024,
+              )
 
-          digest = hashlib.sha256()
-          with archive_path.open("rb") as archive:
-              for block in iter(lambda: archive.read(1024 * 1024), b""):
-                  digest.update(block)
-          archive_hash = "sha256-" + base64.b64encode(digest.digest()).decode("ascii")
-          (runner_temp / "cachyos-eac-headers.sha256").write_text(archive_hash + "\n", encoding="ascii")
-          print(f"Downloaded pinned CachyOS EAC headers archive: {archive_path}")
-          print(f"Observed archive SHA-256 (not accepted until GPG passes): {archive_hash}")
+              digest = hashlib.sha256()
+              with archive_path.open("rb") as archive:
+                  for block in iter(lambda: archive.read(1024 * 1024), b""):
+                      digest.update(block)
+              hashes[name] = "sha256-" + base64.b64encode(digest.digest()).decode("ascii")
+              print(
+                  f"Observed {name} SHA-256 (not accepted until GPG passes): "
+                  f"{hashes[name]}"
+              )
+
+          for name, digest in hashes.items():
+              (runner_temp / f"cachyos-eac-{name}.sha256").write_text(
+                  digest + "\n", encoding="ascii"
+              )
           PY
 
-          gpg --batch --verify "$RUNNER_TEMP/$EXPECTED_HEADER_FILENAME.sig" "$RUNNER_TEMP/$EXPECTED_HEADER_FILENAME"
+          # Verify both detached signatures before comparing either digest.
+          gpg --batch --verify "$RUNNER_TEMP/$EXPECTED_KERNEL_FILENAME.sig" "$RUNNER_TEMP/$EXPECTED_KERNEL_FILENAME"
+          gpg --batch --verify "$RUNNER_TEMP/$EXPECTED_HEADERS_FILENAME.sig" "$RUNNER_TEMP/$EXPECTED_HEADERS_FILENAME"
 
-          actual_hash="$(cat "$RUNNER_TEMP/cachyos-eac-headers.sha256")"
-          if [[ "$actual_hash" != "$EXPECTED_HEADER_HASH" ]]; then
-            echo "::error::Authentic CachyOS EAC headers archive hash differs from the pinned Nix hash: expected=$EXPECTED_HEADER_HASH actual=$actual_hash"
+          actual_kernel_hash="$(cat "$RUNNER_TEMP/cachyos-eac-kernel.sha256")"
+          if [[ "$actual_kernel_hash" != "$EXPECTED_KERNEL_HASH" ]]; then
+            echo "::error::Authentic CachyOS EAC kernel archive hash differs from the pinned Nix hash: expected=$EXPECTED_KERNEL_HASH actual=$actual_kernel_hash"
             exit 1
           fi
-          echo "Pinned EAC headers SHA-256 and detached CachyOS package signature verified."
+
+          actual_headers_hash="$(cat "$RUNNER_TEMP/cachyos-eac-headers.sha256")"
+          if [[ "$actual_headers_hash" != "$EXPECTED_HEADERS_HASH" ]]; then
+            echo "::error::Authentic CachyOS EAC headers archive hash differs from the pinned Nix hash: expected=$EXPECTED_HEADERS_HASH actual=$actual_headers_hash"
+            exit 1
+          fi
+          echo "Both official EAC archives passed CachyOS detached PGP signature and pinned SHA-256 verification."
 
       - name: Fetch and verify the official CachyOS EAC binaries
         id: eac

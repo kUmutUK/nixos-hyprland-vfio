@@ -1824,26 +1824,33 @@ cache_doc_requirements = [
     ("publisher cachix-action", "cachix-action" in CACHE_WORKFLOW),
     ("publisher token secret", "secrets.CACHIX_AUTH_TOKEN" in CACHE_WORKFLOW),
     ("publisher official-artifact description", "official CachyOS EAC artifacts" in CACHE_WORKFLOW),
-    ("publisher pinned EAC header version", "EXPECTED_HEADER_VERSION: 7.3.5-2" in CACHE_WORKFLOW),
-    ("publisher pinned EAC header filename", "EXPECTED_HEADER_FILENAME: linux-cachyos-eac-headers-7.3.5-2-x86_64.pkg.tar.zst" in CACHE_WORKFLOW),
-    ("publisher pinned EAC header SHA-256", "EXPECTED_HEADER_HASH: sha256-HNThw9tamHVjliRUVFL1Tj2ygt66h65daqxw6HcUS5I=" in CACHE_WORKFLOW),
+    ("publisher pinned EAC version", "EXPECTED_EAC_VERSION: 7.3.7-2" in CACHE_WORKFLOW),
+    ("publisher pinned EAC kernel filename", "EXPECTED_KERNEL_FILENAME: linux-cachyos-eac-7.3.7-2-x86_64.pkg.tar.zst" in CACHE_WORKFLOW),
+    ("publisher pinned EAC headers filename", "EXPECTED_HEADERS_FILENAME: linux-cachyos-eac-headers-7.3.7-2-x86_64.pkg.tar.zst" in CACHE_WORKFLOW),
+    ("publisher pinned EAC kernel SHA-256", "EXPECTED_KERNEL_HASH: sha256-F0tSYYjsobYz0JxiVoXHLpS7inQElZCSAFJGyK2CUT8=" in CACHE_WORKFLOW),
+    ("publisher pinned EAC headers SHA-256", "EXPECTED_HEADERS_HASH: sha256-KTaJTo9D6PPK6Am0BeDYnh1IfO2i34+rwHSuJUw6U4I=" in CACHE_WORKFLOW),
     ("publisher upstream CachyOS updater User-Agent", 'user_agent = "https://github.com/xddxdd/nix-cachyos-kernel updater"' in CACHE_WORKFLOW),
-    ("publisher uses the healthy listed CachyOS mirror", 'repo_url = "https://mirrors.lansing2600.org/cachyos/repo/x86_64/cachyos"' in CACHE_WORKFLOW),
-    ("publisher rejects HTML and validates the Zstandard archive", 'response.headers.get_content_type()' in CACHE_WORKFLOW and 'minimum_size=75 * 1024 * 1024' in CACHE_WORKFLOW and 'magic=b"\\x28\\xb5\\x2f\\xfd"' in CACHE_WORKFLOW),
-    ("publisher validates pinned EAC archive hash after signature verification", "Authentic CachyOS EAC headers archive hash differs from the pinned Nix hash" in CACHE_WORKFLOW and CACHE_WORKFLOW.index("gpg --batch --verify") < CACHE_WORKFLOW.index('actual_hash="$(cat "$RUNNER_TEMP/cachyos-eac-headers.sha256")"')),
-    ("publisher verifies detached CachyOS package signature before accepting the hash", "gpg --batch --verify" in CACHE_WORKFLOW),
+    ("publisher uses official CDN77 mirror", 'repo_url = "https://cdn77.cachyos.org/repo/x86_64/cachyos"' in CACHE_WORKFLOW),
+    ("publisher rejects HTML and validates both Zstandard archives", 'response.headers.get_content_type()' in CACHE_WORKFLOW and '120 * 1024 * 1024' in CACHE_WORKFLOW and 'minimum_size=75 * 1024 * 1024' in CACHE_WORKFLOW and 'magic=b' in CACHE_WORKFLOW),
+    ("publisher verifies both detached signatures before comparing hashes", 'gpg --batch --verify "$RUNNER_TEMP/$EXPECTED_KERNEL_FILENAME.sig"' in CACHE_WORKFLOW and 'gpg --batch --verify "$RUNNER_TEMP/$EXPECTED_HEADERS_FILENAME.sig"' in CACHE_WORKFLOW and CACHE_WORKFLOW.index('gpg --batch --verify "$RUNNER_TEMP/$EXPECTED_HEADERS_FILENAME.sig"') < CACHE_WORKFLOW.index('actual_kernel_hash="$(cat "$RUNNER_TEMP/cachyos-eac-kernel.sha256")"')),
+    ("publisher validates authenticated kernel hash", "Authentic CachyOS EAC kernel archive hash differs from the pinned Nix hash" in CACHE_WORKFLOW),
+    ("publisher validates authenticated headers hash", "Authentic CachyOS EAC headers archive hash differs from the pinned Nix hash" in CACHE_WORKFLOW),
     ("publisher does not depend on mutable CachyOS package database", "cachyos.db" not in CACHE_WORKFLOW),
     (
         "read-only EAC verification workflow uses the same pinned header gate",
-        "EXPECTED_HEADER_VERSION: 7.3.5-2" in KERNEL_BUILD
-        and "EXPECTED_HEADER_HASH: sha256-HNThw9tamHVjliRUVFL1Tj2ygt66h65daqxw6HcUS5I=" in KERNEL_BUILD
+        "EXPECTED_EAC_VERSION: 7.3.7-2" in KERNEL_BUILD
+        "EXPECTED_KERNEL_HASH: sha256-F0tSYYjsobYz0JxiVoXHLpS7inQElZCSAFJGyK2CUT8=" in KERNEL_BUILD
+        and "EXPECTED_HEADERS_HASH: sha256-KTaJTo9D6PPK6Am0BeDYnh1IfO2i34+rwHSuJUw6U4I=" in KERNEL_BUILD
         and 'user_agent = "https://github.com/xddxdd/nix-cachyos-kernel updater"' in KERNEL_BUILD
-        and 'repo_url = "https://mirrors.lansing2600.org/cachyos/repo/x86_64/cachyos"' in KERNEL_BUILD
+        and 'repo_url = "https://cdn77.cachyos.org/repo/x86_64/cachyos"' in KERNEL_BUILD
         and 'response.headers.get_content_type()' in KERNEL_BUILD
         and 'minimum_size=75 * 1024 * 1024' in KERNEL_BUILD
+        and "Authentic CachyOS EAC kernel archive hash differs from the pinned Nix hash" in KERNEL_BUILD
         and "Authentic CachyOS EAC headers archive hash differs from the pinned Nix hash" in KERNEL_BUILD
+        and 'gpg --batch --verify "$RUNNER_TEMP/$EXPECTED_KERNEL_FILENAME.sig"' in KERNEL_BUILD
+        and 'gpg --batch --verify "$RUNNER_TEMP/$EXPECTED_HEADERS_FILENAME.sig"' in KERNEL_BUILD
         and "gpg --batch --verify" in KERNEL_BUILD
-        and KERNEL_BUILD.index("gpg --batch --verify") < KERNEL_BUILD.index('actual_hash="$(cat "$RUNNER_TEMP/cachyos-eac-headers.sha256")"')
+        and KERNEL_BUILD.index('gpg --batch --verify "$RUNNER_TEMP/$EXPECTED_HEADERS_FILENAME.sig"') < KERNEL_BUILD.index('actual_kernel_hash="$(cat "$RUNNER_TEMP/cachyos-eac-kernel.sha256")"')
         and "cachyos.db" not in KERNEL_BUILD,
     ),
     ("publisher EAC kernel outputs selector", ".#cachyos-eac-kernel^*" in CACHE_WORKFLOW),
@@ -1863,7 +1870,7 @@ cache_doc_requirements = [
     ("Cachix guide EAC package", "linux-cachyos-eac" in CACHE_GUIDE),
     ("Cachix guide daily kernel", "daily kernel" in CACHE_GUIDE),
     ("Cachix guide primary/default kernel", "primary/default kernel" in CACHE_GUIDE),
-    ("Cachix guide EAC version", "7.3.5-2" in CACHE_GUIDE),
+    ("Cachix guide EAC version", "7.3.7-2" in CACHE_GUIDE),
     ("Cachix guide EFI signature verification", "sbverify --cert" in CACHE_GUIDE),
     ("Cachix guide excludes daily build/publish", "build or publish the primary daily kernel" in CACHE_GUIDE),
     ("Cachix store-path signature explanation", "Cachix signatures authenticate Nix store paths only" in CACHE_GUIDE),
@@ -2069,8 +2076,12 @@ require(
 require(
     'specialisation."eac-cachyos-signed".configuration' in FLAKE
     and 'cachyosEacPackages = cachyosPkgs.callPackage "${cachyos-kernel}/eac/default.nix" {' in FLAKE
-    and 'cachyosEacHeaderHash = "sha256-HNThw9tamHVjliRUVFL1Tj2ygt66h65daqxw6HcUS5I=";' in FLAKE
-    and 'if args.url == cachyosEacHeaderUrl then' in FLAKE
+    and 'cachyosEacVersion = "7.3.7-2";' in FLAKE
+    and 'cachyosEacKernelHash = "sha256-F0tSYYjsobYz0JxiVoXHLpS7inQElZCSAFJGyK2CUT8=";' in FLAKE
+    and 'cachyosEacHeadersHash = "sha256-KTaJTo9D6PPK6Am0BeDYnh1IfO2i34+rwHSuJUw6U4I=";' in FLAKE
+    and 'cachyosEacLib =' in FLAKE
+    and 'sourceVersions."linux-cachyos-eac"' in FLAKE
+    and 'sourceVersions."linux-cachyos-eac-headers"' in FLAKE
     and 'cachyosEacKernelPackages = cachyosEacPackages.linuxPackages-cachyos-eac;' in FLAKE
     and 'boot.kernelPackages = lib.mkForce cachyosEacKernelPackages;' in FLAKE
     and 'boot.kernelPatches = lib.mkForce [ ];' in FLAKE
@@ -2091,25 +2102,29 @@ require(
     and ".#cachyos-eac-systemd-boot" in KERNEL_BUILD
     and "sbverify --cert" in KERNEL_BUILD
     and "sbverify --cert" in CACHE_WORKFLOW
-    and "Verify the pinned EAC headers archive and CachyOS package signature" in CACHE_WORKFLOW
-    and "Verify the pinned EAC headers archive and CachyOS package signature" in KERNEL_BUILD
-    and "EXPECTED_HEADER_VERSION: 7.3.5-2" in CACHE_WORKFLOW
-    and "EXPECTED_HEADER_VERSION: 7.3.5-2" in KERNEL_BUILD
+    and "Verify the official CachyOS EAC kernel and headers package signatures" in CACHE_WORKFLOW
+    and "Verify the official CachyOS EAC kernel and headers package signatures" in KERNEL_BUILD
+    and "EXPECTED_EAC_VERSION: 7.3.7-2" in CACHE_WORKFLOW
+    and "EXPECTED_EAC_VERSION: 7.3.7-2" in KERNEL_BUILD
+    and "Authentic CachyOS EAC kernel archive hash differs from the pinned Nix hash" in CACHE_WORKFLOW
     and "Authentic CachyOS EAC headers archive hash differs from the pinned Nix hash" in CACHE_WORKFLOW
+        and "Authentic CachyOS EAC kernel archive hash differs from the pinned Nix hash" in KERNEL_BUILD
     and "Authentic CachyOS EAC headers archive hash differs from the pinned Nix hash" in KERNEL_BUILD
-    and CACHE_WORKFLOW.index("gpg --batch --verify") < CACHE_WORKFLOW.index('actual_hash="$(cat "$RUNNER_TEMP/cachyos-eac-headers.sha256")"')
-    and KERNEL_BUILD.index("gpg --batch --verify") < KERNEL_BUILD.index('actual_hash="$(cat "$RUNNER_TEMP/cachyos-eac-headers.sha256")"')
+        and 'gpg --batch --verify "$RUNNER_TEMP/$EXPECTED_KERNEL_FILENAME.sig"' in KERNEL_BUILD
+        and 'gpg --batch --verify "$RUNNER_TEMP/$EXPECTED_HEADERS_FILENAME.sig"' in KERNEL_BUILD
+    and CACHE_WORKFLOW.index('gpg --batch --verify "$RUNNER_TEMP/$EXPECTED_HEADERS_FILENAME.sig"') < CACHE_WORKFLOW.index('actual_kernel_hash="$(cat "$RUNNER_TEMP/cachyos-eac-kernel.sha256")"')
+        and KERNEL_BUILD.index('gpg --batch --verify "$RUNNER_TEMP/$EXPECTED_HEADERS_FILENAME.sig"') < KERNEL_BUILD.index('actual_kernel_hash="$(cat "$RUNNER_TEMP/cachyos-eac-kernel.sha256")"')
     and "cachyos.db" not in CACHE_WORKFLOW
     and "cachyos.db" not in KERNEL_BUILD
-    and 'cachyosEacMirrorRepo = "https://mirrors.lansing2600.org/cachyos/repo/x86_64/cachyos/"' in FLAKE
-    and "nixpkgs.lib.hasPrefix cachyosEacUpstreamRepo args.url" in FLAKE
-    and "nixpkgs.lib.removePrefix cachyosEacUpstreamRepo args.url" in FLAKE
+    and 'cachyosEacMirrorRepo = "https://cdn77.cachyos.org/repo/x86_64/cachyos/"' in FLAKE
+    and "cachyosPkgs.lib.hasPrefix cachyosEacUpstreamRepo args.url" in FLAKE
+    and "cachyosPkgs.lib.removePrefix cachyosEacUpstreamRepo args.url" in FLAKE
     and 'CACHYOS_PACKAGE_SIGNING_FINGERPRINT: 882DCFE48E2051D48E2562ABF3B607488DB35A47' in CACHE_WORKFLOW
     and 'CACHYOS_PACKAGE_SIGNING_FINGERPRINT: 882DCFE48E2051D48E2562ABF3B607488DB35A47' in KERNEL_BUILD
     and "gpg --batch --verify" in CACHE_WORKFLOW
     and "gpg --batch --verify" in KERNEL_BUILD
     and "CachyOS EAC CA" in EAC_KERNEL_GUIDE
-    and "7.3.5-2" in EAC_KERNEL_GUIDE
+    and "7.3.7-2" in EAC_KERNEL_GUIDE
     and "Do not enable Secure Boot from this change alone" in EAC_KERNEL_GUIDE
     and "sign/re-sign either binary" in EAC_KERNEL_GUIDE
     and "does not compile a custom kernel" in EAC_KERNEL_GUIDE
