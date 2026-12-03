@@ -63,16 +63,14 @@
           bbr3 = true;
           inherit kcfi;
         };
-      /*
-       * TEMPORARILY DISABLED FOR THE SCX-ONLY HOST REBUILD.
-       * Restore this daily/default kernel package set after SCX boot and
-       * scheduler validation:
-      rtBoreLtoV3KernelPackagesFor =
-        kcfi:
-        cachyosKernelHelpers.kernelModuleLLVMOverride (
-          cachyosPkgs.linuxKernel.packagesFor (rtBoreLtoV3KernelFor kcfi)
-        );
-      */
+      # TEMPORARILY DISABLED FOR THE SCX-ONLY HOST REBUILD.
+      # Restore this daily/default kernel package set after SCX boot and
+      # scheduler validation:
+      # rtBoreLtoV3KernelPackagesFor =
+      #   kcfi:
+      #   cachyosKernelHelpers.kernelModuleLLVMOverride (
+      #     cachyosPkgs.linuxKernel.packagesFor (rtBoreLtoV3KernelFor kcfi)
+      #   );
 
       # Diagnostic variant for the sched_ext BPF cpumask allocation failures
       # observed with the reference host's 12 online CPUs and NR_CPUS=8192.
@@ -102,63 +100,62 @@
           cachyosPkgs.linuxKernel.packagesFor (rtBoreLtoV3ScxTestKernelFor kcfi)
         );
 
-      /*
-       * TEMPORARILY DISABLED FOR THE SCX-ONLY HOST REBUILD.
-       * The EAC profile definition is retained here for easy restoration after
-       * the SCX test; it is not evaluated or built while this block is commented.
-            # Derive the EAC profile from the same pinned RT-Bore-LTO source.
-            # Signing credentials and firmware keys are deliberately not stored here.
-            eacKernelStructuredExtraConfig = with cachyosPkgs.lib.kernel; {
-              SECURITY_LOCKDOWN_LSM = yes;
-              SECURITY_LOCKDOWN_LSM_EARLY = yes;
-              # Do NOT force lockdown/module-signature enforcement yet. The Nix-built
-              # modules are not signed with a key the kernel trusts, so enforcing
-              # signatures rejects every initrd module (autofs4: "Key was rejected by
-              # service"), the NVMe/LUKS devices never appear, and the host drops to
-              # an emergency shell with dead USB input. Enforce only after a
-              # controlled signing pipeline exists (docs/EAC-RT-BORE-LTO.md).
-              LOCK_DOWN_KERNEL_FORCE_NONE = cachyosPkgs.lib.mkForce yes;
-              LOCK_DOWN_KERNEL_FORCE_INTEGRITY = cachyosPkgs.lib.mkForce no;
-              LOCK_DOWN_KERNEL_FORCE_CONFIDENTIALITY = no;
-      
-              BPF_SYSCALL = yes;
-              BPF_LSM = yes;
-      
-              MODULE_SIG = yes;
-              MODULE_SIG_ALL = yes;
-              MODULE_SIG_FORCE = cachyosPkgs.lib.mkForce no;
-              MODULE_SIG_SHA512 = yes;
-              MODULE_SIG_HASH = freeform "sha512";
-              INTEGRITY_MACHINE_KEYRING = cachyosPkgs.lib.mkForce no;
-              SECONDARY_TRUSTED_KEYRING = yes;
-              SECONDARY_TRUSTED_KEYRING_SIGNED_BY_BUILTIN = yes;
-      
-              HIBERNATION = no;
-              ACPI_TABLE_UPGRADE = no;
-              IOMMU_DEFAULT_PASSTHROUGH = no;
-              PCI_ACS_OVERRIDE = no;
-      
-              LOCALVERSION = freeform "-cachyos-lto-eac";
-            };
-            rtBoreLtoV3EacKernelFor =
-              kcfi:
-              let
-                baseKernel = cachyos-kernel.legacyPackages.${system}.linux-cachyos-rt-bore-lto;
-              in
-              baseKernel.override {
-                pname = "linux-cachyos-rt-bore-lto-eac";
-                modDirVersion = "${baseKernel.version}-cachyos-lto-eac";
-                processorOpt = "x86_64-v3";
-                bbr3 = true;
-                inherit kcfi;
-                structuredExtraConfig = eacKernelStructuredExtraConfig;
-              };
-            rtBoreLtoV3EacKernelPackagesFor =
-              kcfi:
-              cachyosKernelHelpers.kernelModuleLLVMOverride (
-                cachyosPkgs.linuxKernel.packagesFor (rtBoreLtoV3EacKernelFor kcfi)
-              );
-       */
+      # TEMPORARILY DISABLED FOR THE SCX-ONLY HOST REBUILD.
+      # The EAC profile definition is retained here for easy restoration after
+      # the SCX test; it is not evaluated or built while these lines are commented.
+      # # Derive the EAC profile from the same pinned RT-Bore-LTO source.
+      # # Signing credentials and firmware keys are deliberately not stored here.
+      # eacKernelStructuredExtraConfig = with cachyosPkgs.lib.kernel; {
+      #   SECURITY_LOCKDOWN_LSM = yes;
+      #   SECURITY_LOCKDOWN_LSM_EARLY = yes;
+      #   # Do NOT force lockdown/module-signature enforcement yet. The Nix-built
+      #   # modules are not signed with a key the kernel trusts, so enforcing
+      #   # signatures rejects every initrd module (autofs4: "Key was rejected by
+      #   # service"), the NVMe/LUKS devices never appear, and the host drops to
+      #   # an emergency shell with dead USB input. Enforce only after a
+      #   # controlled signing pipeline exists (docs/EAC-RT-BORE-LTO.md).
+      #   LOCK_DOWN_KERNEL_FORCE_NONE = cachyosPkgs.lib.mkForce yes;
+      #   LOCK_DOWN_KERNEL_FORCE_INTEGRITY = cachyosPkgs.lib.mkForce no;
+      #   LOCK_DOWN_KERNEL_FORCE_CONFIDENTIALITY = no;
+      #       
+      #   BPF_SYSCALL = yes;
+      #   BPF_LSM = yes;
+      #       
+      #   MODULE_SIG = yes;
+      #   MODULE_SIG_ALL = yes;
+      #   MODULE_SIG_FORCE = cachyosPkgs.lib.mkForce no;
+      #   MODULE_SIG_SHA512 = yes;
+      #   MODULE_SIG_HASH = freeform "sha512";
+      #   INTEGRITY_MACHINE_KEYRING = cachyosPkgs.lib.mkForce no;
+      #   SECONDARY_TRUSTED_KEYRING = yes;
+      #   SECONDARY_TRUSTED_KEYRING_SIGNED_BY_BUILTIN = yes;
+      #       
+      #   HIBERNATION = no;
+      #   ACPI_TABLE_UPGRADE = no;
+      #   IOMMU_DEFAULT_PASSTHROUGH = no;
+      #   PCI_ACS_OVERRIDE = no;
+      #       
+      #   LOCALVERSION = freeform "-cachyos-lto-eac";
+      # };
+      # rtBoreLtoV3EacKernelFor =
+      #   kcfi:
+      #   let
+      #     baseKernel = cachyos-kernel.legacyPackages.${system}.linux-cachyos-rt-bore-lto;
+      #   in
+      #   baseKernel.override {
+      #     pname = "linux-cachyos-rt-bore-lto-eac";
+      #     modDirVersion = "${baseKernel.version}-cachyos-lto-eac";
+      #     processorOpt = "x86_64-v3";
+      #     bbr3 = true;
+      #     inherit kcfi;
+      #     structuredExtraConfig = eacKernelStructuredExtraConfig;
+      #   };
+      # rtBoreLtoV3EacKernelPackagesFor =
+      #   kcfi:
+      #   cachyosKernelHelpers.kernelModuleLLVMOverride (
+      #     cachyosPkgs.linuxKernel.packagesFor (rtBoreLtoV3EacKernelFor kcfi)
+      #   );
+      #        */
       # LSFG-VK v2 is licensed CC BY-NC-ND 4.0, so allow it explicitly for this
       # standalone package output while keeping the main package set unchanged.
       pkgsUnfree = import nixpkgs {
@@ -209,31 +206,29 @@
                 );
               };
 
-            /*
-             * TEMPORARILY DISABLED FOR THE SCX-ONLY HOST REBUILD.
-             * Restore this EAC specialisation after the SCX test is complete:
-             * # EAC experiments use a separate, explicitly selectable RT-Bore-LTO profile.
-             * specialisation."eac-rt-bore-lto".configuration =
-             * { config, lib, ... }:
-             * {
-             * boot.kernelPackages = lib.mkForce (rtBoreLtoV3EacKernelPackagesFor config.kumutuk.host.kernelKcfi);
-             * 
-             * # Preserve AppArmor, keep the lockdown LSM available (not enforced), and keep BPF last.
-             * security.lsm = lib.mkForce [
-             * "landlock"
-             * "lockdown"
-             * "yama"
-             * "integrity"
-             * "apparmor"
-             * "bpf"
-             * ];
-             * 
-             * boot.kernelParams = lib.mkAfter [
-             * "iommu.passthrough=0"
-             * "sysctl.kernel.kexec_load_disabled=1"
-             * ];
-             * };
-             */
+            # TEMPORARILY DISABLED FOR THE SCX-ONLY HOST REBUILD.
+            # Restore this EAC specialisation after the SCX test is complete:
+            # EAC experiments use a separate, explicitly selectable RT-Bore-LTO profile.
+            # specialisation."eac-rt-bore-lto".configuration =
+            #   { config, lib, ... }:
+            #   {
+            #     boot.kernelPackages = lib.mkForce (rtBoreLtoV3EacKernelPackagesFor config.kumutuk.host.kernelKcfi);
+            #
+            #     # Preserve AppArmor, keep the lockdown LSM available (not enforced), and keep BPF last.
+            #     security.lsm = lib.mkForce [
+            #       "landlock"
+            #       "lockdown"
+            #       "yama"
+            #       "integrity"
+            #       "apparmor"
+            #       "bpf"
+            #     ];
+            #
+            #     boot.kernelParams = lib.mkAfter [
+            #       "iommu.passthrough=0"
+            #       "sysctl.kernel.kexec_load_disabled=1"
+            #     ];
+            #   };
             # Hyprland, its companion tools, and xdg-desktop-portal-hyprland
             # come from the same nixpkgs revision to keep their ABI consistent.
             # Keep shared system packages declared in configuration.nix only;
