@@ -157,8 +157,10 @@
 
             environment.systemPackages = with pkgs; [
               efibootmgr
+              openssl
               sbctl
               sbsigntools
+              tpm2-tools
             ];
 
             # Use CachyOS's official prebuilt EAC kernel. Its kernel image and
