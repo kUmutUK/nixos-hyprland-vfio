@@ -1829,7 +1829,7 @@ cache_doc_requirements = [
     ("publisher pinned EAC header SHA-256", "EXPECTED_HEADER_HASH: sha256-HNThw9tamHVjliRUVFL1Tj2ygt66h65daqxw6HcUS5I=" in CACHE_WORKFLOW),
     ("publisher upstream CachyOS updater User-Agent", 'user_agent = "https://github.com/xddxdd/nix-cachyos-kernel updater"' in CACHE_WORKFLOW),
     ("publisher uses the healthy listed CachyOS mirror", 'repo_url = "https://mirrors.lansing2600.org/cachyos/repo/x86_64/cachyos"' in CACHE_WORKFLOW),
-    ("publisher rejects HTML and validates the Zstandard archive", 'response.headers.get_content_type()' in CACHE_WORKFLOW and 'minimum_size=75 * 1024 * 1024' in CACHE_WORKFLOW and 'magic=b"\\\\x28\\\\xb5\\\\x2f\\\\xfd"' in CACHE_WORKFLOW),
+    ("publisher rejects HTML and validates the Zstandard archive", 'response.headers.get_content_type()' in CACHE_WORKFLOW and 'minimum_size=75 * 1024 * 1024' in CACHE_WORKFLOW and 'magic=b"\\x28\\xb5\\x2f\\xfd"' in CACHE_WORKFLOW),
     ("publisher validates pinned EAC archive hash after signature verification", "Authentic CachyOS EAC headers archive hash differs from the pinned Nix hash" in CACHE_WORKFLOW and CACHE_WORKFLOW.index("gpg --batch --verify") < CACHE_WORKFLOW.index('actual_hash="$(cat "$RUNNER_TEMP/cachyos-eac-headers.sha256")"')),
     ("publisher verifies detached CachyOS package signature before accepting the hash", "gpg --batch --verify" in CACHE_WORKFLOW),
     ("publisher does not depend on mutable CachyOS package database", "cachyos.db" not in CACHE_WORKFLOW),
