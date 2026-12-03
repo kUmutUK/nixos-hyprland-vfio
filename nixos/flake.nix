@@ -276,6 +276,9 @@
         mako-renderer = makoRendererPackage;
         helium = heliumPackage;
         kernel-manager = kernelManagerPackage;
+        # Cache the actual primary/default kernel selected by the NixOS module graph.
+        # This excludes the opt-in EAC specialisation and both inactive alternatives.
+        cachyos-main-kernel = nixosConfigurations.nixos.config.boot.kernelPackages.kernel;
         cachyos-eac-kernel = cachyosEacPackages.linux-cachyos-eac;
         cachyos-eac-systemd-boot = cachyosEacSignedBootloader;
         cachyos-eac-signing-key = cachyosEacSigningKey;

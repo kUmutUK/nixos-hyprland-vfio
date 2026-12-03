@@ -29,15 +29,14 @@ jobs:
       - name: Install Nix
         uses: DeterminateSystems/nix-installer-action@3138316df39ed29be04236d7ffc686fa525866aa
 
-      - name: Consume the project's Cachix kernel cache (read-only)
-        # No upstream binary cache publishes this ThinLTO kernel; the
-        # project's own Cachix cache populated by `cache.yml` does. A cache
-        # hit proves that exact derivation already compiled in a previous
-        # run, so substitution keeps this workflow an honest release gate:
-        # a kernel configuration or input change produces a different store
-        # path, misses the cache, and compiles as before. The public key is
-        # pinned in this file instead of fetched at run time so the CI trust
-        # root stays reviewable in the repository.
+      - name: Consume the project's Cachix main-kernel cache (read-only)
+        # The dedicated manual `cache-main-kernel.yml` workflow builds and
+        # publishes only the primary/default RT-Bore-LTO kernel outputs.
+        # A cache hit proves that exact derivation was built previously;
+        # a kernel configuration or input change creates a different store
+        # path, misses this cache, and is compiled as part of this full build.
+        # The EAC publisher is independent and never supplies the daily kernel.
+        # Pin the cache key here so the CI trust root remains reviewable.
         run: |
           sudo mkdir -p /etc/nix
           {

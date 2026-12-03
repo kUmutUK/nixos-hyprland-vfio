@@ -1,0 +1,160 @@
+name: CachyOS main kernel binary cache (manual)
+
+# Build and publish only the primary/default RT-Bore-LTO kernel selected by
+# the NixOS configuration. The official EAC binary publisher is independent.
+# Cachix signatures authenticate Nix store paths; this workflow does not EFI-sign
+# the main kernel and does not change any firmware Secure Boot settings.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cache-push-main-kernel-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  push-kernel:
+    name: Build and publish only the primary daily kernel
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    outputs:
+      kernel_outputs: ${{ steps.main.outputs.kernel_outputs }}
+      kernel: ${{ steps.main.outputs.kernel }}
+      kernel_version: ${{ steps.main.outputs.kernel_version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install Nix
+        uses: DeterminateSystems/nix-installer-action@3138316df39ed29be04236d7ffc686fa525866aa
+
+      - name: Verify Cachix write token is configured
+        env:
+          CACHIX_AUTH_TOKEN: ${{ secrets.CACHIX_AUTH_TOKEN }}
+        run: |
+          set -euo pipefail
+          if [ -z "${CACHIX_AUTH_TOKEN}" ]; then
+            echo "::error::Add a Cachix write token as the CACHIX_AUTH_TOKEN GitHub Actions secret."
+            exit 1
+          fi
+          echo "Cachix write token is present."
+
+      - name: Consume existing main-kernel Cachix outputs (read-only)
+        run: |
+          sudo mkdir -p /etc/nix
+          {
+            echo 'extra-substituters = https://kumutuk-nixos-hyprland-vfio.cachix.org'
+            echo 'extra-trusted-public-keys = kumutuk-nixos-hyprland-vfio.cachix.org-1:wgWsd619A9+2Mj+iEDABPbnIB1YqJnVJWt2D7Bv9JTQ='
+          } | sudo tee -a /etc/nix/nix.conf
+          sudo systemctl restart nix-daemon
+
+      - name: Report available disk space
+        run: df -h "$GITHUB_WORKSPACE" "$RUNNER_TEMP"
+
+      - name: Build and validate only the selected primary kernel outputs
+        id: main
+        working-directory: nixos
+        run: |
+          set -euo pipefail
+
+          kernel_pname="$(nix eval --raw --no-update-lock-file '.#cachyos-main-kernel.pname')"
+          kernel_version="$(nix eval --raw --no-update-lock-file '.#nixosConfigurations.nixos.config.boot.kernelPackages.kernel.version')"
+          if [[ "$kernel_pname" != "linux-cachyos-rt-bore-lto-scx-test" ]]; then
+            echo "::error::The primary kernel changed unexpectedly: $kernel_pname"
+            exit 1
+          fi
+
+          kernel_out="$(nix build --no-link --print-out-paths --show-trace \
+            --no-update-lock-file '.#cachyos-main-kernel')"
+          kernel_outputs="$(nix build --no-link --print-out-paths --show-trace \
+            --no-update-lock-file '.#cachyos-main-kernel^*' | paste -sd ' ' -)"
+
+          test -s "$kernel_out/bzImage"
+          read -r -a kernel_output_paths <<< "$kernel_outputs"
+          if [[ "${#kernel_output_paths[@]}" -ne 3 ]]; then
+            echo "::error::Expected exactly three primary kernel outputs (out, dev, modules); received ${#kernel_output_paths[@]}."
+            exit 1
+          fi
+
+          kernel_out_found=false
+          for output in "${kernel_output_paths[@]}"; do
+            case "$output" in
+              /nix/store/*) ;;
+              *)
+                echo "::error::Unexpected primary kernel output path: $output"
+                exit 1
+                ;;
+            esac
+            test -e "$output"
+            if [[ "$output" == "$kernel_out" ]]; then
+              kernel_out_found=true
+            fi
+          done
+          if [[ "$kernel_out_found" != true ]]; then
+            echo "::error::The main kernel output was not included in its declared output set."
+            exit 1
+          fi
+
+          echo "Primary kernel: $kernel_pname"
+          echo "Primary kernel version: $kernel_version"
+          echo "Primary kernel output: $kernel_out"
+          echo "Declared kernel outputs: $kernel_outputs"
+          {
+            printf 'kernel=%s\n' "$kernel_out"
+            printf 'kernel_version=%s\n' "$kernel_version"
+            printf 'kernel_outputs=%s\n' "$kernel_outputs"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Publish primary kernel outputs and runtime closures
+        uses: cachix/cachix-action@38b082610b782e7e93e209c35fd730d399dee866 # v17
+        with:
+          name: kumutuk-nixos-hyprland-vfio
+          authToken: ${{ secrets.CACHIX_AUTH_TOKEN }}
+          skipAddingSubstituter: true
+          useDaemon: false
+          pathsToPush: ${{ steps.main.outputs.kernel_outputs }}
+
+      - name: Verify the lock file was not rewritten
+        run: |
+          if ! git diff --quiet -- nixos/flake.lock; then
+            echo "::error::flake.lock changed during the primary kernel cache publication."
+            git --no-pager diff -- nixos/flake.lock
+            exit 1
+          fi
+          echo "  flake.lock clean"
+
+      - name: Report remaining disk space
+        if: always()
+        run: df -h "$GITHUB_WORKSPACE" "$RUNNER_TEMP"
+
+  # Cachix action publishes paths in its post-job hook. This dependent job
+  # starts only after that hook has completed, preventing a publication race.
+  verify-cache:
+    name: Verify all three primary kernel outputs are cached
+    needs: push-kernel
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Install Nix
+        uses: DeterminateSystems/nix-installer-action@3138316df39ed29be04236d7ffc686fa525866aa
+
+      - name: Verify all primary kernel store paths are present in Cachix
+        env:
+          KERNEL_OUTPUTS: ${{ needs.push-kernel.outputs.kernel_outputs }}
+          KERNEL_VERSION: ${{ needs.push-kernel.outputs.kernel_version }}
+        run: |
+          set -euo pipefail
+          read -r -a kernel_output_paths <<< "$KERNEL_OUTPUTS"
+          if [[ "${#kernel_output_paths[@]}" -ne 3 ]]; then
+            echo "::error::Cachix verification expected three primary kernel outputs."
+            exit 1
+          fi
+
+          echo "Verifying primary kernel version: $KERNEL_VERSION"
+          for path in "${kernel_output_paths[@]}"; do
+            echo "Checking published Cachix path: $path"
+            nix path-info --store "https://kumutuk-nixos-hyprland-vfio.cachix.org" "$path" >/dev/null
+          done
+          echo "All three primary kernel outputs are available in Cachix."
