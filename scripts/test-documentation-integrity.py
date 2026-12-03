@@ -1866,7 +1866,7 @@ require(
     and "CI read-only kernel cache consumption" in CHANGELOG,
     "the README and Cachix guide must describe an EAC-only publisher, assert module-signing/EAC Kconfig before compilation, exclude the main kernel cache target, and preserve daemon-owned cache trust plus read-only CI consumption",
 )
-kernel_summary = next(kernel_summary = next(
+kernel_summary = next(
     (line for line in README.splitlines() if line.startswith("| Kernel |")),
     "",
 )
