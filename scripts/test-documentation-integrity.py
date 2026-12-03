@@ -1823,25 +1823,24 @@ require(
     and "CachyOS kernel binary cache (manual)" in README
     and "cachix-action" in CACHE_WORKFLOW
     and "secrets.CACHIX_AUTH_TOKEN" in CACHE_WORKFLOW
-    and 'specialisation."scx-cpumask-test".configuration.boot.kernelPackages.kernel.configfile' in CACHE_WORKFLOW
-    and 'specialisation."scx-cpumask-test".configuration.boot.kernelPackages.kernel^*' in CACHE_WORKFLOW
-    and "scx_outputs" in CACHE_WORKFLOW
-    and "CONFIG_NR_CPUS=128" in CACHE_WORKFLOW
-    and "require_disabled CONFIG_MAXSMP" in CACHE_WORKFLOW
-    and "CONFIG_SCHED_CLASS_EXT" in CACHE_WORKFLOW
-    and "Build and publish only the SCX cpumask test kernel" in CACHE_WORKFLOW
-    and "only the opt-in SCX cpumask diagnostic profile" in CACHE_WORKFLOW
-    and 'specialisation."eac-rt-bore-lto"' not in CACHE_WORKFLOW
+    and 'specialisation."eac-rt-bore-lto".configuration.boot.kernelPackages.kernel.configfile' in CACHE_WORKFLOW
+    and 'specialisation."eac-rt-bore-lto".configuration.boot.kernelPackages.kernel^*' in CACHE_WORKFLOW
+    and "eac_outputs" in CACHE_WORKFLOW
+    and "CONFIG_MODULE_SIG_HASH" in CACHE_WORKFLOW
+    and "CONFIG_MODULE_SIG_ALL" in CACHE_WORKFLOW
+    and "CONFIG_MODULE_SIG_FORCE" in CACHE_WORKFLOW
+    and "Build and publish only the EAC RT-Bore-LTO kernel" in CACHE_WORKFLOW
+    and 'specialisation."scx-cpumask-test"' not in CACHE_WORKFLOW
     and ".#nixosConfigurations.nixos.config.boot.kernelPackages.kernel^*" not in CACHE_WORKFLOW
     and "kernel_outputs" in CACHE_WORKFLOW
-    and "pathsToPush: ${{ steps.kernel.outputs.paths }}" in CACHE_WORKFLOW
-    and "Consume existing Cachix SCX test outputs (read-only)" in CACHE_WORKFLOW
-    and "SCX_KERNEL_DRV" in README
-    and 'specialisation."scx-cpumask-test"' in README
+    and "pathsToPush" in CACHE_WORKFLOW
+    and "Consume existing Cachix EAC outputs (read-only)" in CACHE_WORKFLOW
+    and "EAC_KERNEL_DRV" in README
+    and 'specialisation."eac-rt-bore-lto"' in README
     and "scx-cpumask-test" in CACHE_GUIDE
     and "daily/default kernel" in CACHE_GUIDE
     and "EAC specialisation" in CACHE_GUIDE
-    and "daily/default and EAC" in CACHE_GUIDE
+    and "main/default kernel" in CACHE_GUIDE
     and "nix build --dry-run --no-link --no-update-lock-file" in README
     and CACHE_URL in CACHE_WORKFLOW
     and CACHE_KEY in CACHE_WORKFLOW
@@ -1865,25 +1864,28 @@ require(
     and "Consume the project's Cachix kernel cache (read-only)" in KERNEL_BUILD
     and "Consume the project's Cachix kernel cache (read-only)" in FULL_SYSTEM_WORKFLOW
     and "CI read-only kernel cache consumption" in CHANGELOG,
-    "the README and Cachix guide must describe a one-profile SCX publisher, assert the test Kconfig before compilation, exclude default/EAC cache targets, and preserve daemon-owned cache trust plus read-only CI consumption",
+    "the README and Cachix guide must describe an EAC-only publisher, assert module-signing/EAC Kconfig before compilation, exclude the main kernel cache target, and preserve daemon-owned cache trust plus read-only CI consumption",
 )
-kernel_summary = next(
+kernel_summary = next(kernel_summary = next(
     (line for line in README.splitlines() if line.startswith("| Kernel |")),
     "",
 )
 validation_cache_note = README.partition(
-    "RT-Bore-LTO, SCX diagnostic profile, and active Flake lock (3 December 2026):"
+    "Main RT-Bore-LTO kernel, EAC-only build/cache selection, and active Flake lock (3 December 2026):"
 )[2].splitlines()[0]
 require(
-    "scx-cpumask-test" in kernel_summary
+    "linux-cachyos-rt-bore-lto-scx-test" in kernel_summary
     and "NR_CPUS=128" in kernel_summary
-    and "not yet hardware-validated" in kernel_summary
-    and "scx-cpumask-test" in validation_cache_note
-    and "no successful build/cache-publication" in validation_cache_note
-    and "daily/default and EAC" in validation_cache_note,
-    "README kernel summary and historical validation must identify the isolated SCX test profile and distinguish its unverified cache/host status from the daily and EAC kernels",
+    and "default boot entry" in kernel_summary
+    and "eac-rt-bore-lto" in kernel_summary
+    and "Bpfland 1.1.5" in validation_cache_note
+    and "retried" in validation_cache_note
+    and "no successful build/cache publication" in validation_cache_note.lower()
+    and "primary kernel" in validation_cache_note,
+    "README kernel summary and current validation note must identify the boot-tested primary kernel and distinguish its host smoke test from the still-pending EAC build/cache",
 )
 require(
+    "### Windows 11 template and the read-only host file share"require(
     "### Windows 11 template and the read-only host file share" in README
     and "Windows 11 template" in INSTALLATION
     and "win11.qcow2" in INSTALLATION
@@ -2032,8 +2034,8 @@ require(
     'specialisation."eac-rt-bore-lto".configuration' in FLAKE
     and "docs/EAC-RT-BORE-LTO.md" in README
     and 'specialisation."eac-rt-bore-lto"' in KERNEL_BUILD
-    and 'specialisation."scx-cpumask-test"' in CACHE_WORKFLOW
-    and 'specialisation."eac-rt-bore-lto"' not in CACHE_WORKFLOW
+    and 'specialisation."eac-rt-bore-lto"' in CACHE_WORKFLOW
+    and 'specialisation."scx-cpumask-test"' not in CACHE_WORKFLOW
     and "Nix-built EAC kernel image is not signed with an Epic-accepted key" in EAC_KERNEL_GUIDE
     and "does **not** automatically inherit the Arch PKGBUILD's signing" in EAC_KERNEL_GUIDE
     and "linux-gaming@epicgames.com" in EAC_KERNEL_GUIDE
@@ -2043,13 +2045,15 @@ require(
     and "CONFIG_SCHED_BORE" in KERNEL_BUILD
     and "CONFIG_PREEMPT_RT" in KERNEL_BUILD
     and "CONFIG_LTO_CLANG_THIN" in KERNEL_BUILD
+    and "CONFIG_MODULE_SIG_HASH" in KERNEL_BUILD
     and "Cachix signatures authenticate Nix store paths only" in CACHE_WORKFLOW
     and "Cachix signatures authenticate Nix store paths only" in EAC_KERNEL_GUIDE
-    and "scx-cpumask-test" in EAC_KERNEL_GUIDE
-    and "does **not** publish the daily/default or EAC profile" in EAC_KERNEL_GUIDE,
-    "the experimental EAC RT-Bore-LTO profile, generated-config CI assertions, isolated SCX cache target, pinned-source boundary, and Secure Boot signing caveats must remain documented",
+    and "linux-cachyos-rt-bore-lto-scx-test" in EAC_KERNEL_GUIDE
+    and "builds **only** the EAC kernel package" in EAC_KERNEL_GUIDE
+    and "does not build the primary kernel" in EAC_KERNEL_GUIDE,
+    "the active EAC specialisation, EAC-only generated-config/build/cache workflows, primary-kernel fallback, pinned-source boundary, and Secure Boot signing caveats must remain documented",
 )
 
-if __name__ == "__main__":
+if __name__ == "__main__":if __name__ == "__main__":
     test_error_exit_contract()
     exit_on_errors(errors)
