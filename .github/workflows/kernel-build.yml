@@ -12,7 +12,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: eac-kernel-verify-\${{ github.ref }}
+  group: eac-kernel-verify-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
