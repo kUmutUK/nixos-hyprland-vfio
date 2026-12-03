@@ -6,8 +6,8 @@ name: CachyOS kernel binary cache (manual)
 # legacy kernel alternatives are not build targets of this publisher.
 #
 # MODULE_SIG_ALL signs built modules using the configured SHA-512 module
-# Cachix signatures authenticate Nix store paths only; they are not EFI signatures.
-# key. This does not sign the EFI image with an Epic-accepted key, sign a
+# key. Cachix signatures authenticate Nix store paths only; they are not EFI
+# signatures. This does not sign the EFI image with an Epic-accepted key, sign a
 # boot manager, or establish Secure Boot / TPM measured-boot readiness.
 #
 # One-time setup:
