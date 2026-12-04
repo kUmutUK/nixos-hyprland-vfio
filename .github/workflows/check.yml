@@ -248,9 +248,10 @@ jobs:
           nix develop . --no-update-lock-file --command luac -p "$lua_file"
           echo "  generated Hyprland Lua syntax OK"
 
-      - name: Build the pinned LSFG-VK v2, MAKO, Helium, and Kernel Manager packages
+      - name: Build the pinned Epic EAC service and desktop packages
         working-directory: nixos
         run: |
+          nix build --no-link --no-update-lock-file '.#nixosConfigurations.nixos.config.specialisation."eac-cachyos-signed".configuration.services.easyanticheat-eos.package'
           nix build --no-link --no-update-lock-file .#lsfg-vk-v2
           # Build the pinned MAKO Renderer, Helium AppImage wrapper, and native Qt desktop app.
           nix build --no-link --no-update-lock-file .#mako-renderer
