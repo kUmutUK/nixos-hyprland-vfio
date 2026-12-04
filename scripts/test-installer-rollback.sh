@@ -87,7 +87,7 @@ ln -s "$NIXOS_FLAKE_DIR" "$SYMLINK_DIRECTORY"
 run_preflight_check 1 "$SYMLINK_DIRECTORY" "$NIXOS_FLAKE_DIR/normal-config.nix"
 
 # Use the same flattened backup naming convention as install.sh and preserve links.
-for target in "$NIXOS_FLAKE_DIR/hosts/nixos/configuration.nix" "$NIXOS_FLAKE_DIR/hosts/nixos/host-settings.nix" "$NIXOS_FLAKE_DIR/hosts/nixos/hardware-configuration.nix" "$NIXOS_FLAKE_DIR/lsfg-vk-v2.nix" "$NIXOS_FLAKE_DIR/mako-renderer.nix" "$NIXOS_FLAKE_DIR/helium.nix" "$NIXOS_FLAKE_DIR/kernel-manager.nix" "$NIXOS_FLAKE_DIR/kernel-manager.cpp" "$NIXOS_FLAKE_DIR/hosts/nixos/hooks" "$SOURCE_REVISION_FILE" "$PATCHED_XML" "$SYMLINK_TARGET" "$DANGLING_TARGET"; do
+for target in "$NIXOS_FLAKE_DIR/hosts/nixos/configuration.nix" "$NIXOS_FLAKE_DIR/hosts/nixos/host-settings.nix" "$NIXOS_FLAKE_DIR/hosts/nixos/hardware-configuration.nix" "$NIXOS_FLAKE_DIR/lsfg-vk-v2.nix" "$NIXOS_FLAKE_DIR/mako-renderer.nix" "$NIXOS_FLAKE_DIR/helium.nix" "$NIXOS_FLAKE_DIR/kernel-manager.nix" "$NIXOS_FLAKE_DIR/kernel-manager.cpp" "$NIXOS_FLAKE_DIR/scripts" "$NIXOS_FLAKE_DIR/hosts/nixos/hooks" "$SOURCE_REVISION_FILE" "$PATCHED_XML" "$SYMLINK_TARGET" "$DANGLING_TARGET"; do
   backup_name="$(printf '%s' "$target" | tr '/' '_')"
   cp -a -- "$target" "$BACKUP_DIR/$backup_name"
 done
@@ -102,6 +102,7 @@ printf 'partially deployed MAKO renderer expression\n' > "$NIXOS_FLAKE_DIR/mako-
 printf 'partially deployed Helium package expression\n' > "$NIXOS_FLAKE_DIR/helium.nix"
 printf 'partially deployed Kernel Manager package expression\n' > "$NIXOS_FLAKE_DIR/kernel-manager.nix"
 printf 'partially deployed Kernel Manager Qt source\n' > "$NIXOS_FLAKE_DIR/kernel-manager.cpp"
+printf 'partially deployed embedded host profile script\n' > "$NIXOS_FLAKE_DIR/scripts/host-profile.sh"
 printf 'partially deployed hook\n' > "$NIXOS_FLAKE_DIR/hosts/nixos/hooks/qemu"
 printf 'new source revision\n' > "$SOURCE_REVISION_FILE"
 printf 'new home config\n' > "$NIXOS_FLAKE_DIR/hosts/nixos/home.nix"

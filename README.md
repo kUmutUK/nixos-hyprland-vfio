@@ -653,22 +653,17 @@ VNC listens only on `127.0.0.1`. Use an SSH tunnel for remote viewing; do not ex
 
 ### Windows 11 template and the read-only host file share
 
-`vm-xml/win11.xml` is a second Windows guest template for post-ESU migration:
-a planned GPU/USB passthrough topology in an unbooted template (not a validated second VFIO guest),
-TPM 2.0 `tpm-crb` emulator, ICH9→PipeWire audio), but with the MS-keys Secure
-Boot firmware `edk2-x86_64-secure-code.fd`, `secure-boot`/`enrolled-keys`
-enabled, SMM on, its own UUID/MAC seed, its own `win11_VARS.fd` NVRAM image,
-and its own `/mnt/media/win11.qcow2` disk and Windows 11 installer ISO. The
-validator (`scripts/test-vm-xml.py --guest win11 --xml-path vm-xml/win11.xml`)
-enforces the Secure Boot firmware, SMM, TPM, and identity rules. It has never
-been booted on this host: `qemu-img create` the disk, download the ISO, verify
-the paths, then `virsh define` before first start. It is outside the release
-allowlist and shares the changed-XML attestation gate with `win10.xml`.
-
-**Not runnable yet:** the deployed QEMU hook supports only `win10` and explicitly
-rejects `win11` prepare/restore operations. Do not define or start this XML as a
-GPU-passthrough VM until per-guest VFIO state, host desktop/GPU handoff, rollback,
-and a real Windows 11 boot have been implemented and validated.
+`vm-xml/win11.xml` is an experimental, unbooted Windows 11 template for
+post-ESU migration. It describes the planned GPU/USB topology, TPM 2.0
+`tpm-crb` emulator, ICH9→PipeWire audio and MS-keys Secure Boot firmware
+(`edk2-x86_64-secure-code.fd`), with Secure Boot/enrolled keys, SMM, a separate
+UUID/MAC and NVRAM image, plus its own disk and installer ISO. The XML validator
+checks these static properties; it does not validate a booted guest or VFIO
+handoff. The current QEMU hook supports only `win10` and refuses `win11`
+prepare/restore. Do not define or start this as a GPU-passthrough VM until
+per-guest VFIO state, host desktop/GPU handoff, rollback and a real Windows 11
+boot are implemented and tested. It remains outside the release allowlist and
+under the changed-XML attestation gate.
 
 Both templates now carry a read-only virtiofs share: the host directory
 `/mnt/media/win-share` (created at boot by a tmpfiles rule when missing)
