@@ -382,20 +382,49 @@ let
         },
     })
 
-    -- Current Lua API equivalent of the old bezier and animation declarations.
-    -- The "workspaceFlow" curve keeps vertical workspace gliding smooth:
-    -- a longer ease-out avoids an abrupt snap at the end of each slide.
-    hl.curve("smoothOut", { type = "bezier", points = { { 0.25, 0.05 }, { 0.1, 1.0 } } })
-    hl.curve("overshot", { type = "bezier", points = { { 0.05, 0.9 }, { 0.1, 1.1 } } })
-    hl.curve("bounce", { type = "bezier", points = { { 0.3, 1.6 }, { 0.6, 1.0 } } })
+    -- Responsive motion profile: soft spring entrances, quick ease-out exits, and
+    -- short workspace slides. Keep drag/resize interpolation disabled in misc above
+    -- so animations never make direct pointer manipulation feel delayed.
+    hl.curve("smoothOut", { type = "bezier", points = { { 0.16, 1.0 }, { 0.3, 1.0 } } })
     hl.curve("workspaceFlow", { type = "bezier", points = { { 0.22, 0.61 }, { 0.36, 1.0 } } })
-    hl.animation({ leaf = "windowsIn", enabled = true, speed = 6, bezier = "smoothOut", style = "slide" })
-    hl.animation({ leaf = "windowsOut", enabled = true, speed = 6, bezier = "smoothOut", style = "slide" })
+    hl.curve("windowSpring", { type = "spring", mass = 1, stiffness = 160, damping = 24 })
+    hl.curve("panelSpring", { type = "spring", mass = 1, stiffness = 190, damping = 27 })
+
+    -- Window open/close: a restrained 4%–8% scale movement, with no harsh bounce.
+    hl.animation({ leaf = "windows", enabled = true, speed = 6, bezier = "smoothOut", style = "popin 96%" })
+    hl.animation({ leaf = "windowsIn", enabled = true, speed = 6, spring = "windowSpring", style = "popin 92%" })
+    hl.animation({ leaf = "windowsOut", enabled = true, speed = 4, bezier = "smoothOut", style = "popin 97%" })
+    hl.animation({ leaf = "windowsMove", enabled = true, speed = 4, bezier = "smoothOut" })
+
+    -- Fade focus changes and small visual transitions independently from geometry.
     hl.animation({ leaf = "fade", enabled = true, speed = 4, bezier = "smoothOut" })
-    hl.animation({ leaf = "workspaces", enabled = true, speed = 6, bezier = "workspaceFlow", style = "slidevert" })
-    hl.animation({ leaf = "layers", enabled = true, speed = 6, bezier = "overshot", style = "fade" })
-    hl.animation({ leaf = "border", enabled = true, speed = 10, bezier = "smoothOut" })
-    hl.animation({ leaf = "specialWorkspace", enabled = true, speed = 6, bezier = "overshot", style = "slidevert" })
+    hl.animation({ leaf = "fadeIn", enabled = true, speed = 4, bezier = "smoothOut" })
+    hl.animation({ leaf = "fadeOut", enabled = true, speed = 3, bezier = "smoothOut" })
+    hl.animation({ leaf = "fadeSwitch", enabled = true, speed = 3, bezier = "smoothOut" })
+    hl.animation({ leaf = "fadeShadow", enabled = true, speed = 4, bezier = "smoothOut" })
+    hl.animation({ leaf = "fadeLayersIn", enabled = true, speed = 4, bezier = "smoothOut" })
+    hl.animation({ leaf = "fadeLayersOut", enabled = true, speed = 3, bezier = "smoothOut" })
+    hl.animation({ leaf = "fadePopupsIn", enabled = true, speed = 3, bezier = "smoothOut" })
+    hl.animation({ leaf = "fadePopupsOut", enabled = true, speed = 3, bezier = "smoothOut" })
+
+    -- Panels and shell layers use the same soft spring as windows, but a smaller scale.
+    hl.animation({ leaf = "layers", enabled = true, speed = 5, bezier = "smoothOut", style = "popin 96%" })
+    hl.animation({ leaf = "layersIn", enabled = true, speed = 5, spring = "panelSpring", style = "popin 94%" })
+    hl.animation({ leaf = "layersOut", enabled = true, speed = 4, bezier = "smoothOut", style = "fade" })
+
+    -- Horizontal workspace glide with a short slide distance and a matching fade.
+    hl.animation({ leaf = "workspaces", enabled = true, speed = 6, bezier = "workspaceFlow", style = "slidefade 14%" })
+    hl.animation({ leaf = "workspacesIn", enabled = true, speed = 6, bezier = "workspaceFlow" })
+    hl.animation({ leaf = "workspacesOut", enabled = true, speed = 5, bezier = "smoothOut" })
+
+    -- Special workspaces enter vertically like a compact sheet.
+    hl.animation({ leaf = "specialWorkspace", enabled = true, speed = 5, spring = "panelSpring", style = "slidefadevert 12%" })
+    hl.animation({ leaf = "specialWorkspaceIn", enabled = true, speed = 5, spring = "panelSpring" })
+    hl.animation({ leaf = "specialWorkspaceOut", enabled = true, speed = 4, bezier = "smoothOut" })
+
+    -- Keep focus-border changes crisp rather than animating them for a long time.
+    hl.animation({ leaf = "border", enabled = true, speed = 5, bezier = "smoothOut" })
+    hl.animation({ leaf = "monitorAdded", enabled = true, speed = 6, bezier = "smoothOut" })
 
     -- Applications and utility bindings. Super+A previously ran
     -- `rofi -show drun`; the Serpantinum launcher replaces it (Rofi stays

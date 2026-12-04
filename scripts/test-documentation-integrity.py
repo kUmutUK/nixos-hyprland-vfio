@@ -1419,6 +1419,21 @@ require(
     "configuration must enforce the Hyprland Lua API minimum during evaluation",
 )
 require(
+    'hl.curve("windowSpring", { type = "spring", mass = 1, stiffness = 160, damping = 24 })' in HOME_NIX
+    and 'hl.curve("panelSpring", { type = "spring", mass = 1, stiffness = 190, damping = 27 })' in HOME_NIX
+    and 'leaf = "windowsIn"' in HOME_NIX
+    and 'leaf = "windowsOut"' in HOME_NIX
+    and 'style = "popin 92%"' in HOME_NIX
+    and 'style = "slidefade 14%"' in HOME_NIX
+    and 'style = "slidefadevert 12%"' in HOME_NIX
+    and 'leaf = "fadeSwitch"' in HOME_NIX
+    and 'leaf = "fadePopupsIn"' in HOME_NIX
+    and 'leaf = "specialWorkspaceIn"' in HOME_NIX
+    and 'leaf = "windowsMove"' in HOME_NIX
+    and 'style = "loop"' not in HOME_NIX,
+    "Hyprland motion profile must cover windows, focus fades, layers, workspaces, and special workspaces without perpetual loops",
+)
+require(
     "four Nix source files required at the time" in CHANGELOG
     and "fifth required source file" in CHANGELOG
     and "sixth" in CHANGELOG

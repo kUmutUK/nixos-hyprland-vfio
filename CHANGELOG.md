@@ -4,6 +4,13 @@ This file summarizes notable changes in English. The separate Turkish release-by
 
 ## [Unreleased]
 
+### Refine Hyprland window and workspace motion — 2026-12-04
+
+- Replace the previous long vertical workspace glide and over-bouncy layer curve with a shorter horizontal slide-fade, coordinated vertical special-workspace sheets, and restrained spring entrances for windows and shell layers.
+- Separate window open/close, window movement, focus fades, popup fades, layer transitions, workspace transitions, border changes, and monitor-added animation timing using the current Hyprland Lua animation API.
+- Keep mouse dragging/manual-resize animation disabled for pointer responsiveness and avoid perpetual loop animations. The generated Lua syntax and full NixOS evaluation remain CI-gated; target-host motion still requires owner testing.
+
+
 ### Restore the solid-black plus cursor and remove the Clickgen build failure — 2026-12-04
 
 - Restore the requested single plus glyph for every cursor name; all cursor states (pointer, hand, text, wait, resize, and drag/drop) resolve to the same symbol.
