@@ -210,7 +210,7 @@
               efibootmgr
               openssl
               sbctl
-              sbsigntools
+              sbsigntool
               tpm2-tools
             ];
 
