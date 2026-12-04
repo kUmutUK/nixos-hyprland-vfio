@@ -1535,31 +1535,30 @@ require(
     "Pypr terminal floating rule must match the configured scratchpad window class",
 )
 require(
-    'XCURSOR_THEME = "Plus-Cursor";' in CONFIG
-    and 'XCURSOR_THEME = "Plus-Cursor";' in HOME_NIX
-    and 'hl.exec_cmd("hyprctl setcursor Plus-Cursor 20")' in HOME_NIX,
+    'XCURSOR_THEME = "NixOS-Black";' in CONFIG
+    and 'XCURSOR_THEME = "NixOS-Black";' in HOME_NIX
+    and 'hl.exec_cmd("hyprctl setcursor NixOS-Black 20")' in HOME_NIX,
     "system, Home Manager, and Hyprland startup cursor themes must agree",
 )
-plus_cursor_start = HOME_NIX.find('  plusCursorTheme = pkgs.runCommand "plus-cursor-theme"')
-plus_cursor_end = HOME_NIX.find("\n\n  pywal16Fixed", plus_cursor_start)
-plus_cursor_definition = (
-    HOME_NIX[plus_cursor_start:plus_cursor_end]
-    if plus_cursor_start >= 0 and plus_cursor_end > plus_cursor_start
+black_cursor_start = HOME_NIX.find('  blackCursorTheme = pkgs.stdenvNoCC.mkDerivation rec {')
+black_cursor_end = HOME_NIX.find("\n\n  pywal16Fixed", black_cursor_start)
+black_cursor_definition = (
+    HOME_NIX[black_cursor_start:black_cursor_end]
+    if black_cursor_start >= 0 and black_cursor_end > black_cursor_start
     else ""
 )
 require(
-    'for cursor in "$src"/cursors/*;' in plus_cursor_definition
-    and 'ln -sfn "$src/cursors/plus" "$theme/cursors/$(basename "$cursor")"' in plus_cursor_definition
-    and "Every cursor shape resolves to the plus glyph" in plus_cursor_definition
-    and 'Bibata-Modern-Classic' in plus_cursor_definition
-    and "(black)" in plus_cursor_definition
-    and "Inherits=" not in plus_cursor_definition
-    and "for alias in left_ptr default arrow top_left_arrow pointer hand hand1 hand2 text xterm wait watch progress busy help crosshair;" in plus_cursor_definition
-    and 'name = "Plus-Cursor";' in HOME_NIX
-    and "package = plusCursorTheme;" in HOME_NIX
+    'owner = "ful1e5";' in black_cursor_definition
+    and 'repo = "Bibata_Cursor";' in black_cursor_definition
+    and 'pkgs.clickgen' in black_cursor_definition
+    and 'pkgs.imagemagick' in black_cursor_definition
+    and 'magick "$image" -channel RGB -fill "#000000" -colorize 100% "$image"' in black_cursor_definition
+    and 'ctgen configs/normal/x.build.toml' in black_cursor_definition
+    and 'name = "NixOS-Black";' in HOME_NIX
+    and 'package = blackCursorTheme;' in HOME_NIX
     and "gtk.enable = true;" in HOME_NIX
     and "x11.enable = true;" in HOME_NIX,
-    "every cursor state must resolve to the plus glyph with no inherited theme or alternative cursor package",
+    "black cursor theme must preserve Bibata cursor shapes and recolor visible pixels to solid black",
 )
 gamemode_renice_match = re.search(r"(?m)^\s*renice\s*=\s*(-?\d+);", CONFIG)
 gamemode_comment_start = CONFIG.find("# Three components can change CPU scheduling/priority")

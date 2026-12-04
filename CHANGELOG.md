@@ -4,6 +4,13 @@ This file summarizes notable changes in English. The separate Turkish release-by
 
 ## [Unreleased]
 
+### Use a fully black cursor theme — 2026-12-04
+
+- Replace the previous plus-only cursor with a generated Bibata Modern theme that retains the proper pointer, hand, text, wait, and resize shapes.
+- Recolor visible cursor pixels to `#000000` while preserving PNG transparency and antialiased edges. Pin the upstream Bibata source and bitmap archive by hash, then build the XCursor assets declaratively with Clickgen.
+- Align the NixOS session fallback, Home Manager/GTK/X11, and Hyprland startup on `NixOS-Black`. The target-host rebuild and live cursor appearance still require local verification.
+
+
 ### Break the daily/EAC UKI derivation cycle — 2026-12-04
 
 - Stop embedding the daily and EAC `system.build.uki` output paths in `boot.loader.systemd-boot.extraInstallCommands`. NixOS's default UKI command line references its own system toplevel `/init`; making that toplevel depend on the UKI creates a derivation cycle.

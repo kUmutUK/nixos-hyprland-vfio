@@ -47,29 +47,56 @@ let
   gitName = hostCfg.gitName or "changeme";
   gitEmail = hostCfg.gitEmail or "you@example.com";
 
-  # Every cursor name resolves to the same black plus glyph. The Classic variant
-  # gives it a black body with a light outline; no alternate shapes are inherited.
-  plusCursorTheme = pkgs.runCommand "plus-cursor-theme" { } ''
-        src="${pkgs.bibata-cursors}/share/icons/Bibata-Modern-Classic"
-        theme="$out/share/icons/Plus-Cursor"
-        mkdir -p "$theme/cursors"
-        test -f "$src/cursors/plus"
+  # Preserve Bibata's individual cursor shapes while making every visible pixel black.
+  # RGB-only colorization keeps the PNG alpha channel and antialiased edges intact.
+  blackCursorTheme = pkgs.stdenvNoCC.mkDerivation rec {
+    pname = "nixos-black-bibata-cursors";
+    version = "2.0.7";
 
-        for cursor in "$src"/cursors/*; do
-          ln -sfn "$src/cursors/plus" "$theme/cursors/$(basename "$cursor")"
-        done
+    src = pkgs.fetchFromGitHub {
+      owner = "ful1e5";
+      repo = "Bibata_Cursor";
+      rev = "v${version}";
+      hash = "sha256-kIKidw1vditpuxO1gVuZeUPdWBzkiksO/q2R/+DUdEc=";
+    };
 
-        # Also provide common cursor aliases that may not exist in the source theme.
-        for alias in left_ptr default arrow top_left_arrow pointer hand hand1 hand2 text xterm wait watch progress busy help crosshair; do
-          ln -sfn "$src/cursors/plus" "$theme/cursors/$alias"
-        done
+    bitmaps = pkgs.fetchzip {
+      url = "https://github.com/ful1e5/Bibata_Cursor/releases/download/v${version}/bitmaps.zip";
+      hash = "sha256-4VjyNWry0NPnt5+s0od/p18gry2O0ZrknYZh+PAPM8Q=";
+    };
 
-        cat > "$theme/index.theme" <<'EOF'
-    [Icon Theme]
-    Name=Plus-Cursor
-    Comment=Every cursor shape resolves to the plus glyph (black)
-    EOF
-  '';
+    nativeBuildInputs = [
+      pkgs.clickgen
+      pkgs.imagemagick
+    ];
+
+    buildPhase = ''
+      runHook preBuild
+
+      mkdir -p bitmaps
+      cp -a "$bitmaps/Bibata-Modern-Classic" bitmaps/Bibata-Modern-Black
+      chmod -R u+w bitmaps/Bibata-Modern-Black
+
+      while IFS= read -r -d "" image; do
+        magick "$image" -channel RGB -fill "#000000" -colorize 100% "$image"
+      done < <(find bitmaps/Bibata-Modern-Black -type f -name '*.png' -print0)
+
+      ctgen configs/normal/x.build.toml \
+        -p x11 \
+        -d bitmaps/Bibata-Modern-Black \
+        -n "NixOS-Black" \
+        -c "Solid black Bibata cursor theme"
+
+      runHook postBuild
+    '';
+
+    installPhase = ''
+      runHook preInstall
+      install -dm 0755 "$out/share/icons"
+      cp -a themes/NixOS-Black "$out/share/icons/NixOS-Black"
+      runHook postInstall
+    '';
+  };
 
   pywal16Fixed = pkgs.pywal16.overridePythonAttrs (_: {
     __structuredAttrs = true;
@@ -501,7 +528,7 @@ let
     -- copied to the clipboard into cliphist.
     hl.on("hyprland.start", function()
         hl.exec_cmd(${builtins.toJSON pcmanfmDesktopCommand})
-        hl.exec_cmd("hyprctl setcursor Plus-Cursor 20")
+        hl.exec_cmd("hyprctl setcursor NixOS-Black 20")
         hl.exec_cmd("wl-paste --type text --watch cliphist store")
         hl.exec_cmd("wl-paste --type image --watch cliphist store")
         hl.exec_cmd("pypr")
@@ -885,7 +912,7 @@ in
   # before another desktop-session environment has been imported.
   home.sessionVariables = {
     HYPRLAND_CONFIG = "${config.home.homeDirectory}/.config/hypr/hyprland.lua";
-    XCURSOR_THEME = "Plus-Cursor";
+    XCURSOR_THEME = "NixOS-Black";
     XCURSOR_SIZE = "20";
   };
 
@@ -1027,8 +1054,8 @@ in
 
   home.pointerCursor = {
     enable = true;
-    name = "Plus-Cursor";
-    package = plusCursorTheme;
+    name = "NixOS-Black";
+    package = blackCursorTheme;
     size = 20;
     gtk.enable = true;
     x11.enable = true;
