@@ -2118,7 +2118,15 @@ require(
     and 'boot.kernelPatches = lib.mkForce [ ];' in FLAKE
     and 'systemd-boot-cachyos-signed' in FLAKE
     and 'cachyos-eac-signing-key' in FLAKE
-    and 'EFI/cachyos-eac/systemd-bootx64.efi' in FLAKE
+    and 'boot.loader.systemd-boot.extraInstallCommands' in FLAKE
+    and 'EFI/systemd/systemd-bootx64.efi' in FLAKE
+    and 'EFI/BOOT/BOOTX64.EFI' in FLAKE
+    and 'system.activationScripts.cachyosEacSbctlCustomCA' in FLAKE
+    and '/var/lib/sbctl/keys/custom/db/cachyos-eac-ca.der' in FLAKE
+    and 'sbctl" sign "$kernel_image"' in FLAKE
+    and 'sbverify" --cert "$db_cert" "$kernel_image"' in FLAKE
+    and 'sbverify" --cert "$eac_ca_pem" "$signed_loader"' in FLAKE
+    and 'EFI/cachyos-eac/systemd-bootx64.efi' not in FLAKE
     and '"module.sig_enforce=1"' in FLAKE
     and '"lockdown=integrity"' in FLAKE
     and '"lsm=landlock,lockdown,yama,integrity,bpf"' in FLAKE
@@ -2156,14 +2164,17 @@ require(
     and "gpg --batch --verify" in KERNEL_BUILD
     and "CachyOS EAC CA" in EAC_KERNEL_GUIDE
     and "7.3.7-2" in EAC_KERNEL_GUIDE
-    and "Do not enable Secure Boot from this change alone" in EAC_KERNEL_GUIDE
+    and "Do not enable Secure Boot" in EAC_KERNEL_GUIDE
+    and "sbctl enroll-keys --microsoft --custom" in EAC_KERNEL_GUIDE
+    and "ASUS-specific rule" in EAC_KERNEL_GUIDE
+    and "EFI/BOOT/BOOTX64.EFI" in EAC_KERNEL_GUIDE
     and "sign/re-sign either binary" in EAC_KERNEL_GUIDE
     and "does not compile a custom kernel" in EAC_KERNEL_GUIDE
     and "enroll firmware keys" in EAC_KERNEL_GUIDE
     and "linux-cachyos-rt-bore-lto-scx-test" in EAC_KERNEL_GUIDE
     and "build or publish the primary daily kernel" in CACHE_GUIDE
     and "Cachix signatures authenticate Nix store paths only" in CACHE_GUIDE,
-    "the EAC profile must use the official pinned CachyOS signed kernel/bootloader/CA artifacts, verify signatures, preserve the daily kernel, and keep Secure Boot activation as an explicit host-side step",
+    "the EAC profile must use the official pinned CachyOS signed kernel/bootloader/CA artifacts, install the signed loader at the standard paths, sign normal kernels with the local DB key, preserve the EAC signature, and keep firmware enrollment as an explicit host-side step",
 )
 
 if __name__ == "__main__":
