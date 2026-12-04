@@ -1137,7 +1137,17 @@ if ! grep -Fq 'boot.kernelPackages = rtBoreLtoV3ScxTestKernelPackagesFor config.
   || ! grep -Fq 'systemd-boot-cachyos-signed' "$FLAKE" \
   || ! grep -Fq 'cachyos-eac-signing-key' "$FLAKE" \
   || ! grep -Fq 'cachyos-eac-ca.der' "$FLAKE" \
-  || ! grep -Fq 'EFI/cachyos-eac/systemd-bootx64.efi' "$FLAKE" \
+  || ! grep -Fq 'boot.loader.systemd-boot.extraInstallCommands' "$FLAKE" \
+  || ! grep -Fq 'EFI/systemd/systemd-bootx64.efi' "$FLAKE" \
+  || ! grep -Fq 'EFI/BOOT/BOOTX64.EFI' "$FLAKE" \
+  || ! grep -Fq 'system.activationScripts.cachyosEacSbctlCustomCA' "$FLAKE" \
+  || ! grep -Fq '/var/lib/sbctl/keys/custom/db/cachyos-eac-ca.der' "$FLAKE" \
+  || ! grep -Fq 'install" -D -m 0644' "$FLAKE" \
+  || grep -Fq 'ln" -sfn' "$FLAKE" \
+  || ! grep -Fq 'sbctl" sign "$kernel_image"' "$FLAKE" \
+  || ! grep -Fq 'sbverify" --cert "$db_cert" "$kernel_image"' "$FLAKE" \
+  || ! grep -Fq 'sbverify" --cert "$eac_ca_pem" "$signed_loader"' "$FLAKE" \
+  || grep -Fq 'EFI/cachyos-eac/systemd-bootx64.efi' "$FLAKE" \
   || ! grep -Fq '"lockdown=integrity"' "$FLAKE" \
   || ! grep -Fq '"lsm=landlock,lockdown,yama,integrity,bpf"' "$FLAKE" \
   || ! grep -Fq '"iommu.passthrough=0"' "$FLAKE" \
@@ -1145,7 +1155,7 @@ if ! grep -Fq 'boot.kernelPackages = rtBoreLtoV3ScxTestKernelPackagesFor config.
   || ! grep -Fq '"sysctl.kernel.kexec_load_disabled=1"' "$FLAKE" \
   || grep -Fq 'rtBoreLtoV3EacKernelFor' "$FLAKE" \
   || grep -Fq 'eacKernelStructuredExtraConfig' "$FLAKE"; then
-  echo "FAIL: keep the tested SCX 7.3.7 kernel as primary, retain both legacy kernels as comments, and use only the official CachyOS prebuilt EAC kernel, signed systemd-boot, and public CA in the separate EAC specialisation." >&2
+  echo "FAIL: keep the tested SCX 7.3.7 kernel primary, use the official CachyOS-signed systemd-boot as the standard loader, sign normal NixOS kernels with the local sbctl DB key, and preserve the official EAC kernel/loader signatures." >&2
   exit 1
 fi
 
