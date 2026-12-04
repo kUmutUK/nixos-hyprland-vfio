@@ -220,7 +220,7 @@
               db_key="/var/lib/sbctl/keys/db/db.key"
               db_cert="/var/lib/sbctl/keys/db/db.pem"
               if [[ ! -s "$db_key" || ! -s "$db_cert" ]]; then
-                echo "WARNING: CachyOS-signed systemd-boot is installed, but sbctl DB keys are missing; normal NixOS kernels and any retained previous-loader fallback remain unsigned. Keep Secure Boot disabled until keys are enrolled and a rebuild signs the normal boot path." >&2
+                echo "WARNING: CachyOS-signed systemd-boot is installed, but sbctl DB keys are missing; normal NixOS kernels remain unsigned and a retained previous-loader fallback is not locally signed. Keep Secure Boot disabled until keys are enrolled and a rebuild signs the normal boot path." >&2
                 exit 0
               fi
 
