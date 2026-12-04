@@ -175,14 +175,16 @@ host under `/var/lib/sbctl/keys/db/`.
 
 ### Reference-host Secure Boot validation — 2026-12-04
 
-The repository owner reports that the target ASUS/NixOS host completed
-successful boots of both the daily SCX UKI and the official CachyOS EAC UKI
-with firmware Secure Boot enabled. The EAC boot reported
-`Secure Boot: enabled (user)`, `Measured UKI: yes`, and
-`Measured OS: yes`; the kernel reported `[integrity]` as the active
-lockdown mode. Both UKI files independently verified against the enrolled
-local DB certificate with `sbverify --cert`. The daily SCX UKI is the
-persistent systemd-boot default, while the EAC UKI remains selectable.
+The repository owner reports successful boots of both the daily SCX
+UKI and the official CachyOS EAC UKI on the target ASUS/NixOS host. In the
+captured EAC session, firmware Secure Boot was enabled and
+`bootctl status` reported `Secure Boot: enabled (user)`,
+`Measured UKI: yes`, and `Measured OS: yes`; the kernel reported
+`[integrity]` as the active lockdown mode. Both UKI files independently
+verified against the enrolled local DB certificate with
+`sbverify --cert`. The daily SCX UKI was separately confirmed to boot
+correctly and is the persistent systemd-boot default, while the EAC UKI
+remains selectable.
 
 This is owner-reported physical-host validation for the exact reference
 configuration, not a guarantee for other hardware or firmware. It verifies
