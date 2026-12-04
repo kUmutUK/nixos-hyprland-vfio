@@ -122,11 +122,15 @@ post-install hook:
    hook signs and verifies it with the local sbctl DB key. This is distinct
    from the removable-media fallback at `EFI/BOOT/BOOTX64.EFI`.
 4. If the local
-   `/var/lib/sbctl/keys/db/db.key` and `db.pem` exist, builds the daily and
-   official EAC UKIs from NixOS's `system.build.uki` outputs. The EAC source
-   is evaluated from
-   `config.specialisation."eac-cachyos-signed".configuration.system.build.uki`,
-   so it carries the specialisation's own kernel, initrd, and command line.
+   `/var/lib/sbctl/keys/db/db.key` and `db.pem` exist, invokes the configured
+   Nix CLI from the post-install hook to build both UKIs at runtime from the
+   immutable Flake source path (`self.outPath`). The hook deliberately does
+   **not** interpolate either `system.build.uki` output into the system
+   toplevel: the default UKI command line points to that profile's own
+   `system.build.toplevel/init`, so making the toplevel depend on its UKI
+   would create an infinite derivation cycle. Runtime builds happen only after
+   the system generation already exists, and each UKI retains its matching
+   profile's kernel, initrd, and command line.
 5. Installs the two UKIs under `EFI/Linux/` with stable descriptive names:
    `nixos-cachyos-scx-test-<daily-version>.efi` and
    `nixos-cachyos-eac-<eac-version>.efi`. It signs both files with
