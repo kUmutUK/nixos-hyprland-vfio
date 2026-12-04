@@ -202,6 +202,26 @@ jobs:
             exit 1
           fi
 
+          # The userspace EAC daemon is opt-in and must exist only in the
+          # signed EAC specialisation. Keep the normal daily profile untouched.
+          eac_socket="$(nix eval --raw --no-update-lock-file --show-trace \
+            '.#nixosConfigurations.nixos.config.specialisation."eac-cachyos-signed".configuration.systemd.sockets.easyanticheat_eos.socketConfig.ListenSequentialPacket')"
+          if [ "$eac_socket" != "@easyanticheat_eos" ]; then
+            echo "::error::The EAC specialisation does not expose the expected abstract SOCK_SEQPACKET socket."
+            exit 1
+          fi
+
+          nix eval --raw --no-update-lock-file --show-trace \
+            '.#nixosConfigurations.nixos.config.specialisation."eac-cachyos-signed".configuration.systemd.services.easyanticheat_eos.serviceConfig.ExecStart' \
+            > /dev/null
+
+          if nix eval --raw --no-update-lock-file \
+            '.#nixosConfigurations.nixos.config.systemd.sockets.easyanticheat_eos.socketConfig.ListenSequentialPacket' \
+            > /dev/null 2>&1; then
+            echo "::error::The EAC socket must not be enabled in the daily profile."
+            exit 1
+          fi
+
           # Force both UKI derivations and the exact system toplevel used by
           # nixos-rebuild. UKI Cmdline defaults point to each profile's own
           # toplevel /init, so this gate catches build-time dependency cycles.
