@@ -41,7 +41,7 @@ let
   # rewrites host-settings.nix instead of patching this file.
   hostCfg = osConfig.kumutuk.host or { };
   monitorOutput = hostCfg.monitorOutput or "DP-3";
-  hyprlandMonitorMode = hostCfg.monitorMode or "preferred";
+  monitorMode = hostCfg.monitorMode or "preferred";
   wallpaperVideo =
     hostCfg.wallpaperVideo or "${config.home.homeDirectory}/Downloads/Sunless-Lost-from-Light-4K.mp4";
   gitName = hostCfg.gitName or "changeme";
@@ -265,7 +265,7 @@ let
 
     local mainMod = "SUPER"
     local monitorOutput = ${builtins.toJSON monitorOutput}
-    local monitorMode = ${builtins.toJSON hyprlandMonitorMode}
+    local monitorMode = ${builtins.toJSON monitorMode}
 
     hl.monitor({
         output = monitorOutput,

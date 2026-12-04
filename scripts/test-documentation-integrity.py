@@ -78,6 +78,7 @@ OPTISCALER_MANAGER_DOC = (ROOT / "docs/OPTISCALER-MANAGER.md").read_text(encodin
 OPTISCALER_MANAGER_SCRIPT = (ROOT / "scripts/optiscaler_manager.py").read_text(encoding="utf-8")
 OPTISCALER_MANAGER_TEST = (ROOT / "scripts/test-optiscaler-manager.py").read_text(encoding="utf-8")
 BTRFS_KERNEL_GUIDE = (ROOT / "docs/BTRFS-AND-KERNEL-MANAGEMENT.md").read_text(encoding="utf-8")
+SERPANTINUM_DOC = (ROOT / "docs/SERPANTINUM.md").read_text(encoding="utf-8")
 EAC_KERNEL_GUIDE = (ROOT / "docs/EAC-RT-BORE-LTO.md").read_text(encoding="utf-8")
 CACHE_GUIDE = (ROOT / "docs/CACHIX-BINARY-CACHE.md").read_text(encoding="utf-8")
 CACHE_WORKFLOW = (ROOT / ".github/workflows/cache.yml").read_text(encoding="utf-8")
@@ -2234,6 +2235,158 @@ require(
     and "previous-loader recovery copy" in EAC_KERNEL_GUIDE
     and "EFI/BOOT/BOOTX64.EFI" in EAC_KERNEL_GUIDE,
     "the retained systemd-boot recovery copy must be preserved and locally signed without replacing the CachyOS loader or removable-media fallback",
+)
+
+
+# Audit remediation: keep release history, live lock provenance, and UI labels in sync.
+serpantinum_node_name = root_inputs.get("serpantinum")
+serpantinum_node = lock_nodes.get(serpantinum_node_name, {}) if isinstance(serpantinum_node_name, str) else {}
+serpantinum_inputs = serpantinum_node.get("inputs", {})
+
+
+def locked_input_revision(node_name: object) -> str | None:
+    if not isinstance(node_name, str):
+        return None
+    return lock_nodes.get(node_name, {}).get("locked", {}).get("rev")
+
+
+serpantinum_revisions = {
+    "source": serpantinum_node.get("locked", {}).get("rev"),
+    "nixpkgs": locked_input_revision(serpantinum_inputs.get("nixpkgs")),
+    "ski": locked_input_revision(serpantinum_inputs.get("ski")),
+    "wallpapers": locked_input_revision(serpantinum_inputs.get("serpantinum-wallpapers")),
+}
+require(
+    all(isinstance(revision, str) and revision in SERPANTINUM_DOC for revision in serpantinum_revisions.values())
+    and all(stale not in SERPANTINUM_DOC for stale in (
+        "39664d3a6e974c60466c3d4b39320ea105cc8d0f",
+        "e713fda5ec9fad59317d86214b1ee646a11896ea",
+        "da86be971132601ab1ac3ea39600fc4c002dac2d",
+    )),
+    "Serpantinum guide must match its source, nested Nixpkgs, Ski, and wallpaper revisions in flake.lock",
+)
+
+require(
+    "rtBoreLtoV3ScxTestKernelPackagesFor config.kumutuk.host.kernelKcfi" in KERNEL_MANAGER_GUI
+    and "rtBoreLtoV3ScxTestKernelPackagesFor" in KERNEL_MANAGER_SCRIPT
+    and "rtBoreLtoV3KernelPackagesFor" not in KERNEL_MANAGER_GUI
+    and "rtBoreLtoV3KernelPackagesFor" not in KERNEL_MANAGER_SCRIPT,
+    "Qt and terminal Kernel Manager profile detection must match the active Flake kernel expression",
+)
+
+test_files = sorted(path for path in (ROOT / "scripts").glob("test-*") if path.is_file())
+test_files_in_normal_ci = [
+    path for path in test_files
+    if path.relative_to(ROOT).as_posix() in CHECK_WORKFLOW
+]
+require(
+    len(test_files) == 25
+    and len(test_files_in_normal_ci) == len(test_files)
+    and "**63 matching unique literal paths**" in MIGRATION_GUIDE
+    and f"the {len(test_files)} `scripts/test-*` files run by normal" in MIGRATION_GUIDE,
+    "Migration guide must report the 63-path release allowlist and the complete normal-CI regression-test count",
+)
+
+require(
+    'specialisation."eac-cachyos-signed"' in BTRFS_KERNEL_GUIDE
+    and "eac-rt-bore-lto" not in BTRFS_KERNEL_GUIDE,
+    "Btrfs/kernel guide must name the current official signed EAC specialisation, not its removed predecessor",
+)
+
+kernel_workflow_name = next(
+    (line.split(":", 1)[1].strip() for line in KERNEL_BUILD.splitlines() if line.startswith("name:")),
+    "",
+)
+require(
+    kernel_workflow_name == "CachyOS EAC kernel verification (manual)"
+    and kernel_workflow_name in EAC_KERNEL_GUIDE
+    and kernel_workflow_name in CACHE_GUIDE
+    and "CachyOS Kernel Build (manual)" not in EAC_KERNEL_GUIDE
+    and "CachyOS Kernel Build (manual)" not in CACHE_GUIDE,
+    "EAC and Cachix guides must use the actual kernel-build.yml display name",
+)
+
+require(
+    "serpantinum msg toggle settings" in HOME_NIX
+    and "volume slider / settings overlay" in README
+    and "volume slider / settings overlay" in SERPANTINUM_DOC
+    and "keybind cheat sheet" not in README
+    and "keybind cheat sheet" not in SERPANTINUM_DOC,
+    "SUPER+T documentation must describe the settings overlay bound in Home Manager",
+)
+
+require(
+    "### Current hypridle thresholds — 2026-12-04" in CHANGELOG
+    and all(f"{seconds} seconds" in CHANGELOG for seconds in (600, 1200, 1205, 3600))
+    and "300/305-second lock/DPMS values; it is historical" in CHANGELOG,
+    "Changelog must distinguish current 600/1200/1205/3600-second hypridle values from the historical 300/305-second note",
+)
+
+require(
+    "hyprlandMonitorMode" not in HOME_NIX
+    and "hyprlandMonitorMode" not in HOST_SETTINGS
+    and "monitorMode" in HOST_SETTINGS,
+    "Host settings and Home Manager must use the current monitorMode option/local name consistently",
+)
+
+require(
+    "Both profiles inherit the" not in EAC_KERNEL_GUIDE,
+    "EAC UKI guide must not contain the truncated 'Both profiles inherit the' sentence",
+)
+
+historical_audit_phrase = "Historical audit comparison (superseded by subsequent main commits and releases)"
+require(
+    all(historical_audit_phrase in document for document in (INSTALLATION, CONTRIBUTING, DISCLAIMER, MIGRATION_GUIDE)),
+    "Repeated six-commit/15-path installer comparison must be clearly labelled as a historical audit snapshot",
+)
+
+latest_release_line = next(
+    (line for line in INSTALLATION.splitlines() if line.startswith("> **Latest published release:**")),
+    "",
+)
+require(
+    "/releases/latest" in latest_release_line
+    and "v1." not in latest_release_line,
+    "Installation guide must link to the live latest release instead of hard-coding a stale tag",
+)
+
+expected_release_records = {
+    "v1.7.3": ("e0064134560f98a402860afb85b17e7bac39ff3e", "3b6d9c86f911f0053becd3be20df7306120e22c9b8042e81179314186a73af75"),
+    "v1.7.2": ("8894a8480044c28e331a1816e8589a2e95b076e4", "1993ae57680b3b338737e3e17ad3bc2bf2f959a084c9b2fc0f73c657ceba75c0"),
+    "v1.7.1": ("8a3efc1aa5a56cb3f6c5875e2f4546a496f544b6", "06a45d40238c65029553cb85a813848a6afe4656376585f1c5eb8beafa404b86"),
+    "v1.7.0": ("e2dd90d025312c4467728e40cb55a750b8dcb6db", "b1bfa96dfbecada0b2f992d96fe8f436fa33405a1ab9d3764a05f9b4a3bb21e6"),
+    "v1.6.9": ("201270316be6bd393a524f42945f010c94bfbcdb", "22db8e4e24882ca9f7383c7964860360cacb449e481e0bea74bb57e9a64a1d1c"),
+    "v1.6.8": ("ba9481f7617fd97f62624b33bc68d8295fe89593", "4b989936e24a0af09abbd52303cc7b53a5156f030404d80058127f0dbe524e7a"),
+    "v1.6.7": ("fe263dcf5cf5435c10ea0b0debfa15c8b1605a2e", "25ec9b80f89770af6a3f483004395b81a0311cfc43eba67b31ecb74488c82a5a"),
+    "v1.6.6": ("9756540f7fc8f33915e4eb7df576ded7580514fb", "7d3af2e83e986ebe223ac1267455315ac42112f79124084302cfb7a80bc74e49"),
+    "v1.6.5": ("4d8f2fad6a6a058a9afd2d67c465749e54b0424d", "ea49cc61f77ce4655aed9924096e3ea456d5d3fb6b5c5be06cd42c6ffa8f3ed1"),
+    "v1.6.4": ("b0e33d963ce4996104e1414cdce60c57fdebeebf", "f3d634da6d8f53c1c8f74126764a7fe5bcc64292505140387e235bf168960719"),
+}
+release_index = CHANGELOG.find("## [v1.7.3] - 2026-12-04")
+older_release_index = CHANGELOG.find("## [v1.6.3] - 2026-11-25")
+require(
+    release_index >= 0
+    and older_release_index > release_index
+    and all(f"## [{version}]" in CHANGELOG and source_sha in CHANGELOG and zip_sha in CHANGELOG
+            for version, (source_sha, zip_sha) in expected_release_records.items()),
+    "Changelog must include exact provenance for every published release from v1.6.4 through v1.7.3",
+)
+
+require(
+    CHANGELOG.startswith("# Changelog")
+    and CHANGELOG.find("## [Unreleased]") < CHANGELOG.find("### Break the daily/EAC UKI derivation cycle")
+    and CHANGELOG.find("### Fix EAC specialisation boot failure — 2026-12-03")
+        < CHANGELOG.find("### Experimental EAC RT-Bore-LTO kernel profile — 2026-12-02"),
+    "Changelog event notes must remain beneath [Unreleased] and retain descending chronology",
+)
+
+fix_event_start = CHANGELOG.find("### Fix EAC specialisation boot failure — 2026-12-03")
+next_event_start = CHANGELOG.find("### Weekly flake lock refresh — 2026-12-03", fix_event_start)
+require(
+    fix_event_start >= 0
+    and next_event_start > fix_event_start
+    and "- Stop forcing module-signature enforcement" in CHANGELOG[fix_event_start:next_event_start],
+    "The EAC specialisation boot-failure worklog entry must retain its complete bullet content after chronological relocation",
 )
 
 if __name__ == "__main__":

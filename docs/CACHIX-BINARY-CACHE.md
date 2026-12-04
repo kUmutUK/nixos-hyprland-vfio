@@ -155,7 +155,7 @@ key is stored in Git, Nix, Cachix, or GitHub Actions.
 
 The README maintainer-cache section contains Fish commands to inspect every
 declared EAC store output and verify both EFI signatures with the public CA.
-The **CachyOS Kernel Build (manual)** workflow verifies the same official
+The **CachyOS EAC kernel verification (manual)** workflow verifies the same official
 artifacts without publishing them. The **Full NixOS System Build** workflow
 consumes the primary-kernel cache read-only. The EAC verification and
 publisher remain separate manual workflows.

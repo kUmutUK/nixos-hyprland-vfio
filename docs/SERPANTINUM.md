@@ -15,13 +15,14 @@ only consumes it as a pinned input and remains under its own license.
 
 ## Current locked input snapshot
 
-At the 2 December 2026 lock snapshot, `nixos/flake.lock` pins the Serpantinum
-source to commit `39664d3a6e974c60466c3d4b39320ea105cc8d0f`; that source's
-`version.txt` reports upstream version 2.6.4. Its nested Nixpkgs input is
-`e713fda5ec9fad59317d86214b1ee646a11896ea`, with Ski at
-`da86be971132601ab1ac3ea39600fc4c002dac2d` and shell wallpapers at
+The current `nixos/flake.lock` snapshot pins the Serpantinum source to
+`1d0e845f4494d2641ea2844e47b1fc2f1e612f69`. Its nested Nixpkgs input is
+`c555305170f8bdcc9d420912c04cdf3d6d61d08c`, with Ski at
+`f4dfa071d295d5123bfdd0f91cc3ea20b90aad6e` and shell wallpapers at
 `ba8e03a6b556550f6261c09590435a0b84182d63`. These are independent locked
-inputs; the shell intentionally does not follow the root system Nixpkgs.
+inputs; the shell intentionally does not follow the root system Nixpkgs. The
+revisions above are sourced from the named `serpantinum` node and its inputs
+in `nixos/flake.lock`.
 
 ## What changed and what did not
 
@@ -86,7 +87,7 @@ Existing window/focus/resize/scratchpad binds are unchanged apart from the windo
 | `SUPER+A` | Launcher overlay | previously Rofi `drun` |
 | `SUPER+B` | Clipboard overlay | previously the Rofi cliphist picker; same `cliphist` history |
 | `SUPER+M` / `N` / `W` | Music / network / wallpaper overlays | new |
-| `SUPER+O` / `I` / `U` / `T` | Calendar / system panel / volume slider / keybind cheat sheet | new |
+| `SUPER+O` / `I` / `U` / `T` | Calendar / system panel / volume slider / settings overlay | new |
 | `SUPER+SHIFT+B` | Bar autohide | new |
 | `ALT+Tab` / `ALT+SHIFT+Tab` | Cycle open windows forward / backward on the focused workspace | replaces the previous `SUPER+Tab` pair |
 | `Print` | Screenshot region into the shell's editor | new; `SUPER+P`/`SUPER+SHIFT+P` (grim/satty) unchanged |

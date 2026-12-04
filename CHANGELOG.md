@@ -1,3 +1,9 @@
+# Changelog
+
+This file summarizes notable changes in English. The separate Turkish release-by-release history file formerly kept at `docs/archive/DEGISIKLIK_GECMISI.md` was removed from the current tree on 15 November 2026; its last committed version remains available [in Git history at the pre-removal commit](https://github.com/kUmutUK/nixos-hyprland-vfio/blob/a0fa8ca557c53810230eb8d42b2edd1e79365460/docs/archive/DEGISIKLIK_GECMISI.md). The root `DEGISIKLIK_GECMISI.md` current-state index was removed from the current tree on 29 November 2026 as part of the documentation cleanup; use this changelog as the single change record. Dated third-level headings under `[Unreleased]` are editorial event labels, not dated release sections; the top-level `[Unreleased]` bucket itself remains undated. The retained external-audit sequence begins at audit five because records for audits 1–4 are not retained; the broad 3 November 2026 cross-check is intentionally unnumbered. Detailed event notes are retained as a development worklog; published versions below record the exact release cut, source commit, and archive provenance.
+
+## [Unreleased]
+
 ### Break the daily/EAC UKI derivation cycle — 2026-12-04
 
 - Stop embedding the daily and EAC `system.build.uki` output paths in `boot.loader.systemd-boot.extraInstallCommands`. NixOS's default UKI command line references its own system toplevel `/init`; making that toplevel depend on the UKI creates a derivation cycle.
@@ -32,6 +38,11 @@
 - Once the host's own sbctl DB key pair exists, sign non-EAC NixOS kernel EFI images during the same post-install hook and verify them against the local DB certificate. Preserve official CachyOS-CA-signed EAC kernels without re-signing; leave old nonofficial EAC experiment images untouched.
 - Keep firmware-key enrollment and Secure Boot activation manual. The ASUS enrollment instructions use `sbctl enroll-keys --microsoft --custom` without `--firmware-builtin` to avoid duplicate built-in certificates. Secure Boot remains unverified until the target host completes key enrollment, kernel/loader signature checks, and physical boot/TPM validation.
 
+### Current hypridle thresholds — 2026-12-04
+
+- The active Home Manager configuration dims the display at 600 seconds, locks it at 1200 seconds, powers the display off at 1205 seconds, and suspends at 3600 seconds.
+- The 3 November 2026 entry below records the then-current 300/305-second lock/DPMS values; it is historical and has since been superseded by these thresholds.
+
 ### Align the official EAC profile with CachyOS 7.3.7-2 packages — 2026-12-03
 
 - Manual cache run `#47177102962` returned HTTP 404 because the locked upstream EAC metadata still requested retired 7.3.5-2 headers. The current CachyOS x86_64 repository lists the official EAC kernel and matching headers as 7.3.7-2.
@@ -46,8 +57,6 @@
 - Manual cache run #47171058273 stopped on a digest mismatch before PGP verification. Run #47172772681 established that the old `mirror.cachyos.org` endpoint was returning a generic HTML setup page: its observed `sha256-4Tn6Z+ktyxN7ACj8g0WdfLxSbYh783LGjRC+zsuV84M=` is not a package hash. Both manual workflows and the Nix fetch adapter now use the CachyOS-listed `mirrors.lansing2600.org` mirror for every locked EAC archive, reject HTML and non-Zstandard/undersized header responses, and retain signature-before-SHA verification.
 - Keep the 7.3.5-2 EAC package version, existing header hash, `flake.lock`, and daily 7.3.7 RT-Bore-LTO SCX kernel unchanged. Neither failed run authenticated a real package, and no EAC outputs have been published; update the hash only after a valid CachyOS PGP signature proves the exact downloaded bytes.
 - Leave the daily 7.3.7 RT-Bore-LTO SCX kernel, its Kconfig, the EAC package version, and flake.lock unchanged. Cache publication remains unverified until a manual run completes the package checks, Nix output evaluation, and EFI signature checks.
-
-# Changelog
 
 ### Correct EAC integration to use official CachyOS-signed binaries — 2026-12-03
 
@@ -64,6 +73,7 @@
 - Re-scope both manual kernel workflows to validate/build only EAC. The Cachix publisher now publishes only EAC's declared `out`, `modules`, and `dev` outputs plus runtime closures; the primary kernel is deliberately not rebuilt in this phase. The primary and EAC kernels can be checked together later by an intentional workflow change.
 - Record the 3 December reference-host smoke test: 7.3.7 booted, `systemctl --failed` reported zero failed units, dm-crypt/Btrfs/VFIO/KVM modules loaded, AMD graphics used `amdgpu`, and the keyboard/mouse were enumerated. Bpfland 1.1.5 failed its first `ops.init()` attempt with `-12`, then SCX Loader retried and attached it successfully. This is not a benchmark or proof that the allocator root cause is fixed.
 - EAC remains an experimental configuration profile, not a signed EAC-ready boot path: automatic module signing does not sign the EFI image with an Epic-accepted key or provide a verified Secure Boot/TPM measured-boot chain. No EAC build or cache-publication result is claimed by this source update.
+
 ### SCX cpumask diagnostic profile and focused Cachix publisher — 2026-12-03
 
 - Add an opt-in `scx-cpumask-test` specialisation derived from the daily RT-Bore-LTO kernel. It keeps PREEMPT_RT, BORE, ThinLTO, sched_ext, and the x86-64-v3 baseline while disabling `MAXSMP` and explicitly setting `NR_CPUS=128`; the normal daily and EAC boot profiles remain unchanged.
@@ -73,10 +83,11 @@
 - Active input provenance for this update, read from `nixos/flake.lock`: CachyOS kernel source `d88f87339ebb0e4312c2c9bed72a267ded465b80`; the nested CachyOS Nixpkgs revision is `43844b09b2316c3e6c5949429378742b263e003d`; the root Nixpkgs revision is `c555305170f8bdcc9d420912c04cdf3d6d61d08c`. The nested package set is resolved through `cachyos-kernel.inputs.nixpkgs`, while the NixOS system/userland package set is resolved through `root.inputs.nixpkgs`. These are distinct lock nodes.
 - The `cachyos-kernel` flake input follows the upstream `release` branch; the active lock's `original.ref` is `release`, and the CachyOS `release` input revision is recorded separately from both Nixpkgs package-set revisions.
 
+### Fix EAC specialisation boot failure — 2026-12-03
 
-This file summarizes notable changes in English. The separate Turkish release-by-release history file formerly kept at `docs/archive/DEGISIKLIK_GECMISI.md` was removed from the current tree on 15 November 2026; its last committed version remains available [in Git history at the pre-removal commit](https://github.com/kUmutUK/nixos-hyprland-vfio/blob/a0fa8ca557c53810230eb8d42b2edd1e79365460/docs/archive/DEGISIKLIK_GECMISI.md). The root `DEGISIKLIK_GECMISI.md` current-state index was removed from the current tree on 29 November 2026 as part of the documentation cleanup; use this changelog as the single change record. Dated third-level headings under `[Unreleased]` are editorial event labels, not dated release sections; the top-level `[Unreleased]` bucket itself remains undated. The retained external-audit sequence begins at audit five because records for audits 1–4 are not retained; the broad 3 November 2026 cross-check is intentionally unnumbered. Detailed event notes are retained as a development worklog; published versions below record the exact release cut, source commit, and archive provenance.
-
-## [Unreleased]
+- Stop forcing module-signature enforcement and lockdown=integrity in the `eac-rt-bore-lto` specialisation. Enforcement rejected every initrd module (`autofs4: Key was rejected by service`), leaving LUKS/root devices missing, emergency mode with a locked root, and no USB input.
+- Update the installer invariant test, kernel-build `.config` assertions, and EAC guide to match; document recovery via the default boot entry.
+- Add an initrd emergency shell and a lower console log level so recovery and the greeter are usable.
 
 ### Weekly flake lock refresh — 2026-12-03
 
@@ -110,11 +121,6 @@ This file summarizes notable changes in English. The separate Turkish release-by
 - Extend the manual kernel-build workflow to build the generated `kernel.configfile` outputs and assert RT-Bore, PREEMPT_RT, ThinLTO, and the EAC Kconfig requirements before compiling the kernel images.
 - Clarify that the Nix EAC kernel image is not currently signed with an Epic-accepted key, that the repository does not yet implement the matching signed boot-manager/TPM chain, and that Cachix signatures cover Nix store paths rather than EFI image signatures.
 
-### Fix EAC specialisation boot failure — 2026-12-03
-
-- Stop forcing module-signature enforcement and lockdown=integrity in the `eac-rt-bore-lto` specialisation. Enforcement rejected every initrd module (`autofs4: Key was rejected by service`), leaving LUKS/root devices missing, emergency mode with a locked root, and no USB input.
-- Update the installer invariant test, kernel-build `.config` assertions, and EAC guide to match; document recovery via the default boot entry.
-- Add an initrd emergency shell and a lower console log level so recovery and the greeter are usable.
 
 ### Experimental EAC RT-Bore-LTO kernel profile — 2026-12-02
 
@@ -652,6 +658,126 @@ No VM, flake input, UUID, or installer change; this is a host-desktop (Home Mana
 - Clarify the GPU/audio IOMMU split: `0000:0b:00.0` was recorded in group 18 and `0000:0b:00.1` in group 19. Different group numbers alone do not prove an isolation defect or establish intra-device isolation; group membership and PCIe/ACS topology require separate review.
 - H1 is already corrected in the archived [1.2.2] entry and dated preface: pinned Nixpkgs defines Hyprland `0.56.2` / hyprlock `0.9.6`; `0.54.3 / 0.9.5` is marked as the incorrect earlier statement. H3 and H4 remain documented historical anomalies; no old release description is rewritten and no missing Build #14 event is inferred.
 - **Second reconciliation CI failure:** Nix Flake Check [#1383](https://github.com/kUmutUK/nixos-hyprland-vfio/actions/runs/42998196145) failed on `36c13be1558d70822edf9432fe6cca3507f6d8e5` at the documentation-integrity assertion `README must distinguish the immutable v1.5.0 release ZIP from later main-branch documentation`. Commit `edf78e8` restored `The v1.5.0 asset will not be rewritten`; [#1384](https://github.com/kUmutUK/nixos-hyprland-vfio/actions/runs/42998456098) then passed on exact commit `edf78e8559a289dda5da01467ce0082da2c38188`.
+
+## [v1.7.3] - 2026-12-04
+
+### Release and source provenance
+
+- Published as GitHub Release ID `469219828` from exact tag/source commit `e0064134560f98a402860afb85b17e7bac39ff3e`.
+- GitHub records the canonical source ZIP as 504,963 bytes with SHA-256 `3b6d9c86f911f0053becd3be20df7306120e22c9b8042e81179314186a73af75`. The asset metadata was not independently downloaded and re-hashed during this reconciliation.
+
+### Highlights
+
+- Build the daily SCX and official EAC UKIs at bootloader-hook runtime to break the NixOS toplevel/UKI derivation cycle.
+- Evaluate both UKI derivations and the complete NixOS toplevel in the normal CI gate; retain matching kernel, initrd, command line, signatures, stable EFI names, and daily-default selection.
+
+## [v1.7.2] - 2026-12-04
+
+### Release and source provenance
+
+- Published as GitHub Release ID `469136744` from exact tag/source commit `8894a8480044c28e331a1816e8589a2e95b076e4`.
+- GitHub records the canonical source ZIP as 504,088 bytes with SHA-256 `1993ae57680b3b338737e3e17ad3bc2bf2f959a084c9b2fc0f73c657ceba75c0`. The asset metadata was not independently downloaded and re-hashed during this reconciliation.
+
+### Highlights
+
+- Add signed UKI boot paths for the daily 7.3.7 SCX kernel and official 7.3.7-2 EAC profile, with signature verification and daily-default handling.
+- Document the two-stage fresh-install Secure Boot and UKI setup, including manual firmware enrollment and pre-activation boot checks.
+
+## [v1.7.1] - 2026-12-04
+
+### Release and source provenance
+
+- Published as GitHub Release ID `469038023` from exact tag/source commit `8a3efc1aa5a56cb3f6c5875e2f4546a496f544b6`.
+- GitHub records the canonical source ZIP as 497,432 bytes with SHA-256 `06a45d40238c65029553cb85a813848a6afe4656376585f1c5eb8beafa404b86`. The asset metadata was not independently downloaded and re-hashed during this reconciliation.
+
+### Highlights
+
+- Preserve and sign systemd-boot's retained fallback copy, verifying either the trusted CachyOS signature or the local DB signature as applicable.
+- Extend regression coverage and the Secure Boot guide for the fallback recovery path.
+
+## [v1.7.0] - 2026-12-04
+
+### Release and source provenance
+
+- Published as GitHub Release ID `469003279` from exact tag/source commit `e2dd90d025312c4467728e40cb55a750b8dcb6db`.
+- GitHub records the canonical source ZIP as 496,514 bytes with SHA-256 `b1bfa96dfbecada0b2f992d96fe8f436fa33405a1ab9d3764a05f9b4a3bb21e6`. The asset metadata was not independently downloaded and re-hashed during this reconciliation.
+
+### Highlights
+
+- Install the verified CachyOS-signed systemd-boot at the standard EFI and fallback paths and stage the public EAC CA for optional local sbctl enrollment.
+- Sign normal NixOS kernel EFI images with the local DB key while preserving upstream EAC signatures; firmware key enrollment and Secure Boot activation remain manual.
+
+## [v1.6.9] - 2026-12-04
+
+### Release and source provenance
+
+- Published as GitHub Release ID `468924145` from exact tag/source commit `201270316be6bd393a524f42945f010c94bfbcdb`.
+- GitHub records the canonical source ZIP as 493,890 bytes with SHA-256 `22db8e4e24882ca9f7383c7964860360cacb449e481e0bea74bb57e9a64a1d1c`. The asset metadata was not independently downloaded and re-hashed during this reconciliation.
+
+### Highlights
+
+- Add Alt+Tab window cycling and a dedicated primary-kernel Cachix publisher.
+- Integrate official signed CachyOS EAC artifacts and strengthen pinned archive, signature, cache-publication, and kernel-profile checks.
+
+## [v1.6.8] - 2026-12-03
+
+### Release and source provenance
+
+- Published as GitHub Release ID `467523922` from exact tag/source commit `ba9481f7617fd97f62624b33bc68d8295fe89593`.
+- GitHub records the canonical source ZIP as 476,372 bytes with SHA-256 `4b989936e24a0af09abbd52303cc7b53a5156f030404d80058127f0dbe524e7a`. The asset metadata was not independently downloaded and re-hashed during this reconciliation.
+
+### Highlights
+
+- Correct Waydroid Binder integration for the pinned RT-Bore kernel: use its built-in Rust Binder support and remove the unavailable legacy `binder_linux` module request.
+- Add regression and documentation checks for the kernel/module boundary.
+
+## [v1.6.7] - 2026-12-03
+
+### Release and source provenance
+
+- Published as GitHub Release ID `467095922` from exact tag/source commit `fe263dcf5cf5435c10ea0b0debfa15c8b1605a2e`.
+- GitHub records the canonical source ZIP as 475,511 bytes with SHA-256 `25ec9b80f89770af6a3f483004395b81a0311cfc43eba67b31ecb74488c82a5a`. The asset metadata was not independently downloaded and re-hashed during this reconciliation.
+
+### Highlights
+
+- Introduce the experimental EAC RT-Bore ThinLTO profile and corresponding manual validation/cache workflow coverage.
+- Publish the primary and EAC kernel outputs to the project Cachix cache and reconcile their lock provenance. This experimental profile was subsequently replaced by the official signed EAC package integration.
+
+## [v1.6.6] - 2026-11-30
+
+### Release and source provenance
+
+- Published as GitHub Release ID `463398803` from exact tag/source commit `9756540f7fc8f33915e4eb7df576ded7580514fb`.
+- GitHub records the canonical source ZIP as 463,236 bytes with SHA-256 `7d3af2e83e986ebe223ac1267455315ac42112f79124084302cfb7a80bc74e49`. The asset metadata was not independently downloaded and re-hashed during this reconciliation.
+
+### Highlights
+
+- Update the reference media filesystem UUID and make VFIO health checks skip live VM disks safely.
+- Reconcile the Cachix/release documentation and synchronize live wallpaper behavior with GameMode events.
+
+## [v1.6.5] - 2026-11-29
+
+### Release and source provenance
+
+- Published as GitHub Release ID `462680681` from exact tag/source commit `4d8f2fad6a6a058a9afd2d67c465749e54b0424d`.
+- GitHub records the canonical source ZIP as 461,127 bytes with SHA-256 `ea49cc61f77ce4655aed9924096e3ea456d5d3fb6b5c5be06cd42c6ffa8f3ed1`. The asset metadata was not independently downloaded and re-hashed during this reconciliation.
+
+### Highlights
+
+- Add reference-desktop animations, Alt+Tab cycling, and centered workspace pills.
+- Expand Cachix cache documentation and dashboard guidance.
+
+## [v1.6.4] - 2026-11-29
+
+### Release and source provenance
+
+- Published as GitHub Release ID `462665813` from exact tag/source commit `b0e33d963ce4996104e1414cdce60c57fdebeebf`.
+- GitHub records the canonical source ZIP as 459,248 bytes with SHA-256 `f3d634da6d8f53c1c8f74126764a7fe5bcc64292505140387e235bf168960719`. The asset metadata was not independently downloaded and re-hashed during this reconciliation.
+
+### Highlights
+
+- Remove obsolete documentation and rewrite README as a clean technical guide.
+- Pass Cachix cache settings through the clean-install flow and reconcile release documentation.
 
 ## [v1.6.3] - 2026-11-25
 

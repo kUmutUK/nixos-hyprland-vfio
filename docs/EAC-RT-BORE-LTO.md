@@ -130,7 +130,7 @@ post-install hook:
    `system.build.toplevel/init`, so making the toplevel depend on its UKI
    would create an infinite derivation cycle. Runtime builds happen only after
    the system generation already exists, and each UKI retains its matching
-   profile's kernel, initrd, and command line. Both profiles inherit the
+   profile's kernel, initrd, and command line.
 5. Installs the two UKIs under `EFI/Linux/` with stable descriptive names:
    `nixos-cachyos-scx-test-<daily-version>.efi` and
    `nixos-cachyos-eac-<eac-version>.efi`. It signs both files with
@@ -315,7 +315,7 @@ NixOS integration yet.
 
 ## Verification workflow
 
-The manual **CachyOS Kernel Build (manual)** workflow fetches the official Nix
+The manual **CachyOS EAC kernel verification (manual)** workflow fetches the official Nix
 package outputs and verifies the kernel and signed systemd-boot signatures
 with `sbverify --cert` against the public CachyOS EAC CA. It does not compile
 a custom kernel or sign/re-sign either binary. The manual **CachyOS EAC
