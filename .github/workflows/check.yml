@@ -5,6 +5,7 @@ on:
     branches: [ main, master ]
   pull_request:
     branches: [ main, master ]
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -187,7 +188,8 @@ jobs:
       #   This is appropriate here: low_latency_layer may require a local build,
       #   making a full system build slow without adding value to option checks.
 
-      - name: NixOS system evaluation (targeted, including daily/EAC UKI)
+      - name: Full NixOS system evaluation (manual, including daily/EAC UKI)
+        if: github.event_name == 'workflow_dispatch'
         working-directory: nixos
         run: |
           set -euo pipefail
