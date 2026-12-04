@@ -130,7 +130,7 @@ post-install hook:
    `system.build.toplevel/init`, so making the toplevel depend on its UKI
    would create an infinite derivation cycle. Runtime builds happen only after
    the system generation already exists, and each UKI retains its matching
-   profile's kernel, initrd, and command line.
+   profile's kernel, initrd, and command line. Both profiles inherit the
 5. Installs the two UKIs under `EFI/Linux/` with stable descriptive names:
    `nixos-cachyos-scx-test-<daily-version>.efi` and
    `nixos-cachyos-eac-<eac-version>.efi`. It signs both files with
