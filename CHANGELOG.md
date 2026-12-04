@@ -1,3 +1,10 @@
+### Document the fresh-install Secure Boot and UKI sequence — 2026-12-04
+
+- Extend the clean-install guide with the actual two-stage first-boot flow: the initial `nixos-install` has no local sbctl DB key, so firmware Secure Boot stays disabled and the NixOS generation entry boots first; after activation, the public CachyOS EAC CA is present for custom enrollment.
+- Document ESP and UEFI variable backups, ASUS Setup Mode, local sbctl key creation/backup, `sbctl enroll-keys --microsoft --custom` (without `--firmware-builtin`), the required post-enrollment reboot, and the rebuild that installs and signs both UKIs.
+- Add signature checks, one-shot tests for daily SCX and EAC UKIs before Secure Boot activation, expected status checks, and a recovery path that disables verification without clearing enrolled keys.
+- Link the sequence from README. Firmware key enrollment and the Secure Boot toggle remain manual; UKI generation, signing, verification, and daily default selection remain automated by the NixOS hook.
+
 ### Add signed UKI boot paths for daily and EAC profiles — 2026-12-04
 
 - Build a complete UKI for the primary CachyOS 7.3.7 SCX kernel and for the official CachyOS EAC 7.3.7-2 specialisation using NixOS's `system.build.uki` output, so each image contains its matching kernel, initrd, and command line.
