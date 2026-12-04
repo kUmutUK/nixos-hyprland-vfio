@@ -211,6 +211,14 @@ jobs:
             --option warn-dirty false
           echo "  flake evaluates OK"
 
+          # Force evaluation of the complete host toplevel. flake check alone
+          # did not force the nested EAC-specialisation UKI and therefore
+          # missed an infinite-recursion regression in boot.uki.configFile.
+          nix eval --raw --no-update-lock-file --show-trace \
+            '.#nixosConfigurations.nixos.config.system.build.toplevel.drvPath' \
+            > /dev/null
+          echo "  complete NixOS toplevel (including daily/EAC UKI evaluation) resolves"
+
       - name: Validate generated Hyprland Lua syntax
         working-directory: nixos
         run: |

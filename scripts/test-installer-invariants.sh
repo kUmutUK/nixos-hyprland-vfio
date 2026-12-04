@@ -1159,6 +1159,7 @@ if ! grep -Fq 'boot.kernelPackages = rtBoreLtoV3ScxTestKernelPackagesFor config.
   || ! grep -Fq '"sysctl.kernel.kexec_load_disabled=1"' "$FLAKE" \
   || ! grep -Fq 'daily_uki_source="${config.system.build.uki}/${config.system.boot.loader.ukiFile}"' "$FLAKE" \
   || ! grep -Fq 'configuration.system.build.uki' "$FLAKE" \
+  || ! grep -Fq 'boot.loader.systemd-boot.extraInstallCommands = lib.mkForce "";' "$FLAKE" \
   || ! grep -Fq 'EFI/Linux/$daily_uki_name' "$FLAKE" \
   || ! grep -Fq 'EFI/Linux/$eac_uki_name' "$FLAKE" \
   || ! grep -Fq 'sbctl" sign --save "$uki_target"' "$FLAKE" \

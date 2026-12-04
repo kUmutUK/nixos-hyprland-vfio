@@ -345,6 +345,11 @@
             specialisation."eac-cachyos-signed".configuration =
               { lib, ... }:
               {
+                # The parent post-install hook evaluates this specialisation's UKI.
+                # Do not inherit that hook into the specialisation itself: it references
+                # system.build.uki recursively and makes its default UKI Cmdline recurse
+                # through system.build.toplevel during evaluation.
+                boot.loader.systemd-boot.extraInstallCommands = lib.mkForce "";
                 boot.kernelPackages = lib.mkForce cachyosEacKernelPackages;
 
                 # The official kernel is a prebuilt signed binary package;
