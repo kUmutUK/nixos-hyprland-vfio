@@ -2123,6 +2123,8 @@ require(
     and 'EFI/BOOT/BOOTX64.EFI' in FLAKE
     and 'system.activationScripts.cachyosEacSbctlCustomCA' in FLAKE
     and '/var/lib/sbctl/keys/custom/db/cachyos-eac-ca.der' in FLAKE
+    and 'install" -D -m 0644' in FLAKE
+    and 'ln" -sfn' not in FLAKE
     and 'sbctl" sign "$kernel_image"' in FLAKE
     and 'sbverify" --cert "$db_cert" "$kernel_image"' in FLAKE
     and 'sbverify" --cert "$eac_ca_pem" "$signed_loader"' in FLAKE
