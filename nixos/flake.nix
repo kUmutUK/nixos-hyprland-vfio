@@ -243,7 +243,9 @@
               # Build and install complete UKIs for the daily and official EAC profiles.
               # Each image embeds its matching kernel, initrd, and kernel command line.
               daily_uki_source="${config.system.build.uki}/${config.system.boot.loader.ukiFile}"
-              eac_uki_source="${config.specialisation."eac-cachyos-signed".configuration.system.build.uki}/${config.specialisation."eac-cachyos-signed".configuration.system.boot.loader.ukiFile}"
+              eac_uki_source="${config.specialisation."eac-cachyos-signed".configuration.system.build.uki}/${ 
+                config.specialisation."eac-cachyos-signed".configuration.system.boot.loader.ukiFile
+              }"
               daily_uki_name="nixos-cachyos-scx-test-${config.boot.kernelPackages.kernel.version}.efi"
               eac_uki_name="nixos-cachyos-eac-${cachyosEacVersion}.efi"
               daily_uki_target="$esp/EFI/Linux/$daily_uki_name"
