@@ -2134,7 +2134,8 @@ require(
     and 'flake_source="${self.outPath}"' in FLAKE
     and '"$nix_bin" build --no-link --no-update-lock-file --print-out-paths' in FLAKE
     and '"$flake_source#nixosConfigurations.nixos.config.system.build.uki"' in FLAKE
-    and '$flake_source#nixosConfigurations.nixos.config.specialisation.\"eac-cachyos-signed\".configuration.system.build.uki' in FLAKE
+    and r'$flake_source#nixosConfigurations.nixos.config.specialisation.\"eac-cachyos-signed\".configuration.system.build.uki' in FLAKE
+    and 'eac_uki_source="$eac_uki_store/${' in FLAKE
     and 'daily_uki_source="$daily_uki_store/${config.system.boot.loader.ukiFile}"' in FLAKE
     and '${config.system.build.uki}' not in FLAKE
     and '${config.specialisation."eac-cachyos-signed".configuration.system.build.uki}' not in FLAKE
