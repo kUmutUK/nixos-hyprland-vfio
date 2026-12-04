@@ -2393,8 +2393,14 @@ expected_release_records = {
     "v1.6.5": ("4d8f2fad6a6a058a9afd2d67c465749e54b0424d", "ea49cc61f77ce4655aed9924096e3ea456d5d3fb6b5c5be06cd42c6ffa8f3ed1"),
     "v1.6.4": ("b0e33d963ce4996104e1414cdce60c57fdebeebf", "f3d634da6d8f53c1c8f74126764a7fe5bcc64292505140387e235bf168960719"),
 }
-release_index = CHANGELOG.find("## [v1.7.3] - 2026-12-04")
-older_release_index = CHANGELOG.find("## [v1.6.3] - 2026-11-25")
+# v1.7.3 was published twice on 2026-12-04 (Release run #88 from 4b0cc752..., deleted,
+# then Release run #89 from e0064134...) and the final tag and release were removed
+# afterwards. Its changelog section must document the incident, not claim a live release.
+removed_release_records = {
+    "v1.7.3": ("4b0cc752be53b688adf8a26bfd47860750a73fb6", "e0064134560f98a402860afb85b17e7bac39ff3e"),
+}
+release_index = CHANGELOG.find("## [v1.7.3] - 2026-12-04 (removed)")
+older_release_index = CHANGELOG.find("## [v1.6.3] - 2026-11-26")
 require(
     release_index >= 0
     and older_release_index > release_index
@@ -2402,6 +2408,47 @@ require(
             for version, (source_sha, zip_sha) in expected_release_records.items()),
     "Changelog must include exact provenance for every published release from v1.6.4 through v1.7.3",
 )
+
+removed_section = CHANGELOG[release_index:CHANGELOG.find("## [v1.7.2] - 2026-12-04")]
+require(
+    all(source_sha in removed_section for source_sha in removed_release_records["v1.7.3"])
+    and "final tag and GitHub release no longer exist" in removed_section
+    and "the latest published release remains v1.7.2" in removed_section,
+    "The removed v1.7.3 section must document both publications and the removal instead of claiming a live release",
+)
+
+require(
+    "The latest published release is" not in RELEASING
+    and "GitHub currently serves no v1.7.3 tag or release" in RELEASING,
+    "RELEASING must not hard-code the current published version and must document the v1.7.3 removal as an incident",
+)
+
+# Guard against release records that reference tags the repository does not actually have.
+# Skipped in archive-only runs (for example the extracted source-ZIP regression), which
+# have no .git directory; CI runs from a full checkout with fetch-depth 0.
+def _local_git_tags():
+    try:
+        result = subprocess.run(
+            ["git", "-C", str(ROOT), "tag", "--list", "v[0-9]*"],
+            capture_output=True,
+            text=True,
+            check=True,
+        )
+    except (OSError, subprocess.CalledProcessError):
+        return None
+    return set(result.stdout.split())
+
+if (ROOT / ".git").exists():
+    _tags = _local_git_tags()
+    if _tags is not None:
+        require(
+            all(version in _tags for version in expected_release_records if version not in removed_release_records),
+            "Every published-release changelog record must reference an existing local Git tag (removed releases excepted)",
+        )
+        require(
+            all(version not in _tags for version in removed_release_records),
+            "A removed release must stay removed; its tag must not exist in the repository",
+        )
 
 require(
     CHANGELOG.startswith("# Changelog")

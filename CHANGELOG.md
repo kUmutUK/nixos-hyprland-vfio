@@ -680,12 +680,12 @@ No VM, flake input, UUID, or installer change; this is a host-desktop (Home Mana
 - H1 is already corrected in the archived [1.2.2] entry and dated preface: pinned Nixpkgs defines Hyprland `0.56.2` / hyprlock `0.9.6`; `0.54.3 / 0.9.5` is marked as the incorrect earlier statement. H3 and H4 remain documented historical anomalies; no old release description is rewritten and no missing Build #14 event is inferred.
 - **Second reconciliation CI failure:** Nix Flake Check [#1383](https://github.com/kUmutUK/nixos-hyprland-vfio/actions/runs/42998196145) failed on `36c13be1558d70822edf9432fe6cca3507f6d8e5` at the documentation-integrity assertion `README must distinguish the immutable v1.5.0 release ZIP from later main-branch documentation`. Commit `edf78e8` restored `The v1.5.0 asset will not be rewritten`; [#1384](https://github.com/kUmutUK/nixos-hyprland-vfio/actions/runs/42998456098) then passed on exact commit `edf78e8559a289dda5da01467ce0082da2c38188`.
 
-## [v1.7.3] - 2026-12-04
+## [v1.7.3] - 2026-12-04 (removed)
 
 ### Release and source provenance
 
-- Published as GitHub Release ID `469219828` from exact tag/source commit `e0064134560f98a402860afb85b17e7bac39ff3e`.
-- GitHub records the canonical source ZIP as 504,963 bytes with SHA-256 `3b6d9c86f911f0053becd3be20df7306120e22c9b8042e81179314186a73af75`. The asset metadata was not independently downloaded and re-hashed during this reconciliation.
+- **Removed release (incident record):** v1.7.3 was published twice on 4 December 2026 and the final tag and GitHub release no longer exist. Release run #88 first published v1.7.3 from exact tag/source commit `4b0cc752be53b688adf8a26bfd47860750a73fb6`; that tag and release were deleted, and Release run #89 then re-published v1.7.3 from exact tag/source commit `e0064134560f98a402860afb85b17e7bac39ff3e` as GitHub Release ID `469219828`, with the canonical source ZIP recorded as 504,963 bytes and SHA-256 `3b6d9c86f911f0053becd3be20df7306120e22c9b8042e81179314186a73af75` (GitHub-reported; not independently re-hashed). The final tag and release were subsequently removed, so GitHub currently serves no v1.7.3 tag or release and the latest published release remains v1.7.2.
+- Under the single-use policy in RELEASING.md, v1.7.3 must not be recreated; the correction ships under the next unused version. Both publications are retained here as incident provenance, not as a claim that a v1.7.3 release is currently available.
 
 ### Highlights
 
@@ -785,7 +785,7 @@ No VM, flake input, UUID, or installer change; this is a host-desktop (Home Mana
 
 ### Highlights
 
-- Add reference-desktop animations, Alt+Tab cycling, and centered workspace pills.
+- Add reference-desktop animations, SUPER+Tab window cycling, and centered workspace pills. (Correction, 2026-12-04: the original note said Alt+Tab; the 29 November tag binds SUPER+Tab/SUPER+SHIFT+Tab cycling, and the ALT+Tab rebind shipped later in v1.6.9.)
 - Expand Cachix cache documentation and dashboard guidance.
 
 ## [v1.6.4] - 2026-11-29
@@ -800,11 +800,11 @@ No VM, flake input, UUID, or installer change; this is a host-desktop (Home Mana
 - Remove obsolete documentation and rewrite README as a clean technical guide.
 - Pass Cachix cache settings through the clean-install flow and reconcile release documentation.
 
-## [v1.6.3] - 2026-11-25
+## [v1.6.3] - 2026-11-26
 
 ### Release and source provenance
 
-- Published by Release run #72 (`45793332403`), GitHub Release ID `459201762`, from exact source commit `4739690976a200dcfed1f4ddfdd5aa4a3c3b8618`.
+- Published by Release run #72 (`45793332403`), GitHub Release ID `459201762`, from exact source commit `4739690976a200dcfed1f4ddfdd5aa4a3c3b8618`. (Correction, 2026-12-04: this section previously carried the date 2026-11-25; the GitHub release was published 2026-11-26T09:35:31Z.)
 - GitHub records the canonical source ZIP as 616,211 bytes with SHA-256 `13ba00334bb5a5f4451a45c160c5e13a2206afaa6aeb3e2abb014877134a32ae`; Normal CI #1832 (`45662641897`) passed on the exact tag source.
 - Release #72 accepted the separate target-host and VM XML attestation inputs for this exact source. These are maintainer declarations; their supporting transcripts are not committed. Full-system Build #25 is an ancestor build, not an exact build of the v1.6.3 source.
 
