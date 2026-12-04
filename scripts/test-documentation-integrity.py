@@ -2137,6 +2137,9 @@ require(
     and 'sbctl" sign --save "$uki_target"' in FLAKE
     and 'sbverify" --cert "$db_cert" "$uki_target"' in FLAKE
     and 'bootctl" --esp-path="$esp" set-default "$daily_uki_name"' in FLAKE
+    and "prune_previous_ukis()" in FLAKE
+    and "owned_prefix" in FLAKE
+    and "only older files matching the integration's daily/EAC UKI name prefixes" in EAC_KERNEL_GUIDE
     and 'EFI/Linux/nixos-cachyos-scx-test-' in EAC_KERNEL_GUIDE
     and 'EFI/Linux/nixos-cachyos-eac-' in EAC_KERNEL_GUIDE
     and 'Measured UKI: yes' in EAC_KERNEL_GUIDE
