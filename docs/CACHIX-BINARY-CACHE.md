@@ -138,9 +138,12 @@ checked before selecting the EAC entry.
 A successful signature-verification/cache run proves that the locked
 upstream kernel and bootloader artifacts build into Nix store paths and that
 their EFI signatures verify against the accompanying public CA. It does
-**not** enroll the CA in firmware, create a UEFI NVRAM boot entry, enable
-Secure Boot, prove TPM measured boot, validate the host's other boot entries,
-or prove a game launches.
+**not** enroll the CA or local sbctl keys in firmware, install the signed
+loader on a target ESP, sign that host's normal NixOS kernels, enable Secure
+Boot, prove TPM measured boot, validate the host's boot entries, or prove a
+game launches. The NixOS post-install hook performs the loader replacement
+and normal-kernel signing locally during a rebuild after the host DB key
+exists; cache publication does not perform those host actions.
 
 ## Credentials and verification
 
