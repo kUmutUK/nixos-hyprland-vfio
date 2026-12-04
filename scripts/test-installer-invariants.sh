@@ -1140,6 +1140,9 @@ if ! grep -Fq 'boot.kernelPackages = rtBoreLtoV3ScxTestKernelPackagesFor config.
   || ! grep -Fq 'boot.loader.systemd-boot.extraInstallCommands' "$FLAKE" \
   || ! grep -Fq 'EFI/systemd/systemd-bootx64.efi' "$FLAKE" \
   || ! grep -Fq 'EFI/BOOT/BOOTX64.EFI' "$FLAKE" \
+  || ! grep -Fq 'fallback_loader="$esp/EFI/systemd/systemd-boot-fallbackx64.efi"' "$FLAKE" \
+  || ! grep -Fq 'sbctl" sign "$fallback_loader"' "$FLAKE" \
+  || ! grep -Fq 'sbverify" --cert "$db_cert" "$fallback_loader"' "$FLAKE" \
   || ! grep -Fq 'system.activationScripts.cachyosEacSbctlCustomCA' "$FLAKE" \
   || ! grep -Fq '/var/lib/sbctl/keys/custom/db/cachyos-eac-ca.der' "$FLAKE" \
   || ! grep -Fq 'install" -D -m 0644' "$FLAKE" \
