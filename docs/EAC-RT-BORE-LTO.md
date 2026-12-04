@@ -271,11 +271,12 @@ factory keys. Firmware menu labels vary by BIOS revision. Leave Secure Boot
 disabled if the board's key state or the signature checks differ from these
 instructions.
 
-The primary kernel signing hook signs kernel EFI images, not the separate
-initrd files. systemd-boot measures the files it loads into the TPM, but this
-configuration does not package the kernel, initrd, and command line into a
-single signed UKI. TPM measured-boot behavior and the complete target-host
-firmware path still require physical verification.
+The daily and official EAC UKIs each package the selected kernel,
+matching initrd, and embedded command line into one EFI image; the outer UKI
+is signed with the local sbctl DB key. systemd-stub exposes the UKI measurement
+to TPM 2.0. The reference-host EAC boot reported `Measured UKI: yes` and
+`Measured OS: yes`; retain the per-profile host-validation qualification
+above, and do not infer Epic well-known-key acceptance from TPM measurements.
 
 ## Read-only checks after the EAC path is deliberately configured
 
