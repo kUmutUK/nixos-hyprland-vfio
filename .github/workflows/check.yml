@@ -196,7 +196,7 @@ jobs:
           # post-install hook. The parent hook evaluates the EAC UKI; inheriting
           # it into the child would make the child's toplevel depend on itself.
           eac_hook="$(nix eval --raw --no-update-lock-file --show-trace \
-            '.#nixosConfigurations.nixos.config.specialisation.eac-cachyos-signed.configuration.boot.loader.systemd-boot.extraInstallCommands')"
+            '.#nixosConfigurations.nixos.config.specialisation."eac-cachyos-signed".configuration.boot.loader.systemd-boot.extraInstallCommands')"
           if [ -n "$eac_hook" ]; then
             echo "::error::The EAC specialisation must not inherit the parent's UKI post-install hook."
             exit 1
