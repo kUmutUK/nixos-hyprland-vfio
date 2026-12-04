@@ -187,37 +187,30 @@ jobs:
       #   This is appropriate here: low_latency_layer may require a local build,
       #   making a full system build slow without adding value to option checks.
 
-      - name: nix flake check (eval only)
+      - name: NixOS system evaluation (targeted, including daily/EAC UKI)
         working-directory: nixos
         run: |
-          # Historical context only: an older snapshot contained an
-          # `impermanence/home-manager` lock node and a lock-file representation
-          # that was rewritten during evaluation when flake config was accepted.
-          # That description does not apply to the current inputs: impermanence was
-          # intentionally removed from flake.nix and has no node in flake.lock.
-          # Keep lock updates disabled during CI; the final flake.lock guard below
-          # now checks the relevant invariant directly, regardless of the cause
-          # of any unexpected lock-file drift.
+          set -euo pipefail
 
-          #
-          # This gate evaluates the flake without building its derivations.
-          # --no-build is not a no-network guarantee: evaluation can still fetch
-          # sources (for example, builtins.fetchGit in configuration.nix) when they
-          # are not already cached locally. Build-output substituters are not needed
-          # for this evaluation-only check. Without `--accept-flake-config`, the
-          # flake nixConfig is treated as untrusted.
-          nix flake check --no-build --show-trace \
-            --no-update-lock-file \
-            --option warn-dirty false
-          echo "  flake evaluates OK"
+          # Assert that the EAC specialisation does not inherit the parent's
+          # post-install hook. The parent hook evaluates the EAC UKI; inheriting
+          # it into the child would make the child's toplevel depend on itself.
+          eac_hook="$(nix eval --raw --no-update-lock-file --show-trace \
+            '.#nixosConfigurations.nixos.config.specialisation.eac-cachyos-signed.configuration.boot.loader.systemd-boot.extraInstallCommands')"
+          if [ -n "$eac_hook" ]; then
+            echo "::error::The EAC specialisation must not inherit the parent's UKI post-install hook."
+            exit 1
+          fi
 
-          # Force evaluation of the complete host toplevel. flake check alone
-          # did not force the nested EAC-specialisation UKI and therefore
-          # missed an infinite-recursion regression in boot.uki.configFile.
+          # Evaluate the exact system derivation used by nixos-rebuild. Its
+          # bootloader hook references both daily and EAC UKI outputs, so this
+          # forces the recursive path that the original broad flake check
+          # did not exercise. Avoid walking every unrelated flake output here;
+          # package outputs are validated by their dedicated build step below.
           nix eval --raw --no-update-lock-file --show-trace \
             '.#nixosConfigurations.nixos.config.system.build.toplevel.drvPath' \
             > /dev/null
-          echo "  complete NixOS toplevel (including daily/EAC UKI evaluation) resolves"
+          echo "  NixOS toplevel and both UKI source paths evaluate successfully"
 
       - name: Validate generated Hyprland Lua syntax
         working-directory: nixos
