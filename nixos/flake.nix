@@ -240,10 +240,17 @@
                 fi
               fi
 
-              # Build and install complete UKIs for the daily and official EAC profiles.
-              # Each image embeds its matching kernel, initrd, and kernel command line.
-              daily_uki_source="${config.system.build.uki}/${config.system.boot.loader.ukiFile}"
-              eac_uki_source="${config.specialisation."eac-cachyos-signed".configuration.system.build.uki}/${
+              # Build UKIs only after the system generation already exists. Embedding
+              # either system.build.uki output in this hook would make the toplevel
+              # depend on a UKI whose default Cmdline points back to that same toplevel.
+              nix_bin="${config.nix.package}/bin/nix"
+              flake_source="${self.outPath}"
+              daily_uki_store="$("$nix_bin" build --no-link --no-update-lock-file --print-out-paths \
+                "$flake_source#nixosConfigurations.nixos.config.system.build.uki")"
+              eac_uki_store="$("$nix_bin" build --no-link --no-update-lock-file --print-out-paths \
+                "$flake_source#nixosConfigurations.nixos.config.specialisation.\"eac-cachyos-signed\".configuration.system.build.uki")"
+              daily_uki_source="$daily_uki_store/${config.system.boot.loader.ukiFile}"
+              eac_uki_source="$eac_uki_store/${
                 config.specialisation."eac-cachyos-signed".configuration.system.boot.loader.ukiFile
               }"
               daily_uki_name="nixos-cachyos-scx-test-${config.boot.kernelPackages.kernel.version}.efi"
@@ -345,10 +352,9 @@
             specialisation."eac-cachyos-signed".configuration =
               { lib, ... }:
               {
-                # The parent post-install hook evaluates this specialisation's UKI.
-                # Do not inherit that hook into the specialisation itself: it references
-                # system.build.uki recursively and makes its default UKI Cmdline recurse
-                # through system.build.toplevel during evaluation.
+                # Keep the shared firmware/UKI install hook on the default profile only.
+                # The EAC profile must not repeat the hook or reset the daily UKI default
+                # when it is selected or activated as a specialisation.
                 boot.loader.systemd-boot.extraInstallCommands = lib.mkForce "";
                 boot.kernelPackages = lib.mkForce cachyosEacKernelPackages;
 
