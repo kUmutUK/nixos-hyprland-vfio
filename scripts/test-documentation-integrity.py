@@ -1424,7 +1424,7 @@ require(
     and 'leaf = "windowsIn"' in HOME_NIX
     and 'leaf = "windowsOut"' in HOME_NIX
     and 'style = "popin 92%"' in HOME_NIX
-    and 'style = "slidefade 14%"' in HOME_NIX
+    and 'style = "slidevert"' in HOME_NIX
     and 'style = "slidefadevert 12%"' in HOME_NIX
     and 'leaf = "fadeSwitch"' in HOME_NIX
     and 'leaf = "fadePopupsIn"' in HOME_NIX
@@ -2382,7 +2382,7 @@ require(
 )
 
 expected_release_records = {
-    "v1.7.3": ("e0064134560f98a402860afb85b17e7bac39ff3e", "3b6d9c86f911f0053becd3be20df7306120e22c9b8042e81179314186a73af75"),
+    "v1.7.3": ("181404f16e11b8b742f7933bcd48bc4b01c18acd", "ce5af67b05905828580cd0320959b85683a7345344b5dc82daba985bdc3649c8"),
     "v1.7.2": ("8894a8480044c28e331a1816e8589a2e95b076e4", "1993ae57680b3b338737e3e17ad3bc2bf2f959a084c9b2fc0f73c657ceba75c0"),
     "v1.7.1": ("8a3efc1aa5a56cb3f6c5875e2f4546a496f544b6", "06a45d40238c65029553cb85a813848a6afe4656376585f1c5eb8beafa404b86"),
     "v1.7.0": ("e2dd90d025312c4467728e40cb55a750b8dcb6db", "b1bfa96dfbecada0b2f992d96fe8f436fa33405a1ab9d3764a05f9b4a3bb21e6"),
@@ -2393,13 +2393,10 @@ expected_release_records = {
     "v1.6.5": ("4d8f2fad6a6a058a9afd2d67c465749e54b0424d", "ea49cc61f77ce4655aed9924096e3ea456d5d3fb6b5c5be06cd42c6ffa8f3ed1"),
     "v1.6.4": ("b0e33d963ce4996104e1414cdce60c57fdebeebf", "f3d634da6d8f53c1c8f74126764a7fe5bcc64292505140387e235bf168960719"),
 }
-# v1.7.3 was published twice on 2026-12-04 (Release run #88 from 4b0cc752..., deleted,
-# then Release run #89 from e0064134...) and the final tag and release were removed
-# afterwards. Its changelog section must document the incident, not claim a live release.
-removed_release_records = {
-    "v1.7.3": ("4b0cc752be53b688adf8a26bfd47860750a73fb6", "e0064134560f98a402860afb85b17e7bac39ff3e"),
-}
-release_index = CHANGELOG.find("## [v1.7.3] - 2026-12-04 (removed)")
+# Runs #88 and #89 published and removed earlier v1.7.3 instances.
+# Release run #90 re-published the currently active tag/release; validate its
+# exact source commit and GitHub-reported source ZIP digest below.
+release_index = CHANGELOG.find("## [v1.7.3] - 2026-12-04")
 older_release_index = CHANGELOG.find("## [v1.6.3] - 2026-11-26")
 require(
     release_index >= 0
@@ -2409,19 +2406,24 @@ require(
     "Changelog must include exact provenance for every published release from v1.6.4 through v1.7.3",
 )
 
-removed_section = CHANGELOG[release_index:CHANGELOG.find("## [v1.7.2] - 2026-12-04")]
+published_section = CHANGELOG[release_index:CHANGELOG.find("## [v1.7.2] - 2026-12-04")]
 require(
-    all(source_sha in removed_section for source_sha in removed_release_records["v1.7.3"])
-    and "final tag and GitHub release no longer exist" in removed_section
-    and "the latest published release remains v1.7.2" in removed_section,
-    "The removed v1.7.3 section must document both publications and the removal instead of claiming a live release",
+    "Release run #90" in published_section
+    and "469531435" in published_section
+    and expected_release_records["v1.7.3"][0] in published_section
+    and expected_release_records["v1.7.3"][1] in published_section
+    and "517,282 bytes" in published_section,
+    "The active v1.7.3 section must record Release #90 and its exact source/ZIP provenance",
 )
 
 require(
     "The latest published release is" not in RELEASING
-    and "GitHub currently serves no v1.7.3 tag or release" in RELEASING,
-    "RELEASING must not hard-code the current published version and must document the v1.7.3 removal as an incident",
+    and "Release ID `469531435`" in RELEASING
+    and expected_release_records["v1.7.3"][0] in RELEASING
+    and expected_release_records["v1.7.3"][1] in RELEASING,
+    "RELEASING must use the dynamic latest-release link and document the active v1.7.3 provenance",
 )
+
 
 # Guard against release records that reference tags the repository does not actually have.
 # Skipped in archive-only runs (for example the extracted source-ZIP regression), which
@@ -2442,12 +2444,8 @@ if (ROOT / ".git").exists():
     _tags = _local_git_tags()
     if _tags is not None:
         require(
-            all(version in _tags for version in expected_release_records if version not in removed_release_records),
-            "Every published-release changelog record must reference an existing local Git tag (removed releases excepted)",
-        )
-        require(
-            all(version not in _tags for version in removed_release_records),
-            "A removed release must stay removed; its tag must not exist in the repository",
+            all(version in _tags for version in expected_release_records),
+            "Every published-release changelog record must reference an existing local Git tag",
         )
 
 require(

@@ -4,16 +4,21 @@ This file summarizes notable changes in English. The separate Turkish release-by
 
 ## [Unreleased]
 
+### Restore vertical workspace transitions — 2026-12-04
+
+- Restore the main `workspaces` animation to the vertical `slidevert` glide from the earlier workspace-transition implementation, retaining the tuned `workspaceFlow` easing and speed 6.
+- Keep the coordinated vertical `slidefadevert` special-workspace sheet, spring-backed window entrances, focus fades, and responsive pointer behavior unchanged.
+
 ### Apply the repository analysis reconciliation — 2026-12-04
 
-- Correct the v1.7.3 release record: v1.7.3 was published twice on 4 December 2026 (Release run #88 from `4b0cc752be53b688adf8a26bfd47860750a73fb6`, deleted, then Release run #89 from `e0064134560f98a402860afb85b17e7bac39ff3e` as Release ID `469219828`) and the final tag and release were subsequently removed. The changelog section and RELEASING.md now record the removal as an incident instead of claiming a live v1.7.3 release; GitHub's latest published release is v1.7.2.
+- Correct the v1.7.3 release record: earlier Release runs #88 (source `4b0cc752be53b688adf8a26bfd47860750a73fb6`) and #89 (source `e0064134560f98a402860afb85b17e7bac39ff3e`, Release ID `469219828`) were removed after duplicate publications. Manual Release run #90 later re-published v1.7.3 from exact tag/source commit `181404f16e11b8b742f7933bcd48bc4b01c18acd` as Release ID `469531435`. The current tag and release are live; GitHub reports its 517,282-byte source ZIP has SHA-256 `ce5af67b05905828580cd0320959b85683a7345344b5dc82daba985bdc3649c8` (not independently re-hashed). This is a documented single-use-policy exception and must not be repeated; future corrections use the next unused version.
 - Stop hard-coding the current published release in RELEASING.md and CONTRIBUTING.md: the version-specific latest-release sentence is replaced by the v1.7.3 incident record, and CONTRIBUTING's 30 November snapshot is relabelled as a dated historical snapshot that points to the live GitHub Releases page, matching the existing INSTALLATION policy.
 - Align README's installer wording with the attestation record: no end-to-end run of `install.sh` is recorded for current `main`; the only target-host validation on record is the maintainer attestations for the re-published v1.6.0 source (Releases #52/#54) without committed transcripts.
 - Rename the white plus cursor derivation to `nixos-solid-white-plus-cursor` and correct its stale solid-black comment; the glyph has been `#FFFFFF` since the single-color white cursor change.
 - Correct the v1.6.5 release summary (the 29 November window cycling binds were `SUPER+Tab`/`SUPER+SHIFT+Tab`; the `ALT+Tab` rebind shipped later in v1.6.9) and the v1.6.3 section date to 2026-11-26, matching the GitHub release timestamp `2026-11-26T09:35:31Z`.
 - Restore pre-commit/CI lint parity by adding `nixos/kernel-manager.sh` to the pre-commit shellcheck and bash-syntax file patterns, and remove the unused `master` branch trigger from the check workflow.
 - Reconcile description drift: the installation guide's kernel-input wording now describes the `rtBoreLtoV3ScxTestKernelPackagesFor` selection, the README USB section now says two required plus two optional hostdev entries and documents the Razer mouse `mouse-hardware-fix` passthrough interplay, the Cachix guide's EAC section becomes a proper `###` subsection of the separate-manual-publishers structure, and the README repository map notes that the legacy `kernel-manager.sh` is a repository-checkout-only fallback.
-- Extend the documentation-integrity suite: published-release records must reference existing local Git tags (removed releases excepted), a removed release must stay removed, and RELEASING.md must not hard-code the current published version.
+- Extend the documentation-integrity suite: each published-release record must match an existing local Git tag and its recorded source/ZIP provenance, and RELEASING.md must not hard-code the current published version.
 - Release-section Highlights and these dated `[Unreleased]` worklog entries intentionally overlap: per the changelog preface the worklog is the detailed record and the release sections are summaries, so the duplication is policy, not divergence. GitHub Actions results for this revision are not yet recorded.
 
 ### Weekly flake lock chain record — 2026-12-04
@@ -696,12 +701,12 @@ No VM, flake input, UUID, or installer change; this is a host-desktop (Home Mana
 - H1 is already corrected in the archived [1.2.2] entry and dated preface: pinned Nixpkgs defines Hyprland `0.56.2` / hyprlock `0.9.6`; `0.54.3 / 0.9.5` is marked as the incorrect earlier statement. H3 and H4 remain documented historical anomalies; no old release description is rewritten and no missing Build #14 event is inferred.
 - **Second reconciliation CI failure:** Nix Flake Check [#1383](https://github.com/kUmutUK/nixos-hyprland-vfio/actions/runs/42998196145) failed on `36c13be1558d70822edf9432fe6cca3507f6d8e5` at the documentation-integrity assertion `README must distinguish the immutable v1.5.0 release ZIP from later main-branch documentation`. Commit `edf78e8` restored `The v1.5.0 asset will not be rewritten`; [#1384](https://github.com/kUmutUK/nixos-hyprland-vfio/actions/runs/42998456098) then passed on exact commit `edf78e8559a289dda5da01467ce0082da2c38188`.
 
-## [v1.7.3] - 2026-12-04 (removed)
+## [v1.7.3] - 2026-12-04
 
 ### Release and source provenance
 
-- **Removed release (incident record):** v1.7.3 was published twice on 4 December 2026 and the final tag and GitHub release no longer exist. Release run #88 first published v1.7.3 from exact tag/source commit `4b0cc752be53b688adf8a26bfd47860750a73fb6`; that tag and release were deleted, and Release run #89 then re-published v1.7.3 from exact tag/source commit `e0064134560f98a402860afb85b17e7bac39ff3e` as GitHub Release ID `469219828`, with the canonical source ZIP recorded as 504,963 bytes and SHA-256 `3b6d9c86f911f0053becd3be20df7306120e22c9b8042e81179314186a73af75` (GitHub-reported; not independently re-hashed). The final tag and release were subsequently removed, so GitHub currently serves no v1.7.3 tag or release and the latest published release remains v1.7.2.
-- Under the single-use policy in RELEASING.md, v1.7.3 must not be recreated; the correction ships under the next unused version. Both publications are retained here as incident provenance, not as a claim that a v1.7.3 release is currently available.
+- **Published release:** Release run #90 on 4 December 2026 published v1.7.3 from exact tag/source commit `181404f16e11b8b742f7933bcd48bc4b01c18acd` as GitHub Release ID `469531435`. GitHub records the canonical source ZIP as 517,282 bytes with SHA-256 `ce5af67b05905828580cd0320959b85683a7345344b5dc82daba985bdc3649c8` (GitHub-reported; not independently downloaded and re-hashed).
+- **Publication history:** Release run #88 from `4b0cc752be53b688adf8a26bfd47860750a73fb6` and Release run #89 from `e0064134560f98a402860afb85b17e7bac39ff3e` (Release ID `469219828`) were earlier v1.7.3 publications that were removed. Run #90 subsequently re-published the same version; the currently served tag and release reflect run #90. This is a documented single-use-policy exception, not a precedent: do not recreate or re-publish this version again. Future corrections must use the next unused version.
 
 ### Highlights
 
