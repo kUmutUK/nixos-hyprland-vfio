@@ -2146,6 +2146,8 @@ require(
     and 'Measured OS: yes' in EAC_KERNEL_GUIDE
     and 'successful boots of both the daily SCX' in EAC_KERNEL_GUIDE
     and 'CachyOS CA' in EAC_KERNEL_GUIDE
+    and 'Type #1 generation entries remain in the menu as legacy recovery' in EAC_KERNEL_GUIDE
+    and 'complete signed kernel/initrd/command-line path' in README
     and 'EFI/cachyos-eac/systemd-bootx64.efi' not in FLAKE
     and '"module.sig_enforce=1"' in FLAKE
     and '"lockdown=integrity"' in FLAKE
