@@ -11,11 +11,11 @@ This file summarizes notable changes in English. The separate Turkish release-by
 - Keep mouse dragging/manual-resize animation disabled for pointer responsiveness and avoid perpetual loop animations. The generated Lua syntax and full NixOS evaluation remain CI-gated; target-host motion still requires owner testing.
 
 
-### Restore the solid-black plus cursor and remove the Clickgen build failure — 2026-12-04
+### Use a single-color white plus cursor — 2026-12-04
 
-- Restore the requested single plus glyph for every cursor name; all cursor states (pointer, hand, text, wait, resize, and drag/drop) resolve to the same symbol.
-- Generate the plus directly from a transparent black SVG with librsvg, then assemble multi-size XCursor assets with `xcursorgen`. This avoids the prior ImageMagick path that converted PNGs to grayscale-plus-alpha (`LA`), which Clickgen could not encode as `BGRA`.
-- Align NixOS, Home Manager/GTK/X11, and Hyprland startup on `Plus-Cursor`. The target-host rebuild and live appearance still require local verification.
+- Keep the existing plus glyph and recolor the entire shape to pure white (`#FFFFFF`), with no outline, black edge, or second color.
+- Preserve the transparent background, cursor aliases, 20 px default size, and shared `Plus-Cursor` selection across NixOS, Home Manager/GTK/X11, and Hyprland.
+- Update the documentation-integrity regression to require one white fill and reject any SVG stroke. Target-host rebuild and live visibility still require local verification.
 
 
 ### Break the daily/EAC UKI derivation cycle — 2026-12-04

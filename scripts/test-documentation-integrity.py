@@ -1565,7 +1565,8 @@ plus_cursor_definition = (
 require(
     'pkgs.librsvg' in plus_cursor_definition
     and 'pkgs.xcursorgen' in plus_cursor_definition
-    and '<path fill="#000000"' in plus_cursor_definition
+    and '<path fill="#FFFFFF"' in plus_cursor_definition
+    and 'stroke=' not in plus_cursor_definition
     and 'rsvg-convert -w "$size" -h "$size" "$work/plus.svg"' in plus_cursor_definition
     and 'xcursorgen "$work/plus.conf" "$theme/cursors/plus"' in plus_cursor_definition
     and 'ln -sfn plus "$theme/cursors/$alias"' in plus_cursor_definition
@@ -1575,7 +1576,7 @@ require(
     and "gtk.enable = true;" in HOME_NIX
     and "x11.enable = true;" in HOME_NIX
     and "pkgs.clickgen" not in plus_cursor_definition,
-    "every cursor state must use the same transparent, solid-black plus XCursor without Clickgen",
+    "every cursor state must use the same transparent, single-color white plus XCursor without Clickgen",
 )
 gamemode_renice_match = re.search(r"(?m)^\s*renice\s*=\s*(-?\d+);", CONFIG)
 gamemode_comment_start = CONFIG.find("# Three components can change CPU scheduling/priority")

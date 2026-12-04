@@ -69,7 +69,7 @@ let
 
       cat > "$work/plus.svg" <<'SVG'
       <svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
-        <path fill="#000000" d="M 25 4 H 39 V 25 H 60 V 39 H 39 V 60 H 25 V 39 H 4 V 25 H 25 Z"/>
+        <path fill="#FFFFFF" d="M 25 4 H 39 V 25 H 60 V 39 H 39 V 60 H 25 V 39 H 4 V 25 H 25 Z"/>
       </svg>
       SVG
 
@@ -92,7 +92,7 @@ let
       cat > "$theme/index.theme" <<'EOF'
       [Icon Theme]
       Name=Plus-Cursor
-      Comment=Solid black plus glyph for every cursor state
+      Comment=Solid white plus glyph for every cursor state
       EOF
 
       runHook postBuild
