@@ -242,10 +242,10 @@
 
               # Build and install complete UKIs for the daily and official EAC profiles.
               # Each image embeds its matching kernel, initrd, and kernel command line.
-              daily_uki_source="\${config.system.build.uki}/\${config.system.boot.loader.ukiFile}"
-              eac_uki_source="\${config.specialisation."eac-cachyos-signed".configuration.system.build.uki}/\${config.specialisation."eac-cachyos-signed".configuration.system.boot.loader.ukiFile}"
-              daily_uki_name="nixos-cachyos-scx-test-\${config.boot.kernelPackages.kernel.version}.efi"
-              eac_uki_name="nixos-cachyos-eac-\${cachyosEacVersion}.efi"
+              daily_uki_source="${config.system.build.uki}/${config.system.boot.loader.ukiFile}"
+              eac_uki_source="${config.specialisation."eac-cachyos-signed".configuration.system.build.uki}/${config.specialisation."eac-cachyos-signed".configuration.system.boot.loader.ukiFile}"
+              daily_uki_name="nixos-cachyos-scx-test-${config.boot.kernelPackages.kernel.version}.efi"
+              eac_uki_name="nixos-cachyos-eac-${cachyosEacVersion}.efi"
               daily_uki_target="$esp/EFI/Linux/$daily_uki_name"
               eac_uki_target="$esp/EFI/Linux/$eac_uki_name"
 
@@ -256,13 +256,13 @@
                 fi
               done
 
-              "\${pkgs.coreutils}/bin/install" -Dm0644 "$daily_uki_source" "$daily_uki_target"
-              "\${pkgs.coreutils}/bin/install" -Dm0644 "$eac_uki_source" "$eac_uki_target"
+              "${pkgs.coreutils}/bin/install" -Dm0644 "$daily_uki_source" "$daily_uki_target"
+              "${pkgs.coreutils}/bin/install" -Dm0644 "$eac_uki_source" "$eac_uki_target"
 
               sign_uki() {
                 local uki_target="$1"
-                "\${pkgs.sbctl}/bin/sbctl" sign --save "$uki_target"
-                "\${pkgs.sbsigntool}/bin/sbverify" --cert "$db_cert" "$uki_target" >/dev/null
+                "${pkgs.sbctl}/bin/sbctl" sign --save "$uki_target"
+                "${pkgs.sbsigntool}/bin/sbverify" --cert "$db_cert" "$uki_target" >/dev/null
                 echo "Signed UKI with local DB key: $uki_target"
               }
 
@@ -271,7 +271,7 @@
 
               # Keep the daily SCX UKI as the persistent default on every rebuild.
               # The EAC UKI remains selectable from the systemd-boot menu.
-              "\${config.systemd.package}/bin/bootctl" --esp-path="$esp" set-default "$daily_uki_name"
+              "${config.systemd.package}/bin/bootctl" --esp-path="$esp" set-default "$daily_uki_name"
               echo "Set daily SCX UKI as the persistent systemd-boot default: $daily_uki_name"
 
               for kernel_image in "$esp"/EFI/nixos/*-bzImage.efi; do
