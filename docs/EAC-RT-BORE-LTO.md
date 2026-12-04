@@ -7,9 +7,10 @@ matching signed systemd-boot binary from the repository's pinned
 `cachyos-kernel` Flake input. It does **not** derive a local RT-Bore-LTO
 kernel and does **not** replace the tested daily kernel.
 
-This NixOS integration does not compile a custom kernel: it selects the
-pinned upstream prebuilt, already-signed EAC package. It does not enroll firmware keys,
-create a UEFI NVRAM entry, or enable Secure Boot.
+This NixOS integration does not compile a custom EAC kernel: it selects the
+pinned upstream prebuilt, already-signed EAC package. It does not enroll
+firmware keys or enable Secure Boot automatically. It reuses the existing
+systemd-boot NVRAM entry rather than creating a second EAC-specific entry.
 
 The current source lock pin is CachyOS
 `241f3250c2a700c5b9deb0db559b3ddff73528f4`. Its upstream EAC metadata now
@@ -98,89 +99,150 @@ on the assumption that package-signature verification proves EAC eligibility.
 ## NixOS integration
 
 The opt-in NixOS specialisation is named `eac-cachyos-signed` and selects
-`cachyos-kernel.legacyPackages.x86_64-linux.linuxPackages-cachyos-eac`.
-NixOS then builds the specialisation's own initrd using the existing host
-configuration, including its NVMe, USB HID, dm-crypt, Btrfs, and LUKS root
-requirements. The EAC specialisation clears the primary kernel's local
-`boot.kernelPatches`; it does not alter or rebuild the primary kernel.
+the official prebuilt `linux-cachyos-eac` package from the pinned CachyOS
+Flake input. NixOS builds the specialisation's own initrd using the existing
+host configuration, including its NVMe, USB HID, dm-crypt, Btrfs, and LUKS
+root requirements. The daily/default kernel remains the boot-tested
+`linux-cachyos-rt-bore-lto-scx-test` 7.3.7 build.
 
-The EAC specialisation adds the command-line requirements documented by
-CachyOS:
+NixOS remains responsible for generating the normal and specialisation boot
+entries. Its `boot.loader.systemd-boot.extraInstallCommands` hook runs after
+the NixOS bootloader installer and then:
 
-- `lockdown=integrity`
-- `lsm=landlock,lockdown,yama,integrity,bpf`
-- `iommu.passthrough=0`
-- `module.sig_enforce=1`
-- `sysctl.kernel.kexec_load_disabled=1`
+1. Converts the public CachyOS CA from DER to PEM and verifies the supplied
+   `systemd-boot-cachyos-signed` binary with `sbverify --cert`.
+2. Installs that exact, unmodified binary over the standard ESP paths:
+   `EFI/systemd/systemd-bootx64.efi` and `EFI/BOOT/BOOTX64.EFI`.
+3. Verifies both installed copies against the public CachyOS EAC CA.
+4. If the host's `/var/lib/sbctl/keys/db/db.key` and `db.pem` exist, signs
+   the NixOS kernel EFI images in `EFI/nixos/*-bzImage.efi` with the local
+   sbctl DB key and verifies those signatures against the matching local DB
+   certificate.
 
-This reference host uses an AMD Ryzen CPU, so it does not add Intel-specific
-`intel_iommu=on`. AMD-Vi/IOMMU still has to be enabled in firmware and
-verified at runtime. The EAC specialisation disables AppArmor for that entry
-and sets the LSM list to the required EAC order; the daily/default system
-configuration remains unchanged.
+The existing `Linux Boot Manager` firmware entry continues to point to
+`EFI/SYSTEMD/SYSTEMD-BOOTX64.EFI`; the standard fallback entry continues to
+use `EFI/BOOT/BOOTX64.EFI`. Both paths now contain the CachyOS-signed loader,
+so a separate `CachyOS EAC` NVRAM entry and a BootOrder change are not needed.
+The same menu can select the normal daily kernel or the
+`eac-cachyos-signed` specialisation.
 
-NixOS stages the official signed bootloader at:
+The signing hook checks every NixOS kernel image against the CachyOS EAC CA
+first. An image already signed by that CA is left byte-for-byte unchanged.
+Old local EAC experiments whose signatures do not verify against the official
+CachyOS CA are also left untouched and unsigned; they are not the supported
+EAC entry. Other NixOS kernel images are signed with the host's sbctl DB key.
+If that local key pair does not exist yet, the hook installs and verifies the
+CachyOS-signed bootloader but emits a warning and leaves normal kernels
+unsigned. Secure Boot must remain disabled until the local keys have been
+created/enrolled and a subsequent rebuild has signed the normal boot path.
 
-```text
-/boot/EFI/cachyos-eac/systemd-bootx64.efi
-```
+The public certificate is installed at
+`/etc/cachyos-eac/cachyos-eac-ca.der`. A NixOS activation script links it
+into `/var/lib/sbctl/keys/custom/db/cachyos-eac-ca.der`, the directory read
+by `sbctl enroll-keys --custom`. Only the public CA is exposed; the private
+CachyOS signing key is not present in this package, the Nix store, or this
+repository. The local sbctl private key remains on the host under
+`/var/lib/sbctl/keys/db/`.
 
-It also installs the public CA certificate at
-`/etc/cachyos-eac/cachyos-eac-ca.der`. The signed loader is kept separate
-from the existing NixOS systemd-boot binary. The configuration does not run
-`bootctl install`, replace the normal loader, change BootOrder, enroll
-firmware keys, or create a UEFI NVRAM entry automatically.
+## Secure Boot enrollment on the ASUS host
 
-## Manual firmware integration and safety boundary
+Firmware key enrollment is deliberately manual. Do not enable Secure Boot
+until both signer chains have been enrolled and the normal daily kernel has
+been signed and verified.
 
-The signed loader needs its own UEFI NVRAM entry. The ESP is mounted at
-`/boot` on the reference layout. After a successful rebuild has copied the
-signed file, inspect the actual ESP device and partition before creating an
-entry. CachyOS documents `efibootmgr --create-only` for this purpose; it adds
-an entry without replacing the existing BootOrder:
+Before changing firmware keys, back up the ESP and the current UEFI Secure
+Boot variables (`PK`, `KEK`, `db`, and `dbx`). The reference ASUS board
+currently starts with an ASUS PK/KEK and Microsoft/Canonical database
+certificates. Enter UEFI Setup Mode using the board's Secure Boot key-management
+controls while leaving Secure Boot verification disabled. Deleting the
+existing firmware keys changes the Secure Boot trust database; it does not
+format or modify the NixOS disks, but it does replace the factory trust
+configuration.
+
+After the flake activation has created the public CA link, create the local
+sbctl key hierarchy (only if it does not already exist), then enroll the
+owner keys, Microsoft vendor certificates, and CachyOS EAC CA:
 
 ```sh
-ESP="$(bootctl --print-esp-path)"
-ESP_DEV="$(findmnt -no SOURCE "$ESP")"
-ESP_DISK="/dev/$(lsblk -no PKNAME "$ESP_DEV")"
-ESP_PART="$(lsblk -no PARTN "$ESP_DEV")"
-test -s "$ESP/EFI/cachyos-eac/systemd-bootx64.efi"
-sudo efibootmgr --create-only --disk "$ESP_DISK" --part "$ESP_PART" \
-  --label "CachyOS EAC" --loader '\EFI\cachyos-eac\systemd-bootx64.efi'
-sudo efibootmgr
+sudo sbctl create-keys
+sudo sbctl enroll-keys --microsoft --custom
+sudo sbctl list-enrolled-keys
 ```
 
-The public CA file is exposed under `/etc/cachyos-eac/`. For a machine
-already managed by `sbctl`, the official CachyOS guide documents adding that
-certificate to the custom database certificates and appending it to the
-firmware `db`. Do this only after backing up the current Secure Boot keys,
-checking the current `sbctl` state, and ensuring the existing recovery path
-works. The upstream guide warns that repeated enrollment adds duplicate
-certificates and that firmware key changes can cause boot or recovery
-problems. If the machine is not already managed by `sbctl`, follow the
-current official CachyOS guide for the correct board/firmware path; do not
-clear or reset existing firmware keys as an experiment.
+**ASUS-specific rule:** do not add `--firmware-builtin` to the enrollment
+command. The CachyOS guide warns that ASUS and Gigabyte firmware can receive
+duplicate built-in certificates when this flag is combined with
+`--microsoft --custom`, causing a Secure Boot Violation. The ASUS factory
+PK/KEK are replaced by the local sbctl hierarchy; `--microsoft` re-adds
+Microsoft's vendor certificates, and `--custom` adds the CachyOS EAC CA.
+Check that `CachyOS EAC CA` appears under the enrolled `db` list before
+continuing. Do not restore factory keys after this enrollment.
 
-**Do not enable Secure Boot from this change alone.** The primary/default
-7.3.7 kernel and the normal NixOS systemd-boot path are not yet signed through
-a separately verified Secure Boot chain. Secure Boot validates the whole
-boot path, not just the EAC kernel. A working signed daily/recovery path is
-required before enabling Secure Boot, otherwise the normal boot entry may
-no longer start.
+Then rebuild the active NixOS configuration so the post-install hook signs
+the current daily and recovery kernel images with the local DB key:
 
-The user's LUKS recovery passphrase and any Windows BitLocker recovery key
-must be available before changing firmware Secure Boot keys or TPM-related
-settings. Changing Secure Boot keys changes what the TPM measures and can
-trigger recovery prompts for TPM-bound disk unlock or BitLocker. This
-repository does not change those firmware or TPM settings.
+```sh
+sudo nixos-rebuild switch --flake /etc/nixos/nixos#nixos
+```
 
-The official EAC kernel does not support arbitrary DKMS modules. Its module
-tree is pre-signed; out-of-tree modules must come from matching
-`linux-cachyos-eac-*` packages. The reference host's configured kernel
-modules (`nvme`, `xhci_pci`, `ahci`, `usb_storage`, `usbhid`, `sd_mod`,
-`btrfs`, `amdgpu`, `dm-crypt`, `kvm-amd`, `vfio-pci`, and `ntsync`) are
-in-tree, but any additional network or hardware module must be verified
-before selecting this kernel.
+Before enabling Secure Boot, verify all three roles separately:
+
+- CachyOS-signed systemd-boot: `sbverify --cert <CachyOS-CA-PEM> /boot/EFI/systemd/systemd-bootx64.efi`
+- Normal NixOS kernel: `sbverify --cert /var/lib/sbctl/keys/db/db.pem /boot/EFI/nixos/<daily-kernel>-bzImage.efi`
+- Official EAC kernel: `sbverify --cert <CachyOS-CA-PEM> /boot/EFI/nixos/<official-eac-kernel>-bzImage.efi`
+
+The public CA is shipped as DER; convert it to PEM for `sbverify` with:
+
+```sh
+sudo openssl x509 -inform DER \
+  -in /etc/cachyos-eac/cachyos-eac-ca.der \
+  -out /tmp/cachyos-eac-ca.pem
+```
+
+The `sbctl verify` command checks files against the local sbctl DB key.
+It can therefore report CachyOS-signed systemd-boot or the official EAC
+kernel as not signed by the local key. That is expected; verify those files
+against the CachyOS CA as shown above. Never run `sbctl sign` or
+`sbctl sign-all` on the CachyOS-signed systemd-boot or official EAC kernel.
+
+Only after the enrolled-key list and all three signature checks pass should
+Secure Boot be enabled in firmware. On ASUS firmware, use the Secure Boot
+option that enforces UEFI signatures (commonly exposed through
+`Windows UEFI Mode`); retain the custom-enrolled keys and do not restore
+factory keys. Firmware menu labels vary by BIOS revision. Leave Secure Boot
+disabled if the board's key state or the signature checks differ from these
+instructions.
+
+The primary kernel signing hook signs kernel EFI images, not the separate
+initrd files. systemd-boot measures the files it loads into the TPM, but this
+configuration does not package the kernel, initrd, and command line into a
+single signed UKI. TPM measured-boot behavior and the complete target-host
+firmware path still require physical verification.
+
+## Read-only checks after the EAC path is deliberately configured
+
+After the CA and local keys are enrolled, the rebuild hook has installed the
+signed primary loader, Secure Boot is enabled, and the normal/EAC kernel
+signatures have been checked, inspect:
+
+```sh
+uname -r
+cat /proc/cmdline
+cat /sys/kernel/security/lockdown
+cat /sys/kernel/security/lsm
+cat /proc/sys/kernel/kexec_load_disabled
+sudo sbctl status
+sudo sbctl list-enrolled-keys
+sudo efibootmgr
+sudo bootctl status
+```
+
+The EAC entry should report the `linux-cachyos-eac` kernel, the required
+kernel command line, lockdown integrity, BPF LSM, kexec disabled, active
+IOMMU/AMD-Vi, Secure Boot enabled, TPM 2.0 present, and the CachyOS EAC CA
+in the firmware database. The official CachyOS `eac-status` tool checks more
+of the boot chain than these individual commands; it is not included in this
+NixOS integration yet.
 
 ## Verification workflow
 
