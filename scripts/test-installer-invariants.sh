@@ -1163,7 +1163,7 @@ if ! grep -Fq 'boot.kernelPackages = rtBoreLtoV3ScxTestKernelPackagesFor config.
   || ! grep -Fq '"$flake_source#nixosConfigurations.nixos.config.system.build.uki"' "$FLAKE" \
   || ! grep -Fq '$flake_source#nixosConfigurations.nixos.config.specialisation.\"eac-cachyos-signed\".configuration.system.build.uki' "$FLAKE" \
   || ! grep -Fq 'daily_uki_source="$daily_uki_store/${config.system.boot.loader.ukiFile}"' "$FLAKE" \
-  || ! grep -Fq 'eac_uki_source="$eac_uki_store/${' "$FLAKE" \
+  || ! grep -Fq 'eac_uki_source="$eac_uki_store/${config.system.boot.loader.ukiFile}"' "$FLAKE" \
   || grep -Fq '${config.system.build.uki}' "$FLAKE" \
   || grep -Fq '${config.specialisation."eac-cachyos-signed".configuration.system.build.uki}' "$FLAKE" \
   || ! grep -Fq 'boot.loader.systemd-boot.extraInstallCommands = lib.mkForce "";' "$FLAKE" \
