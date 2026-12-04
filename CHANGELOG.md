@@ -4,6 +4,7 @@
 - Build both UKIs at bootloader-hook execution time with the configured Nix CLI and the immutable evaluated Flake source path. This leaves the system toplevel independent of the UKI outputs while preserving the existing signature checks, stable EFI names, pruning behavior, and daily-default selection.
 - Keep the EAC specialisation's inherited install hook disabled so activating that profile does not repeat the default profile's loader/UKI installation or reset the daily default.
 - Move daily UKI, EAC UKI, and complete toplevel derivation evaluation into the normal CI gate; the previous manual-only step was skipped by ordinary push/PR runs and therefore did not validate the failing path.
+
 ### Document the fresh-install Secure Boot and UKI sequence — 2026-12-04
 
 - Extend the clean-install guide with the actual two-stage first-boot flow: the initial `nixos-install` has no local sbctl DB key, so firmware Secure Boot stays disabled and the NixOS generation entry boots first; after activation, the public CachyOS EAC CA is present for custom enrollment.
