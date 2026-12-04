@@ -220,7 +220,7 @@ signed with the local DB key unless it already carries a valid CachyOS CA
 signature. Never run `sbctl sign` or `sbctl sign-all` on the CachyOS-signed
 primary systemd-boot or official EAC kernel.
 
-Only after the enrolled-key list and all three signature checks pass should
+Only after the enrolled-key list and all required signature checks pass should
 Secure Boot be enabled in firmware. On ASUS firmware, use the Secure Boot
 option that enforces UEFI signatures (commonly exposed through
 `Windows UEFI Mode`); retain the custom-enrolled keys and do not restore
