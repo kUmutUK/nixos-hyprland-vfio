@@ -1,7 +1,7 @@
 ### Use CachyOS-signed systemd-boot as the primary loader — 2026-12-04
 
 - Replace the NixOS-installed unsigned systemd-boot binary after each bootloader installation with the upstream CachyOS EAC-signed binary at the existing standard EFI path and fallback path. Keep NixOS responsible for generating the normal and EAC boot entries; no separate EAC NVRAM entry or BootOrder change is required.
-- Verify the upstream loader against the pinned public CachyOS EAC CA before copying it. Add an activation link for that public CA under `/var/lib/sbctl/keys/custom/db/`, which is the directory consumed by `sbctl enroll-keys --custom`.
+- Verify the upstream loader against the pinned public CachyOS EAC CA before copying it. Copy the public CA as a regular DER file under `/var/lib/sbctl/keys/custom/db/`, which is the directory consumed by `sbctl enroll-keys --custom`; sbctl ignores symlinks when importing custom certificates.
 - Once the host's own sbctl DB key pair exists, sign non-EAC NixOS kernel EFI images during the same post-install hook and verify them against the local DB certificate. Preserve official CachyOS-CA-signed EAC kernels without re-signing; leave old nonofficial EAC experiment images untouched.
 - Keep firmware-key enrollment and Secure Boot activation manual. The ASUS enrollment instructions use `sbctl enroll-keys --microsoft --custom` without `--firmware-builtin` to avoid duplicate built-in certificates. Secure Boot remains unverified until the target host completes key enrollment, kernel/loader signature checks, and physical boot/TPM validation.
 
