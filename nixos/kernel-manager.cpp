@@ -409,7 +409,7 @@ private:
         }
 
         const bool knownProfile =
-            flake.contains(QStringLiteral("rtBoreLtoV3KernelPackagesFor config.kumutuk.host.kernelKcfi"));
+            flake.contains(QStringLiteral("rtBoreLtoV3ScxTestKernelPackagesFor config.kumutuk.host.kernelKcfi"));
         const QString name = knownProfile
             ? QStringLiteral("CachyOS RT-Bore-LTO")
             : QStringLiteral("Flake-selected kernel");
@@ -797,7 +797,7 @@ private:
         QStringList selected;
         for (qsizetype i = 0; i < lines.size(); ++i) {
             if (lines.at(i).contains(QStringLiteral("boot.kernelPackages")) ||
-                lines.at(i).contains(QStringLiteral("rtBoreLtoV3KernelPackagesFor")) ||
+                lines.at(i).contains(QStringLiteral("rtBoreLtoV3ScxTestKernelPackagesFor")) ||
                 lines.at(i).contains(QStringLiteral("kernelKcfi"))) {
                 const qsizetype first = qMax<qsizetype>(0, i - 4);
                 const qsizetype last = qMin<qsizetype>(lines.size() - 1, i + 5);

@@ -689,7 +689,7 @@ decision and requires a new `vm_xml_validated` attestation before release.
 | `SUPER` + `V` | Toggle floating window |
 | `SUPER` + `B` | Serpantinum clipboard history overlay (was Rofi cliphist picker) |
 | `SUPER` + `M` / `N` / `W` | Serpantinum overlays: music / network / wallpaper picker |
-| `SUPER` + `O` / `I` / `U` / `T` | Serpantinum overlays: calendar / system panel / volume slider / keybind cheat sheet |
+| `SUPER` + `O` / `I` / `U` / `T` | Serpantinum overlays: calendar / system panel / volume slider / settings overlay |
 | `SUPER` + `SHIFT+B` | Toggle Serpantinum bar autohide |
 | `SUPER` + `Escape` | Lock screen with Hyprlock |
 | `SUPER` + `SHIFT+E` | Exit session |

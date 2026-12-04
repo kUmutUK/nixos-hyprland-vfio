@@ -9,7 +9,7 @@
 #
 # Reference-host defaults are kept exactly as before:
 #  - monitorOutput "DP-3" (reference host; empty string disables live wallpaper)
-#  - hyprlandMonitorMode "preferred" (or a fixed mode such as "2560x1440@170")
+#  - monitorMode "preferred" (or a fixed mode such as "2560x1440@170")
 #  - wallpaperVideo under ~/Downloads (Unit.ConditionPathExists gates the service)
 #  - gitName/gitEmail neutral placeholders; replace before committing anything
 #  - schedScheduler "scx_bpfland"; the enum values are the sched_ext policies
