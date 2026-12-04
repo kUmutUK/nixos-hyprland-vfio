@@ -194,17 +194,75 @@
             # daily/default entry. Keep its existing derivation identity intact.
             boot.kernelPackages = rtBoreLtoV3ScxTestKernelPackagesFor config.kumutuk.host.kernelKcfi;
 
-            # Keep the CachyOS-signed systemd-boot binary alongside NixOS's
-            # normal loader. A separate UEFI NVRAM entry can launch this copy
-            # for the official EAC specialisation without replacing the daily
-            # boot manager or changing the normal kernel selection.
-            boot.loader.systemd-boot.extraFiles."EFI/cachyos-eac/systemd-bootx64.efi" =
-              "${cachyosEacSignedBootloader}/systemd-bootx64.efi";
+            # Keep NixOS responsible for generating all boot entries, then
+            # replace the just-installed loader with CachyOS's official signed
+            # systemd-boot. This keeps the existing Linux Boot Manager NVRAM
+            # path and the removable-media fallback path valid without adding
+            # a second firmware entry.
+            boot.loader.systemd-boot.extraInstallCommands = ''
+              set -euo pipefail
+
+              esp="${config.boot.loader.efi.efiSysMountPoint}"
+              signed_loader="${cachyosEacSignedBootloader}/systemd-bootx64.efi"
+              eac_ca_der="${cachyosEacSigningKey}/cachyos-eac-ca.der"
+              eac_ca_pem="$("${pkgs.coreutils}/bin/mktemp")"
+              trap '"'"'${pkgs.coreutils}/bin/rm -f "$eac_ca_pem"'"'"' EXIT
+
+              "${pkgs.openssl}/bin/openssl" x509 -inform DER -in "$eac_ca_der" -out "$eac_ca_pem"
+              "${pkgs.sbsigntool}/bin/sbverify" --cert "$eac_ca_pem" "$signed_loader" >/dev/null
+
+              "${pkgs.coreutils}/bin/install" -Dm0644 "$signed_loader" "$esp/EFI/systemd/systemd-bootx64.efi"
+              "${pkgs.coreutils}/bin/install" -Dm0644 "$signed_loader" "$esp/EFI/BOOT/BOOTX64.EFI"
+              "${pkgs.sbsigntool}/bin/sbverify" --cert "$eac_ca_pem" "$esp/EFI/systemd/systemd-bootx64.efi" >/dev/null
+              "${pkgs.sbsigntool}/bin/sbverify" --cert "$eac_ca_pem" "$esp/EFI/BOOT/BOOTX64.EFI" >/dev/null
+
+              db_key="/var/lib/sbctl/keys/db/db.key"
+              db_cert="/var/lib/sbctl/keys/db/db.pem"
+              if [[ ! -s "$db_key" || ! -s "$db_cert" ]]; then
+                echo "WARNING: CachyOS-signed systemd-boot is installed, but sbctl DB keys are missing; normal NixOS kernels remain unsigned. Keep Secure Boot disabled until keys are enrolled and a rebuild signs the normal kernels." >&2
+                exit 0
+              fi
+
+              for kernel_image in "$esp"/EFI/nixos/*-bzImage.efi; do
+                [[ -f "$kernel_image" ]] || continue
+
+                # The official EAC image already carries the CachyOS EAC CA
+                # signature. Never append the local sbctl signature to it.
+                if "${pkgs.sbsigntool}/bin/sbverify" --cert "$eac_ca_pem" "$kernel_image" >/dev/null 2>&1; then
+                  echo "Keeping CachyOS EAC signature: $kernel_image"
+                  continue
+                fi
+
+                # Old local EAC experiments are not the official EAC binary.
+                # Leave them untouched rather than making them look EAC-ready.
+                if [[ "$kernel_image" == *-eac-* ]]; then
+                  echo "WARNING: leaving legacy EAC kernel unsigned: $kernel_image" >&2
+                  continue
+                fi
+
+                "${pkgs.sbctl}/bin/sbctl" sign "$kernel_image"
+                "${pkgs.sbsigntool}/bin/sbverify" --cert "$db_cert" "$kernel_image" >/dev/null
+              done
+            '';
+
 
             # Publish only the public EAC CA certificate. No private signing
             # key is present in this package, the Nix store, or this repository.
             environment.etc."cachyos-eac/cachyos-eac-ca.der".source =
               "${cachyosEacSigningKey}/cachyos-eac-ca.der";
+
+            # sbctl --custom reads certificates from /var/lib/sbctl/keys/custom/db.
+            # Link the public CachyOS CA there on every system activation; no
+            # private signing material is copied into the Nix store.
+            system.activationScripts.cachyosEacSbctlCustomCA = {
+              deps = [ "etc" ];
+              text = ''
+                "${pkgs.coreutils}/bin/install" -d -m 0755 /var/lib/sbctl/keys/custom/db
+                "${pkgs.coreutils}/bin/ln" -sfn \
+                  /etc/cachyos-eac/cachyos-eac-ca.der \
+                  /var/lib/sbctl/keys/custom/db/cachyos-eac-ca.der
+              '';
+            };
 
             environment.systemPackages = with pkgs; [
               efibootmgr
