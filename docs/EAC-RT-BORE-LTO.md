@@ -147,6 +147,12 @@ entries from `EFI/Linux/`. No extra firmware NVRAM entry or BootOrder change
 is required; the existing `Linux Boot Manager` entry continues to point to
 `EFI/SYSTEMD/SYSTEMD-BOOTX64.EFI`.
 
+NixOS Type #1 generation entries remain in the menu as legacy recovery
+options. Their separately loaded initrd is not covered by the outer UKI
+signature, so they do not provide the same authenticated kernel+initrd+
+command-line bundle. For the complete signed boot image path with Secure Boot
+enabled, select one of the Type #2 UKIs under `EFI/Linux/`.
+
 The local signing hook is fail-closed for the UKI install stage: if either
 expected UKI output is missing or cannot be signed and verified, the
 bootloader installation command fails rather than silently claiming a
