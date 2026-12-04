@@ -250,9 +250,7 @@
               eac_uki_store="$("$nix_bin" build --no-link --no-update-lock-file --print-out-paths \
                 "$flake_source#nixosConfigurations.nixos.config.specialisation.\"eac-cachyos-signed\".configuration.system.build.uki")"
               daily_uki_source="$daily_uki_store/${config.system.boot.loader.ukiFile}"
-              eac_uki_source="$eac_uki_store/${
-                config.specialisation."eac-cachyos-signed".configuration.system.boot.loader.ukiFile
-              }"
+              eac_uki_source="$eac_uki_store/${config.system.boot.loader.ukiFile}"
               daily_uki_name="nixos-cachyos-scx-test-${config.boot.kernelPackages.kernel.version}.efi"
               eac_uki_name="nixos-cachyos-eac-${cachyosEacVersion}.efi"
               daily_uki_target="$esp/EFI/Linux/$daily_uki_name"
