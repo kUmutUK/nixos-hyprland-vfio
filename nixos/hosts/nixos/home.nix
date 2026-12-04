@@ -47,11 +47,12 @@ let
   gitName = hostCfg.gitName or "changeme";
   gitEmail = hostCfg.gitEmail or "you@example.com";
 
-  # A genuinely solid-black plus cursor. Every XCursor name is an alias to the
-  # same glyph, so pointer, hand, text, wait, and resize states all stay plus-shaped.
+  # A genuinely solid-white plus cursor (single #FFFFFF fill, no outline or second
+  # color). Every XCursor name is an alias to the same glyph, so pointer, hand,
+  # text, wait, and resize states all stay plus-shaped.
   # SVG rasterization emits RGBA PNGs directly; no grayscale/alpha conversion or Clickgen.
   plusCursorTheme = pkgs.stdenvNoCC.mkDerivation {
-    pname = "nixos-solid-black-plus-cursor";
+    pname = "nixos-solid-white-plus-cursor";
     version = "1.0.0";
     dontUnpack = true;
 
