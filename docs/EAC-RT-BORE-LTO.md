@@ -138,10 +138,11 @@ CachyOS CA are also left untouched and unsigned; they are not the supported
 EAC entry. Other NixOS kernel images are signed with the host's sbctl DB key.
 If that local key pair does not exist yet, the hook installs and verifies the
 CachyOS-signed bootloader but emits a warning and leaves normal kernels
-unsigned. Any retained previous-loader fallback copy also remains unsigned
-until the local DB keys exist and a subsequent rebuild signs it. Secure Boot
-must remain disabled until the local keys have been created/enrolled and a
-subsequent rebuild has signed the normal boot path.
+unsigned. A retained previous-loader fallback copy is not locally signed
+until the local DB keys exist and a subsequent rebuild signs it, unless it
+already carries a valid CachyOS CA signature. Secure Boot must remain disabled
+until the local keys have been created/enrolled and a subsequent rebuild has
+signed the normal boot path.
 
 The public certificate is installed at
 `/etc/cachyos-eac/cachyos-eac-ca.der`. A NixOS activation script copies it
