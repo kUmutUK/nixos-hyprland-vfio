@@ -1,3 +1,9 @@
+### Sign systemd-boot's retained fallback copy — 2026-12-04
+
+- Preserve `EFI/systemd/systemd-boot-fallbackx64.efi`, the prior-loader recovery copy maintained by bootctl, instead of replacing it with the current CachyOS loader.
+- When the local sbctl DB key pair exists, retain a valid CachyOS or local signature on that fallback copy; otherwise sign it with the local DB key and verify it against the local DB certificate. The separate `EFI/BOOT/BOOTX64.EFI` removable-media path continues to use the CachyOS-signed loader.
+- Extend the NixOS signing hook, documentation, and regression checks to cover this optional recovery image. Firmware key enrollment and Secure Boot activation remain manual.
+
 ### Use CachyOS-signed systemd-boot as the primary loader — 2026-12-04
 
 - Replace the NixOS-installed unsigned systemd-boot binary after each bootloader installation with the upstream CachyOS EAC-signed binary at the existing standard EFI path and fallback path. Keep NixOS responsible for generating the normal and EAC boot entries; no separate EAC NVRAM entry or BootOrder change is required.
