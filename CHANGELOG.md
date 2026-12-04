@@ -4,6 +4,22 @@ This file summarizes notable changes in English. The separate Turkish release-by
 
 ## [Unreleased]
 
+### Apply the repository analysis reconciliation — 2026-12-04
+
+- Correct the v1.7.3 release record: v1.7.3 was published twice on 4 December 2026 (Release run #88 from `4b0cc752be53b688adf8a26bfd47860750a73fb6`, deleted, then Release run #89 from `e0064134560f98a402860afb85b17e7bac39ff3e` as Release ID `469219828`) and the final tag and release were subsequently removed. The changelog section and RELEASING.md now record the removal as an incident instead of claiming a live v1.7.3 release; GitHub's latest published release is v1.7.2.
+- Stop hard-coding the current published release in RELEASING.md and CONTRIBUTING.md: the version-specific latest-release sentence is replaced by the v1.7.3 incident record, and CONTRIBUTING's 30 November snapshot is relabelled as a dated historical snapshot that points to the live GitHub Releases page, matching the existing INSTALLATION policy.
+- Align README's installer wording with the attestation record: no end-to-end run of `install.sh` is recorded for current `main`; the only target-host validation on record is the maintainer attestations for the re-published v1.6.0 source (Releases #52/#54) without committed transcripts.
+- Rename the white plus cursor derivation to `nixos-solid-white-plus-cursor` and correct its stale solid-black comment; the glyph has been `#FFFFFF` since the single-color white cursor change.
+- Correct the v1.6.5 release summary (the 29 November window cycling binds were `SUPER+Tab`/`SUPER+SHIFT+Tab`; the `ALT+Tab` rebind shipped later in v1.6.9) and the v1.6.3 section date to 2026-11-26, matching the GitHub release timestamp `2026-11-26T09:35:31Z`.
+- Restore pre-commit/CI lint parity by adding `nixos/kernel-manager.sh` to the pre-commit shellcheck and bash-syntax file patterns, and remove the unused `master` branch trigger from the check workflow.
+- Reconcile description drift: the installation guide's kernel-input wording now describes the `rtBoreLtoV3ScxTestKernelPackagesFor` selection, the README USB section now says two required plus two optional hostdev entries and documents the Razer mouse `mouse-hardware-fix` passthrough interplay, the Cachix guide's EAC section becomes a proper `###` subsection of the separate-manual-publishers structure, and the README repository map notes that the legacy `kernel-manager.sh` is a repository-checkout-only fallback.
+- Extend the documentation-integrity suite: published-release records must reference existing local Git tags (removed releases excepted), a removed release must stay removed, and RELEASING.md must not hard-code the current published version.
+- Release-section Highlights and these dated `[Unreleased]` worklog entries intentionally overlap: per the changelog preface the worklog is the detailed record and the release sections are summaries, so the duplication is policy, not divergence. GitHub Actions results for this revision are not yet recorded.
+
+### Weekly flake lock chain record — 2026-12-04
+
+- Record the complete 2–3 December weekly flake-update chain that the earlier PR #56 and PR #63 entries only sampled. Seven `auto/flake-update` PRs merged across those two days (#56, #57, #58, #60, #61, #62, #63; #59 in between was the separate EAC module-signature fix), advancing the CachyOS kernel source `74cacfa3` → `d88f8733` (PR #60) → `241f3250` (PR #63), the nested CachyOS `nixos-unstable-small` package set `478c8314` → `43844b09` (PR #60) → `106a27cc` (PR #63), the root `nixos-unstable` Nixpkgs to `c5553051`, and Serpantinum `39664d3a` (2.6.4, PR #56) → `944531d7` → `838617d5` → `5a3021bf` → `1d0e845f` (3 December). This entry records the transitions between the earlier entries so the lock history stays traceable from this changelog, the single change record.
+
 ### Close installer deployment and guest-template consistency gaps — 2026-12-04
 
 - Make the automated migration helper deploy the repository-root `scripts/` directory into the standalone `/etc/nixos/nixos/scripts/` flake tree used by NixOS and Home Manager `builtins.readFile` references. Require the embedded runtime scripts during preflight and include the directory in backup, rollback, and regression coverage.
