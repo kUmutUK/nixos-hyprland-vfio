@@ -2173,8 +2173,8 @@ require(
     and "ASUS-specific rule" in EAC_KERNEL_GUIDE
     and "EFI/BOOT/BOOTX64.EFI" in EAC_KERNEL_GUIDE
     and "sign/re-sign either binary" in EAC_KERNEL_GUIDE
-    and "does not compile a custom kernel" in EAC_KERNEL_GUIDE
-    and "enroll firmware keys" in EAC_KERNEL_GUIDE
+    and "does not compile a custom EAC kernel" in EAC_KERNEL_GUIDE
+    and "does not enroll" in EAC_KERNEL_GUIDE
     and "linux-cachyos-rt-bore-lto-scx-test" in EAC_KERNEL_GUIDE
     and "build or publish the primary daily kernel" in CACHE_GUIDE
     and "Cachix signatures authenticate Nix store paths only" in CACHE_GUIDE,
