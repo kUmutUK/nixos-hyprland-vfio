@@ -877,7 +877,7 @@ The repeated missing `.ko.BTF.1` failure across two different Rust modules shows
 
 ## Repository map (selected entry points; non-exhaustive)
 
-This is a curated map of selected entry points, not a complete inventory of the 92 tracked files. Use the repository file browser for the full source tree.
+This is a curated map of selected entry points, not a complete inventory of the 94 tracked files. Use the repository file browser for the full source tree.
 
 ```text
 .
@@ -895,6 +895,8 @@ This is a curated map of selected entry points, not a complete inventory of the 
 │   ├── helium.nix
 │   ├── kernel-manager.nix
 │   ├── kernel-manager.cpp
+│   ├── easyanticheat-eos-package.nix
+│   ├── easyanticheat-eos-module.nix
 │   ├── hosts/
 │   │   ├── .template/
 │   │   └── nixos/
@@ -927,6 +929,7 @@ This is a curated map of selected entry points, not a complete inventory of the 
 The root files provide the project entry point, installation guidance, contribution requirements, release procedure, and safety disclaimers. The NixOS directory owns the system/Home Manager modules and pinned package expressions; `vm-xml/` holds the Windows guest template; `scripts/` contains installer, maintenance, and regression helpers; `docs/` contains supporting technical guides.
 
 - `nixos/hosts/nixos/configuration.nix`, `nixos/hosts/nixos/home.nix`, `nixos/flake.nix`, and `nixos/flake.lock`: NixOS modules, Home Manager configuration, flake outputs, and locked inputs.
+- `nixos/easyanticheat-eos-package.nix` and `nixos/easyanticheat-eos-module.nix`: pinned Epic EAC Linux v2 service package and socket-activated NixOS module, enabled only by the signed EAC specialisation.
 - `nixos/lsfg-vk-v2.nix`: pinned LSFG-VK v2 package; `nixos/mako-renderer.nix`: MAKO Renderer package; `nixos/helium.nix`: hash-pinned Helium AppImage package; `nixos/kernel-manager.nix` and `nixos/kernel-manager.cpp`: native Qt 6 Kernel Manager application.
 - `nixos/hosts/nixos/hooks/qemu` and `vm-xml/win10.xml`: VFIO handoff hook and Windows guest template.
 - `scripts/optiscaler_manager.py` and `scripts/test-optiscaler-manager.py`: optional per-game manager and its offline regression suite; see [the manager guide](docs/OPTISCALER-MANAGER.md).
