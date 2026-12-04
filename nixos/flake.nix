@@ -269,6 +269,22 @@
               sign_uki "$daily_uki_target"
               sign_uki "$eac_uki_target"
 
+              # Remove only superseded UKIs owned by this integration, after both replacements
+              # have been installed, signed, and verified. This keeps version updates from
+              # accumulating old images on the ESP or deleting unrelated EFI applications.
+              prune_previous_ukis() {
+                local current_uki="$1"
+                local owned_prefix="$2"
+                local candidate
+                for candidate in "$esp"/EFI/Linux/"$owned_prefix"*.efi; do
+                  [[ -f "$candidate" ]] || continue
+                  [[ "$candidate" == "$current_uki" ]] || "${pkgs.coreutils}/bin/rm" -f -- "$candidate"
+                done
+              }
+
+              prune_previous_ukis "$daily_uki_target" "nixos-cachyos-scx-test-"
+              prune_previous_ukis "$eac_uki_target" "nixos-cachyos-eac-"
+
               # Keep the daily SCX UKI as the persistent default on every rebuild.
               # The EAC UKI remains selectable from the systemd-boot menu.
               "${config.systemd.package}/bin/bootctl" --esp-path="$esp" set-default "$daily_uki_name"
