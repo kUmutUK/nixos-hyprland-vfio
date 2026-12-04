@@ -1164,6 +1164,8 @@ if ! grep -Fq 'boot.kernelPackages = rtBoreLtoV3ScxTestKernelPackagesFor config.
   || ! grep -Fq 'sbctl" sign --save "$uki_target"' "$FLAKE" \
   || ! grep -Fq 'sbverify" --cert "$db_cert" "$uki_target"' "$FLAKE" \
   || ! grep -Fq 'bootctl" --esp-path="$esp" set-default "$daily_uki_name"' "$FLAKE" \
+  || ! grep -Fq 'prune_previous_ukis()' "$FLAKE" \
+  || ! grep -Fq 'owned_prefix' "$FLAKE" \
   || grep -Fq 'rtBoreLtoV3EacKernelFor' "$FLAKE" \
   || grep -Fq 'eacKernelStructuredExtraConfig' "$FLAKE"; then
   echo "FAIL: keep the tested SCX 7.3.7 kernel primary, use the official CachyOS-signed systemd-boot as the standard loader, sign normal NixOS kernels with the local sbctl DB key, and preserve the official EAC kernel/loader signatures." >&2
