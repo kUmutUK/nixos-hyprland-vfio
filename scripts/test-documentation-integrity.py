@@ -2200,6 +2200,25 @@ require(
 )
 
 require(
+    "Optional Secure Boot and signed UKIs" in INSTALLATION
+    and "the host does not yet have its own sbctl DB key pair" in INSTALLATION
+    and "skips the daily/EAC UKIs" in INSTALLATION
+    and "BACKUP_MOUNT" in INSTALLATION
+    and "PK`, `KEK`, `db`, and `dbx`" in INSTALLATION
+    and "sudo sbctl create-keys" in INSTALLATION
+    and "sudo sbctl enroll-keys --microsoft --custom" in INSTALLATION
+    and "--firmware-builtin" in INSTALLATION
+    and "bootctl set-oneshot" in INSTALLATION
+    and "nixos-cachyos-scx-test-*.efi" in INSTALLATION
+    and "nixos-cachyos-eac-*.efi" in INSTALLATION
+    and "Measured UKI: yes" in INSTALLATION
+    and "do not restore factory keys" in INSTALLATION.lower()
+    and "Optional Secure Boot on a fresh install" in README
+    and "first boot uses the normal NixOS generation entry" in README,
+    "the clean-install guide must document the two-stage first boot, ESP/UEFI/local-key backups, ASUS-safe enrollment, automated daily/EAC UKI rebuild, signature and one-shot boot tests, Secure Boot activation, and recovery",
+)
+
+require(
     'fallback_loader="$esp/EFI/systemd/systemd-boot-fallbackx64.efi"' in FLAKE
     and 'sbctl" sign "$fallback_loader"' in FLAKE
     and 'sbverify" --cert "$db_cert" "$fallback_loader"' in FLAKE

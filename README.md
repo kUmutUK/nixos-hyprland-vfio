@@ -69,6 +69,8 @@ without substituting and re-checking your own target disk.
 
 The high-level flow is shown below. Perform the steps in [`INSTALLATION.md`](INSTALLATION.md) in order; do not skip the disk identity checks or typed confirmations.
 
+**Optional Secure Boot on a fresh install:** the first `nixos-install` intentionally runs before local sbctl keys exist, so the first boot uses the normal NixOS generation entry with firmware Secure Boot disabled. After that first successful boot, follow the **Optional Secure Boot and signed UKIs** section in `INSTALLATION.md`: back up the ESP and firmware variables, enter Setup Mode, enroll the local/Microsoft/CachyOS keys, rebuild once to install and sign the daily/EAC UKIs, test both UKIs, and only then enable Secure Boot. Firmware enrollment is manual; UKI generation, installation, signing, verification, and the daily default are handled by the NixOS hook.
+
 ```bash
 set -Eeuo pipefail
 sudo nixos-generate-config --root /mnt
