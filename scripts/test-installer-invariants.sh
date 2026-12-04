@@ -333,7 +333,7 @@ state_test_dir="$(mktemp -d)"
 
 # Exercise the actual installer source preflight against temporary repository trees.
 preflight_dir="$state_test_dir/source-preflight"
-mkdir -p "$preflight_dir/repo/nixos/hosts/nixos/hooks"
+mkdir -p "$preflight_dir/repo/nixos/hosts/nixos/hooks" "$preflight_dir/repo/scripts"
 preflight_function="$preflight_dir/validate-source.sh"
 awk '/^validate_nixos_source_files\(\) \{/ { capture=1 } capture { print } capture && /^}/ { exit }' "$INSTALLER" \
   > "$preflight_function"
@@ -350,12 +350,16 @@ set -euo pipefail
 REPO_DIR="$1"
 REQUIRED_NIXOS_SOURCE_FILES=(hosts/nixos/configuration.nix hosts/nixos/home.nix hosts/nixos/host-settings.nix flake.nix flake.lock lsfg-vk-v2.nix mako-renderer.nix helium.nix kernel-manager.nix kernel-manager.cpp)
 REQUIRED_NIXOS_RUNTIME_FILES=(hosts/nixos/hooks/qemu)
+REQUIRED_REPOSITORY_SCRIPT_FILES=(host-profile.sh automated-vm-backup.sh backup-vm.sh waybar-amdgpu.sh)
 error() { printf '%s\\n' "$*" >&2; return 1; }
 source "$2"
 validate_nixos_source_files
 BASH
 for file in hosts/nixos/configuration.nix hosts/nixos/home.nix hosts/nixos/host-settings.nix flake.nix flake.lock lsfg-vk-v2.nix mako-renderer.nix helium.nix kernel-manager.nix kernel-manager.cpp hosts/nixos/hooks/qemu; do
   printf 'valid %s\\n' "$file" > "$preflight_dir/repo/nixos/$file"
+done
+for file in host-profile.sh automated-vm-backup.sh backup-vm.sh waybar-amdgpu.sh; do
+  printf 'valid %s\\n' "$file" > "$preflight_dir/repo/scripts/$file"
 done
 if ! bash "$preflight_dir/harness.sh" "$preflight_dir/repo" "$preflight_function"; then
   echo "FAIL: complete non-empty Nix source set and QEMU hook were rejected." >&2
@@ -379,8 +383,26 @@ for file in hosts/nixos/configuration.nix hosts/nixos/home.nix hosts/nixos/host-
   fi
   mv "$source_file.saved" "$source_file"
 done
+for file in host-profile.sh automated-vm-backup.sh backup-vm.sh waybar-amdgpu.sh; do
+  source_file="$preflight_dir/repo/scripts/$file"
+  mv "$source_file" "$source_file.saved"
+  if bash "$preflight_dir/harness.sh" "$preflight_dir/repo" "$preflight_function" >/dev/null 2>&1; then
+    echo "FAIL: missing embedded script was accepted: $file" >&2
+    exit 1
+  fi
+  mv "$source_file.saved" "$source_file"
+  cp "$source_file" "$source_file.saved"
+  : > "$source_file"
+  if bash "$preflight_dir/harness.sh" "$preflight_dir/repo" "$preflight_function" >/dev/null 2>&1; then
+    echo "FAIL: empty embedded script was accepted: $file" >&2
+    exit 1
+  fi
+  mv "$source_file.saved" "$source_file"
+done
 
 if ! grep -Fq 'REQUIRED_NIXOS_RUNTIME_FILES=(hosts/nixos/hooks/qemu)' "$INSTALLER" \
+  || ! grep -Fq 'REQUIRED_REPOSITORY_SCRIPT_FILES=(host-profile.sh automated-vm-backup.sh backup-vm.sh waybar-amdgpu.sh)' "$INSTALLER" \
+  || ! grep -Fq 'sudo cp -a -- "$REPO_DIR/scripts" "$scripts_target"' "$INSTALLER" \
   || ! grep -Fq 'for file in "${REQUIRED_NIXOS_SOURCE_FILES[@]}" "${REQUIRED_NIXOS_RUNTIME_FILES[@]}"; do' "$INSTALLER"; then
   echo "FAIL: installer preflight must separately require the QEMU runtime hook." >&2
   exit 1
@@ -536,6 +558,11 @@ if ! grep -Fq 'REQUIRED_NIXOS_SOURCE_FILES=(hosts/nixos/configuration.nix hosts/
 fi
 transaction_block="$(sed -n '/^TRANSACTION_PATHS=(/,/^)/p' "$INSTALLER")"
 backup_block="$(sed -n '/^for src /,/PATCHED_XML"; do/p' "$INSTALLER")"
+if ! grep -Fq '"$NIXOS_FLAKE_DIR/scripts"' <<< "$transaction_block" \
+  || ! grep -Fq '"$NIXOS_FLAKE_DIR/scripts"' <<< "$backup_block"; then
+  echo "FAIL: flake-local scripts/ must be included in both installer backup and rollback." >&2
+  exit 1
+fi
 if ! grep -Fq '"$NIXOS_FLAKE_DIR/lsfg-vk-v2.nix"' <<< "$transaction_block"; then
   echo "FAIL: installer rollback transaction must include lsfg-vk-v2.nix." >&2
   exit 1

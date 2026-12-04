@@ -177,6 +177,8 @@ after that the share appears as a read-only drive.
 GPU-passthrough topology with the MS-keys Secure Boot OVMF firmware, SMM, and
 swtpm TPM 2.0 (already enabled host-side). Nothing about the win10 gaming VM
 changes; the win11 template is a separate domain with its own disk and
-identity, defined only when you choose to migrate. Keep the Windows guest on
-the virtio `vda` disk with the VirtIO drivers for the lowest gaming latency in
-either guest.
+identity, not currently bootable through the shipped hook: the hook explicitly refuses
+Win11 prepare/restore because its GPU/desktop handoff and recovery lifecycle
+have not been implemented or tested. Do not define/start it as a passthrough VM
+yet. Keep the supported Windows 10 guest on the virtio `vda` disk with the
+VirtIO drivers.

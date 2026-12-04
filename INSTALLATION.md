@@ -1256,7 +1256,10 @@ VM only after the first successful boot.
 > The Windows 11 template (`vm-xml/win11.xml`) follows the same rule with its own
 > host-specific paths: `/mnt/media/win11.qcow2` and `/mnt/media/Win11_24H2_English_x64.iso`
 > (create the disk with `qemu-img create` and download the ISO yourself; the bootstrap
-> helper only manages the win10 default). Both templates also expect the virtiofs share
+> helper only manages the win10 default). The current QEMU hook explicitly refuses
+> win11 prepare/restore, so do not define or start this template as a GPU-passthrough VM
+> until per-guest hook state and the host recovery lifecycle are implemented and tested.
+> Both templates also expect the virtiofs share
 > directory `/mnt/media/win-share` to exist; a tmpfiles rule creates it at boot when
 > missing.
 > A missing Windows or VirtIO ISO prevents the VM from starting or completing Windows setup. The third SATA CD-ROM (`sdd`) is intentionally an empty tray for optional NixOS installation media; it is not a required path until you insert an ISO. The command block below runs `scripts/check-vm-iso-paths.py` against the staged XML before creating a VM disk and before `virsh define`; it checks file-backed CD-ROM source paths and accepts the unused empty tray.

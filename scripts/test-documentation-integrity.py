@@ -2290,6 +2290,20 @@ require(
     and "rtBoreLtoV3KernelPackagesFor" not in KERNEL_MANAGER_SCRIPT,
     "Qt and terminal Kernel Manager profile detection must match the active Flake kernel expression",
 )
+require(
+    "return kDefaultFlake;" in KERNEL_MANAGER_GUI
+    and "NIXOS_CONFIG_FLAKE" not in KERNEL_MANAGER_GUI
+    and 'allowed_flake="/etc/nixos/nixos"' in KERNEL_MANAGER_PACKAGE,
+    "Kernel Manager GUI and privileged Polkit helper must inspect/update the same fixed deployed Flake",
+)
+require(
+    'if [ "$GUEST" = "win11" ]; then' in VFIO_HOOK
+    and "prepare|restore)" in VFIO_HOOK
+    and "Refusing $ACTION for win11" in VFIO_HOOK
+    and "Do not define or start this as a GPU-passthrough VM" in README
+    and "do not define or start this template as a GPU-passthrough VM" in INSTALLATION,
+    "the unbooted Win11 template must remain blocked from the Win10-only VFIO hook and be documented as experimental",
+)
 
 test_files = sorted(path for path in (ROOT / "scripts").glob("test-*") if path.is_file())
 test_files_in_normal_ci = [

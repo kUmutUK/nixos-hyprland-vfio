@@ -61,6 +61,15 @@ GPU_AUDIO="$(sed -n 's/^GPU_AUDIO="\([^"]*\)"$/\1/p' "$HOOK")"
 [[ -n "$GPU_PCI" && -n "$GPU_AUDIO" && "$GPU_PCI" != "$GPU_AUDIO" ]] \
   || fail 'could not resolve distinct GPU and audio PCI defaults from the hook'
 
+# The Win11 XML is an unbooted preview; starting/restoring it must fail before
+# any host service or PCI driver state is touched. Stop/release events remain no-ops.
+grep -Fq 'if [ "$GUEST" = "win11" ]; then' "$HOOK" \
+  || fail 'the hook must explicitly identify the unsupported Win11 template'
+grep -Fq 'prepare|restore)' "$HOOK" \
+  || fail 'the hook must reject Win11 prepare and saved-state restore operations'
+grep -Fq 'Refusing $ACTION for win11' "$HOOK" \
+  || fail 'the hook must log why Win11 start/restore is rejected'
+
 # All service-state files are redirected into a temporary directory; no real systemd
 # services or /run/libvirt state are touched by this regression test.
 VFIO_STATE_DIR="$TMP_DIR/vfio-state"

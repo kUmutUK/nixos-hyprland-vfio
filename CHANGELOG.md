@@ -4,6 +4,13 @@ This file summarizes notable changes in English. The separate Turkish release-by
 
 ## [Unreleased]
 
+### Close installer deployment and guest-template consistency gaps — 2026-12-04
+
+- Make the automated migration helper deploy the repository-root `scripts/` directory into the standalone `/etc/nixos/nixos/scripts/` flake tree used by NixOS and Home Manager `builtins.readFile` references. Require the embedded runtime scripts during preflight and include the directory in backup, rollback, and regression coverage.
+- Give the experimental Windows 11 template a unique libvirt MAC address. Explicitly reject Win11 VFIO prepare/saved-state restore while the shipped handoff and rollback lifecycle remains implemented only for Win10; correct README/install/gaming guidance so static XML validation is not represented as a boot-tested guest.
+- Keep the native Kernel Manager's read-only inspection and privileged Polkit helper on the same fixed deployed Flake path; remove the misleading user environment override that could make the UI inspect one Flake while the helper rebuilds another.
+- Add regression checks for script staging/rollback, Win11 MAC separation, and the unsupported Win11 VFIO boundary. GitHub Actions results for this revision are not yet recorded.
+
 ### Refine Hyprland window and workspace motion — 2026-12-04
 
 - Replace the previous long vertical workspace glide and over-bouncy layer curve with a shorter horizontal slide-fade, coordinated vertical special-workspace sheets, and restrained spring entrances for windows and shell layers.

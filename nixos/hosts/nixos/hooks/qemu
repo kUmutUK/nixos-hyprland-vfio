@@ -534,8 +534,22 @@ PREPARE_DISPLAY_DETACH_ATTEMPTED=0
 PREPARE_GPU_PCI_TOUCHED=0
 PREPARE_GPU_AUDIO_TOUCHED=0
 
-# libvirt invokes this hook for every VM, not only `$TARGET_VM`. Without filtering,
-# any future guest could bind the host GPU to `vfio-pci` and stop the desktop.
+# libvirt invokes this hook for every VM, not only `$TARGET_VM`. Keep the
+# production VFIO lifecycle limited to the validated Windows 10 domain. The
+# Windows 11 XML is only a Secure Boot/TPM template: it has no per-domain
+# handoff state or tested desktop/GPU recovery path yet, so refuse its start
+# rather than silently allowing QEMU to request a GPU still owned by the host.
+if [ "$GUEST" = "win11" ]; then
+  case "$ACTION" in
+    prepare|restore)
+      log "ERROR: Refusing $ACTION for win11: its VFIO desktop/GPU lifecycle is not implemented or validated."
+      exit 1
+      ;;
+    *)
+      exit 0
+      ;;
+  esac
+fi
 if [ "$GUEST" != "$TARGET_VM" ]; then
   exit 0
 fi

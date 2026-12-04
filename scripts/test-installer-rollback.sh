@@ -40,7 +40,7 @@ SYMLINK_TARGET="$NIXOS_FLAKE_DIR/symlink-config.nix"
 SYMLINK_REFERENT="$TEST_ROOT/original-referent.conf"
 DANGLING_TARGET="$NIXOS_FLAKE_DIR/dangling-config.nix"
 DANGLING_REFERENT="$TEST_ROOT/missing-original.conf"
-mkdir -p "$NIXOS_FLAKE_DIR/hosts/nixos/hooks" "$(dirname "$PATCHED_XML")" "$(dirname "$SOURCE_REVISION_FILE")" "$BACKUP_DIR"
+mkdir -p "$NIXOS_FLAKE_DIR/hosts/nixos/hooks" "$NIXOS_FLAKE_DIR/scripts" "$(dirname "$PATCHED_XML")" "$(dirname "$SOURCE_REVISION_FILE")" "$BACKUP_DIR"
 printf 'original configuration\n' > "$NIXOS_FLAKE_DIR/hosts/nixos/configuration.nix"
 printf 'original host settings\n' > "$NIXOS_FLAKE_DIR/hosts/nixos/host-settings.nix"
 printf 'original machine hardware configuration\n' > "$NIXOS_FLAKE_DIR/hosts/nixos/hardware-configuration.nix"
@@ -49,6 +49,7 @@ printf 'original MAKO renderer expression\n' > "$NIXOS_FLAKE_DIR/mako-renderer.n
 printf 'original Helium package expression\n' > "$NIXOS_FLAKE_DIR/helium.nix"
 printf 'original Kernel Manager package expression\n' > "$NIXOS_FLAKE_DIR/kernel-manager.nix"
 printf 'original Kernel Manager Qt source\n' > "$NIXOS_FLAKE_DIR/kernel-manager.cpp"
+printf 'original embedded host profile script\n' > "$NIXOS_FLAKE_DIR/scripts/host-profile.sh"
 printf 'original hook\n' > "$NIXOS_FLAKE_DIR/hosts/nixos/hooks/qemu"
 printf 'original vm xml\n' > "$PATCHED_XML"
 printf 'original source revision\n' > "$SOURCE_REVISION_FILE"
@@ -86,7 +87,7 @@ ln -s "$NIXOS_FLAKE_DIR" "$SYMLINK_DIRECTORY"
 run_preflight_check 1 "$SYMLINK_DIRECTORY" "$NIXOS_FLAKE_DIR/normal-config.nix"
 
 # Use the same flattened backup naming convention as install.sh and preserve links.
-for target in "$NIXOS_FLAKE_DIR/hosts/nixos/configuration.nix" "$NIXOS_FLAKE_DIR/hosts/nixos/host-settings.nix" "$NIXOS_FLAKE_DIR/hosts/nixos/hardware-configuration.nix" "$NIXOS_FLAKE_DIR/lsfg-vk-v2.nix" "$NIXOS_FLAKE_DIR/mako-renderer.nix" "$NIXOS_FLAKE_DIR/helium.nix" "$NIXOS_FLAKE_DIR/kernel-manager.nix" "$NIXOS_FLAKE_DIR/kernel-manager.cpp" "$NIXOS_FLAKE_DIR/hosts/nixos/hooks" "$SOURCE_REVISION_FILE" "$PATCHED_XML" "$SYMLINK_TARGET" "$DANGLING_TARGET"; do
+for target in "$NIXOS_FLAKE_DIR/hosts/nixos/configuration.nix" "$NIXOS_FLAKE_DIR/hosts/nixos/host-settings.nix" "$NIXOS_FLAKE_DIR/hosts/nixos/hardware-configuration.nix" "$NIXOS_FLAKE_DIR/lsfg-vk-v2.nix" "$NIXOS_FLAKE_DIR/mako-renderer.nix" "$NIXOS_FLAKE_DIR/helium.nix" "$NIXOS_FLAKE_DIR/kernel-manager.nix" "$NIXOS_FLAKE_DIR/kernel-manager.cpp" "$NIXOS_FLAKE_DIR/scripts" "$NIXOS_FLAKE_DIR/hosts/nixos/hooks" "$SOURCE_REVISION_FILE" "$PATCHED_XML" "$SYMLINK_TARGET" "$DANGLING_TARGET"; do
   backup_name="$(printf '%s' "$target" | tr '/' '_')"
   cp -a -- "$target" "$BACKUP_DIR/$backup_name"
 done
@@ -101,6 +102,7 @@ printf 'partially deployed MAKO renderer expression\n' > "$NIXOS_FLAKE_DIR/mako-
 printf 'partially deployed Helium package expression\n' > "$NIXOS_FLAKE_DIR/helium.nix"
 printf 'partially deployed Kernel Manager package expression\n' > "$NIXOS_FLAKE_DIR/kernel-manager.nix"
 printf 'partially deployed Kernel Manager Qt source\n' > "$NIXOS_FLAKE_DIR/kernel-manager.cpp"
+printf 'partially deployed embedded host profile script\n' > "$NIXOS_FLAKE_DIR/scripts/host-profile.sh"
 printf 'partially deployed hook\n' > "$NIXOS_FLAKE_DIR/hosts/nixos/hooks/qemu"
 printf 'new source revision\n' > "$SOURCE_REVISION_FILE"
 printf 'new home config\n' > "$NIXOS_FLAKE_DIR/hosts/nixos/home.nix"
@@ -127,6 +129,7 @@ set +e
     "$NIXOS_FLAKE_DIR/helium.nix"
     "$NIXOS_FLAKE_DIR/kernel-manager.nix"
     "$NIXOS_FLAKE_DIR/kernel-manager.cpp"
+    "$NIXOS_FLAKE_DIR/scripts"
     "$NIXOS_FLAKE_DIR/hosts/nixos/hooks"
     "$SOURCE_REVISION_FILE"
     "$PATCHED_XML"
@@ -136,7 +139,7 @@ set +e
   declare -A TRANSACTION_EXISTED=()
   for target in "${TRANSACTION_PATHS[@]}"; do
     case "$target" in
-      "$NIXOS_FLAKE_DIR/hosts/nixos/configuration.nix"|"$NIXOS_FLAKE_DIR/hosts/nixos/host-settings.nix"|"$NIXOS_FLAKE_DIR/hosts/nixos/hardware-configuration.nix"|"$NIXOS_FLAKE_DIR/lsfg-vk-v2.nix"|"$NIXOS_FLAKE_DIR/mako-renderer.nix"|"$NIXOS_FLAKE_DIR/helium.nix"|"$NIXOS_FLAKE_DIR/kernel-manager.nix"|"$NIXOS_FLAKE_DIR/kernel-manager.cpp"|"$NIXOS_FLAKE_DIR/hosts/nixos/hooks"|"$SOURCE_REVISION_FILE"|"$PATCHED_XML"|"$SYMLINK_TARGET"|"$DANGLING_TARGET") TRANSACTION_EXISTED["$target"]=1 ;;
+      "$NIXOS_FLAKE_DIR/hosts/nixos/configuration.nix"|"$NIXOS_FLAKE_DIR/hosts/nixos/host-settings.nix"|"$NIXOS_FLAKE_DIR/hosts/nixos/hardware-configuration.nix"|"$NIXOS_FLAKE_DIR/lsfg-vk-v2.nix"|"$NIXOS_FLAKE_DIR/mako-renderer.nix"|"$NIXOS_FLAKE_DIR/helium.nix"|"$NIXOS_FLAKE_DIR/kernel-manager.nix"|"$NIXOS_FLAKE_DIR/kernel-manager.cpp"|"$NIXOS_FLAKE_DIR/scripts"|"$NIXOS_FLAKE_DIR/hosts/nixos/hooks"|"$SOURCE_REVISION_FILE"|"$PATCHED_XML"|"$SYMLINK_TARGET"|"$DANGLING_TARGET") TRANSACTION_EXISTED["$target"]=1 ;;
       *)
         # shellcheck disable=SC2034 # consumed by sourced installer helpers
         TRANSACTION_EXISTED["$target"]=0
@@ -174,6 +177,8 @@ set -e
   || fail 'existing kernel-manager.nix was not restored from backup'
 [[ "$(cat "$NIXOS_FLAKE_DIR/kernel-manager.cpp")" == 'original Kernel Manager Qt source' ]] \
   || fail 'existing kernel-manager.cpp was not restored from backup'
+[[ "$(cat "$NIXOS_FLAKE_DIR/scripts/host-profile.sh")" == 'original embedded host profile script' ]] \
+  || fail 'existing flake-local scripts/ directory was not restored from backup'
 [[ "$(cat "$NIXOS_FLAKE_DIR/hosts/nixos/hooks/qemu")" == 'original hook' ]] \
   || fail 'existing hooks directory was not restored from backup'
 [[ "$(cat "$PATCHED_XML")" == 'original vm xml' ]] \
@@ -217,6 +222,7 @@ TRANSACTION_PATHS=(
   "$NIXOS_FLAKE_DIR/helium.nix"
   "$NIXOS_FLAKE_DIR/kernel-manager.nix"
   "$NIXOS_FLAKE_DIR/kernel-manager.cpp"
+  "$NIXOS_FLAKE_DIR/scripts"
   "$NIXOS_FLAKE_DIR/hosts/nixos/hooks"
   "$PATCHED_XML"
 )
@@ -226,7 +232,7 @@ for target in "${TRANSACTION_PATHS[@]}"; do
 done
 NIXOS_FLAKE_DIR_EXISTED=0
 TRANSACTION_ACTIVE=1
-mkdir -p "$NIXOS_FLAKE_DIR/hosts/nixos/hooks"
+mkdir -p "$NIXOS_FLAKE_DIR/hosts/nixos/hooks" "$NIXOS_FLAKE_DIR/scripts"
 printf 'created by failed installer\n' > "$NIXOS_FLAKE_DIR/hosts/nixos/configuration.nix"
 printf 'new host settings\n' > "$NIXOS_FLAKE_DIR/hosts/nixos/host-settings.nix"
 printf 'new hardware configuration\n' > "$NIXOS_FLAKE_DIR/hosts/nixos/hardware-configuration.nix"
@@ -235,6 +241,7 @@ printf 'new MAKO renderer expression\n' > "$NIXOS_FLAKE_DIR/mako-renderer.nix"
 printf 'new Helium package expression\n' > "$NIXOS_FLAKE_DIR/helium.nix"
 printf 'new Kernel Manager package expression\n' > "$NIXOS_FLAKE_DIR/kernel-manager.nix"
 printf 'new Kernel Manager Qt source\n' > "$NIXOS_FLAKE_DIR/kernel-manager.cpp"
+printf 'new embedded script\n' > "$NIXOS_FLAKE_DIR/scripts/host-profile.sh"
 if [[ "$KEEP_EXTRA" == "yes" ]]; then
   printf 'preserve unrelated content\n' > "$NIXOS_FLAKE_DIR/user-notes.txt"
 fi

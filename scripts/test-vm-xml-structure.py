@@ -286,6 +286,13 @@ class Win11TemplateTests(unittest.TestCase):
         self.assertNotEqual(self.root.findtext("uuid"), self.win10_root.findtext("uuid"))
         self.assertIn("microsoft.com/win/11", ET.tostring(self.root.find("metadata"), encoding="unicode"))
 
+    def test_win11_mac_is_distinct_from_win10(self) -> None:
+        win10_interface = self.win10_root.find("./devices/interface/mac")
+        win11_interface = self.root.find("./devices/interface/mac")
+        self.assertIsNotNone(win10_interface)
+        self.assertIsNotNone(win11_interface)
+        self.assertNotEqual(win11_interface.get("address"), win10_interface.get("address"))
+
     def test_win11_installer_iso_is_distinct_from_win10(self) -> None:
         def iso_path(root: ET.Element) -> str:
             cdroms = root.findall("./devices/disk[@device='cdrom']")
