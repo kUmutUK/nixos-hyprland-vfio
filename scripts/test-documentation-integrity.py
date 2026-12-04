@@ -2201,7 +2201,7 @@ require(
 
 require(
     "Optional Secure Boot and signed UKIs" in INSTALLATION
-    and "first `nixos-install` intentionally runs before local sbctl keys exist" in INSTALLATION
+    and "the host does not yet have its own sbctl DB key pair" in INSTALLATION
     and "skips the daily/EAC UKIs" in INSTALLATION
     and "BACKUP_MOUNT" in INSTALLATION
     and "PK`, `KEK`, `db`, and `dbx`" in INSTALLATION
