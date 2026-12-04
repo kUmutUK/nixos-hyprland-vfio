@@ -93,8 +93,10 @@ bootloader and cryptographically verify their signatures against the bundled
 public CachyOS CA. It cannot claim that Epic has accepted that CA or that the
 protected game will pass EAC Linux v2. Treat the profile as a candidate EAC
 boot path until Epic confirms the certificate's acceptance or the public
-well-known list is updated. Do not enable Secure Boot or make firmware changes
-on the assumption that package-signature verification proves EAC eligibility.
+well-known list is updated. Do not enable Secure Boot solely to infer or claim
+Epic EAC eligibility: firmware Secure Boot is a separate host trust decision,
+and passing the host's signature checks does not prove that Epic accepts this
+CachyOS CA or that Fortnite/EAC will launch.
 
 ## NixOS integration
 
@@ -105,55 +107,97 @@ host configuration, including its NVMe, USB HID, dm-crypt, Btrfs, and LUKS
 root requirements. The daily/default kernel remains the boot-tested
 `linux-cachyos-rt-bore-lto-scx-test` 7.3.7 build.
 
-NixOS remains responsible for generating the normal and specialisation boot
-entries. Its `boot.loader.systemd-boot.extraInstallCommands` hook runs after
-the NixOS bootloader installer and then:
+NixOS remains responsible for installing the systemd-boot loader and its
+generation entries. The `boot.loader.systemd-boot.extraInstallCommands`
+post-install hook:
 
-1. Converts the public CachyOS CA from DER to PEM and verifies the supplied
-   `systemd-boot-cachyos-signed` binary with `sbverify --cert`.
-2. Installs that exact, unmodified binary over the standard ESP paths:
-   `EFI/systemd/systemd-bootx64.efi` and `EFI/BOOT/BOOTX64.EFI`.
-3. Verifies both installed copies against the public CachyOS EAC CA.
-4. If `EFI/systemd/systemd-boot-fallbackx64.efi` exists as bootctl's retained
-   previous-loader recovery copy, preserves that binary and signs it with the
-   local sbctl DB key unless it already verifies against the CachyOS CA or the
-   local DB certificate. This file is distinct from the removable-media
-   fallback at `EFI/BOOT/BOOTX64.EFI`.
-5. If the host's `/var/lib/sbctl/keys/db/db.key` and `db.pem` exist, signs
-   the NixOS kernel EFI images in `EFI/nixos/*-bzImage.efi` with the local
-   sbctl DB key and verifies those signatures against the matching local DB
-   certificate.
+1. Verifies the supplied CachyOS-signed `systemd-boot-cachyos-signed`
+   binary against the packaged public EAC CA.
+2. Installs that exact, unmodified binary at
+   `EFI/systemd/systemd-bootx64.efi` and `EFI/BOOT/BOOTX64.EFI`, then
+   verifies both installed copies against the CachyOS EAC CA.
+3. Preserves bootctl's optional
+   `EFI/systemd/systemd-boot-fallbackx64.efi` previous-loader recovery copy.
+   If it is not already signed by the CachyOS CA or local DB certificate, the
+   hook signs and verifies it with the local sbctl DB key. This is distinct
+   from the removable-media fallback at `EFI/BOOT/BOOTX64.EFI`.
+4. If the local
+   `/var/lib/sbctl/keys/db/db.key` and `db.pem` exist, builds the daily and
+   official EAC UKIs from NixOS's `system.build.uki` outputs. The EAC source
+   is evaluated from
+   `config.specialisation."eac-cachyos-signed".configuration.system.build.uki`,
+   so it carries the specialisation's own kernel, initrd, and command line.
+5. Installs the two UKIs under `EFI/Linux/` with stable descriptive names:
+   `nixos-cachyos-scx-test-<daily-version>.efi` and
+   `nixos-cachyos-eac-<eac-version>.efi`. It signs both files with
+   `sbctl sign --save` and verifies each outer UKI signature against the
+   local DB certificate. After both new images pass verification, it removes
+   only older files matching the integration's daily/EAC UKI name prefixes,
+   preventing stale-version accumulation without touching unrelated EFI apps.
+6. Sets the daily SCX UKI as the persistent systemd-boot default with
+   `bootctl set-default`. The EAC UKI remains visible and selectable in the
+   same systemd-boot menu. This is re-applied after every successful rebuild,
+   so the EAC profile cannot silently become the default after a generation
+   change.
 
-The existing `Linux Boot Manager` firmware entry continues to point to
-`EFI/SYSTEMD/SYSTEMD-BOOTX64.EFI`; the standard fallback entry continues to
-use `EFI/BOOT/BOOTX64.EFI`. Both paths now contain the CachyOS-signed loader,
-so a separate `CachyOS EAC` NVRAM entry and a BootOrder change are not needed.
-The same menu can select the normal daily kernel or the
-`eac-cachyos-signed` specialisation.
+The UKIs are complete PE/COFF EFI applications containing their matching
+kernel (`.linux`), initrd (`.initrd`), kernel command line (`.cmdline`),
+OS metadata, and systemd-stub. systemd-boot discovers the images as Type #2
+entries from `EFI/Linux/`. No extra firmware NVRAM entry or BootOrder change
+is required; the existing `Linux Boot Manager` entry continues to point to
+`EFI/SYSTEMD/SYSTEMD-BOOTX64.EFI`.
 
-The signing hook checks every NixOS kernel image against the CachyOS EAC CA
-first. An image already signed by that CA is left byte-for-byte unchanged.
-Old local EAC experiments whose signatures do not verify against the official
-CachyOS CA are also left untouched and unsigned; they are not the supported
-EAC entry. Other NixOS kernel images are signed with the host's sbctl DB key.
-If that local key pair does not exist yet, the hook installs and verifies the
-CachyOS-signed bootloader but emits a warning and leaves normal kernels
-unsigned. A retained previous-loader fallback copy is not locally signed
-until the local DB keys exist and a subsequent rebuild signs it, unless it
-already carries a valid CachyOS CA signature. Secure Boot must remain disabled
-until the local keys have been created/enrolled and a subsequent rebuild has
-signed the normal boot path.
+NixOS Type #1 generation entries remain in the menu as legacy recovery
+options. Their separately loaded initrd is not covered by the outer UKI
+signature, so they do not provide the same authenticated kernel+initrd+
+command-line bundle. For the complete signed boot image path with Secure Boot
+enabled, select one of the Type #2 UKIs under `EFI/Linux/`.
+
+The local signing hook is fail-closed for the UKI install stage: if either
+expected UKI output is missing or cannot be signed and verified, the
+bootloader installation command fails rather than silently claiming a
+complete Secure Boot path. If the local DB key pair does not exist, the hook
+installs and verifies the CachyOS-signed bootloader but emits a warning and
+does not install or sign either UKI. Secure Boot must remain disabled until
+the local keys have been created/enrolled and both UKIs have been signed and
+verified.
+
+The hook also retains the legacy NixOS kernel-image signing path for the
+ordinary Type #1 generation entries: it checks each image against the
+CachyOS EAC CA first, leaves already CachyOS-signed images unchanged, skips
+old nonofficial EAC experiments, and signs other NixOS kernel EFI images
+with the local DB key. The official EAC kernel package and the CachyOS-signed
+systemd-boot binary are never re-signed in place. The UKI wrapper is a
+separate EFI file signed by the local DB key; the upstream kernel binary and
+its in-tree module signatures remain part of the official CachyOS package.
 
 The public certificate is installed at
 `/etc/cachyos-eac/cachyos-eac-ca.der`. A NixOS activation script copies it
 as a regular DER file to
 `/var/lib/sbctl/keys/custom/db/cachyos-eac-ca.der`, the directory read by
 `sbctl enroll-keys --custom`. This must be a regular file because sbctl
-ignores symlinks when importing custom certificates. Only the public CA is exposed; the private
-CachyOS signing key is not present in this package, the Nix store, or this
-repository. The local sbctl private key remains on the host under
-`/var/lib/sbctl/keys/db/`.
+ignores symlinks when importing custom certificates. Only the public CA is
+exposed; the private CachyOS signing key is not present in this package, the
+Nix store, or this repository. The local sbctl private key remains on the
+host under `/var/lib/sbctl/keys/db/`.
 
+### Reference-host Secure Boot validation — 2026-12-04
+
+The repository owner reports successful boots of both the daily SCX
+UKI and the official CachyOS EAC UKI on the target ASUS/NixOS host. In the
+captured EAC session, firmware Secure Boot was enabled and
+`bootctl status` reported `Secure Boot: enabled (user)`,
+`Measured UKI: yes`, and `Measured OS: yes`; the kernel reported
+`[integrity]` as the active lockdown mode. Both UKI files independently
+verified against the enrolled local DB certificate with
+`sbverify --cert`. The daily SCX UKI was separately confirmed to boot
+correctly and is the persistent systemd-boot default, while the EAC UKI
+remains selectable.
+
+This is owner-reported physical-host validation for the exact reference
+configuration, not a guarantee for other hardware or firmware. It verifies
+the Secure Boot/UKI boot path; it does not establish Epic's acceptance of
+the CachyOS EAC CA or prove a Fortnite/EAC game launch.
 ## Secure Boot enrollment on the ASUS host
 
 Firmware key enrollment is deliberately manual. Do not enable Secure Boot
@@ -188,8 +232,9 @@ Microsoft's vendor certificates, and `--custom` adds the CachyOS EAC CA.
 Check that `CachyOS EAC CA` appears under the enrolled `db` list before
 continuing. Do not restore factory keys after this enrollment.
 
-Then rebuild the active NixOS configuration so the post-install hook signs
-the current daily and recovery kernel images with the local DB key:
+Then rebuild the active NixOS configuration so the post-install hook
+installs and signs the daily and EAC UKIs with the local DB key (and retains
+signatures for the legacy generation kernel images):
 
 ```sh
 sudo nixos-rebuild switch --flake /etc/nixos/nixos#nixos
@@ -201,8 +246,10 @@ separately; when the retained previous-loader copy exists, verify it too:
 - CachyOS-signed systemd-boot: `sbverify --cert <CachyOS-CA-PEM> /boot/EFI/systemd/systemd-bootx64.efi`
 - Removable-media fallback loader: `sbverify --cert <CachyOS-CA-PEM> /boot/EFI/BOOT/BOOTX64.EFI`
 - Retained previous-loader recovery copy (optional): `sbverify --cert /var/lib/sbctl/keys/db/db.pem /boot/EFI/systemd/systemd-boot-fallbackx64.efi`
-- Normal NixOS kernel: `sbverify --cert /var/lib/sbctl/keys/db/db.pem /boot/EFI/nixos/<daily-kernel>-bzImage.efi`
-- Official EAC kernel: `sbverify --cert <CachyOS-CA-PEM> /boot/EFI/nixos/<official-eac-kernel>-bzImage.efi`
+- Daily SCX UKI: `sbverify --cert /var/lib/sbctl/keys/db/db.pem /boot/EFI/Linux/nixos-cachyos-scx-test-<daily-version>.efi`
+- Official EAC UKI wrapper: `sbverify --cert /var/lib/sbctl/keys/db/db.pem /boot/EFI/Linux/nixos-cachyos-eac-<eac-version>.efi`
+- Legacy daily kernel image (Type #1 fallback): `sbverify --cert /var/lib/sbctl/keys/db/db.pem /boot/EFI/nixos/<daily-kernel>-bzImage.efi`
+- Original official EAC kernel binary, when checking the package artifact itself: `sbverify --cert <CachyOS-CA-PEM> /boot/EFI/nixos/<official-eac-kernel>-bzImage.efi`
 
 The public CA is shipped as DER; convert it to PEM for `sbverify` with:
 
@@ -217,8 +264,10 @@ It can therefore report CachyOS-signed systemd-boot or the official EAC
 kernel as not signed by the local key. That is expected; verify those files
 against the CachyOS CA as shown above. The retained previous-loader copy is
 signed with the local DB key unless it already carries a valid CachyOS CA
-signature. Never run `sbctl sign` or `sbctl sign-all` on the CachyOS-signed
-primary systemd-boot or official EAC kernel.
+signature. The signed UKI wrapper is different from the upstream
+CachyOS EAC kernel package: do not run `sbctl sign` or `sbctl sign-all` on
+the CachyOS-signed primary systemd-boot or original official EAC kernel
+binary.
 
 Only after the enrolled-key list and all required signature checks pass should
 Secure Boot be enabled in firmware. On ASUS firmware, use the Secure Boot
@@ -228,16 +277,17 @@ factory keys. Firmware menu labels vary by BIOS revision. Leave Secure Boot
 disabled if the board's key state or the signature checks differ from these
 instructions.
 
-The primary kernel signing hook signs kernel EFI images, not the separate
-initrd files. systemd-boot measures the files it loads into the TPM, but this
-configuration does not package the kernel, initrd, and command line into a
-single signed UKI. TPM measured-boot behavior and the complete target-host
-firmware path still require physical verification.
+The daily and official EAC UKIs each package the selected kernel,
+matching initrd, and embedded command line into one EFI image; the outer UKI
+is signed with the local sbctl DB key. systemd-stub exposes the UKI measurement
+to TPM 2.0. The reference-host EAC boot reported `Measured UKI: yes` and
+`Measured OS: yes`; retain the per-profile host-validation qualification
+above, and do not infer Epic well-known-key acceptance from TPM measurements.
 
 ## Read-only checks after the EAC path is deliberately configured
 
 After the CA and local keys are enrolled, the rebuild hook has installed the
-signed primary loader, Secure Boot is enabled, and the normal/EAC kernel
+signed primary loader and both UKIs, Secure Boot is enabled, and the UKI
 signatures have been checked, inspect:
 
 ```sh

@@ -220,7 +220,7 @@
               db_key="/var/lib/sbctl/keys/db/db.key"
               db_cert="/var/lib/sbctl/keys/db/db.pem"
               if [[ ! -s "$db_key" || ! -s "$db_cert" ]]; then
-                echo "WARNING: CachyOS-signed systemd-boot is installed, but sbctl DB keys are missing; normal NixOS kernels remain unsigned and a retained previous-loader fallback is not locally signed. Keep Secure Boot disabled until keys are enrolled and a rebuild signs the normal boot path." >&2
+                echo "WARNING: CachyOS-signed systemd-boot is installed, but sbctl DB keys are missing; normal NixOS kernels and daily/EAC UKIs remain unsigned, and a retained previous-loader fallback is not locally signed. Keep Secure Boot disabled until keys are enrolled and a rebuild signs the boot paths." >&2
                 exit 0
               fi
 
@@ -239,6 +239,58 @@
                   echo "Signed retained systemd-boot fallback with local DB key: $fallback_loader"
                 fi
               fi
+
+              # Build and install complete UKIs for the daily and official EAC profiles.
+              # Each image embeds its matching kernel, initrd, and kernel command line.
+              daily_uki_source="${config.system.build.uki}/${config.system.boot.loader.ukiFile}"
+              eac_uki_source="${config.specialisation."eac-cachyos-signed".configuration.system.build.uki}/${
+                config.specialisation."eac-cachyos-signed".configuration.system.boot.loader.ukiFile
+              }"
+              daily_uki_name="nixos-cachyos-scx-test-${config.boot.kernelPackages.kernel.version}.efi"
+              eac_uki_name="nixos-cachyos-eac-${cachyosEacVersion}.efi"
+              daily_uki_target="$esp/EFI/Linux/$daily_uki_name"
+              eac_uki_target="$esp/EFI/Linux/$eac_uki_name"
+
+              for uki_source in "$daily_uki_source" "$eac_uki_source"; do
+                if [[ ! -s "$uki_source" ]]; then
+                  echo "ERROR: expected NixOS UKI was not built: $uki_source" >&2
+                  exit 1
+                fi
+              done
+
+              "${pkgs.coreutils}/bin/install" -Dm0644 "$daily_uki_source" "$daily_uki_target"
+              "${pkgs.coreutils}/bin/install" -Dm0644 "$eac_uki_source" "$eac_uki_target"
+
+              sign_uki() {
+                local uki_target="$1"
+                "${pkgs.sbctl}/bin/sbctl" sign --save "$uki_target"
+                "${pkgs.sbsigntool}/bin/sbverify" --cert "$db_cert" "$uki_target" >/dev/null
+                echo "Signed UKI with local DB key: $uki_target"
+              }
+
+              sign_uki "$daily_uki_target"
+              sign_uki "$eac_uki_target"
+
+              # Remove only superseded UKIs owned by this integration, after both replacements
+              # have been installed, signed, and verified. This keeps version updates from
+              # accumulating old images on the ESP or deleting unrelated EFI applications.
+              prune_previous_ukis() {
+                local current_uki="$1"
+                local owned_prefix="$2"
+                local candidate
+                for candidate in "$esp"/EFI/Linux/"$owned_prefix"*.efi; do
+                  [[ -f "$candidate" ]] || continue
+                  [[ "$candidate" == "$current_uki" ]] || "${pkgs.coreutils}/bin/rm" -f -- "$candidate"
+                done
+              }
+
+              prune_previous_ukis "$daily_uki_target" "nixos-cachyos-scx-test-"
+              prune_previous_ukis "$eac_uki_target" "nixos-cachyos-eac-"
+
+              # Keep the daily SCX UKI as the persistent default on every rebuild.
+              # The EAC UKI remains selectable from the systemd-boot menu.
+              "${config.systemd.package}/bin/bootctl" --esp-path="$esp" set-default "$daily_uki_name"
+              echo "Set daily SCX UKI as the persistent systemd-boot default: $daily_uki_name"
 
               for kernel_image in "$esp"/EFI/nixos/*-bzImage.efi; do
                 [[ -f "$kernel_image" ]] || continue

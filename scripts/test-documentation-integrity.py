@@ -2130,6 +2130,24 @@ require(
     and 'sbverify" --cert "$eac_ca_pem" "$signed_loader"' in FLAKE
     and 'sbverify" --cert "$eac_ca_pem" "$kernel_image"' in FLAKE
     and 'if [[ "$kernel_image" == *-eac-* ]]' in FLAKE
+    and 'daily_uki_source="${config.system.build.uki}/${config.system.boot.loader.ukiFile}"' in FLAKE
+    and 'configuration.system.build.uki' in FLAKE
+    and 'EFI/Linux/$daily_uki_name' in FLAKE
+    and 'EFI/Linux/$eac_uki_name' in FLAKE
+    and 'sbctl" sign --save "$uki_target"' in FLAKE
+    and 'sbverify" --cert "$db_cert" "$uki_target"' in FLAKE
+    and 'bootctl" --esp-path="$esp" set-default "$daily_uki_name"' in FLAKE
+    and "prune_previous_ukis()" in FLAKE
+    and "owned_prefix" in FLAKE
+    and "only older files matching the integration's daily/EAC UKI name prefixes" in EAC_KERNEL_GUIDE
+    and 'EFI/Linux/nixos-cachyos-scx-test-' in EAC_KERNEL_GUIDE
+    and 'EFI/Linux/nixos-cachyos-eac-' in EAC_KERNEL_GUIDE
+    and 'Measured UKI: yes' in EAC_KERNEL_GUIDE
+    and 'Measured OS: yes' in EAC_KERNEL_GUIDE
+    and 'successful boots of both the daily SCX' in EAC_KERNEL_GUIDE
+    and 'CachyOS CA' in EAC_KERNEL_GUIDE
+    and 'Type #1 generation entries remain in the menu as legacy recovery' in EAC_KERNEL_GUIDE
+    and 'complete signed kernel/initrd/command-line path' in README
     and 'EFI/cachyos-eac/systemd-bootx64.efi' not in FLAKE
     and '"module.sig_enforce=1"' in FLAKE
     and '"lockdown=integrity"' in FLAKE

@@ -1,3 +1,10 @@
+### Add signed UKI boot paths for daily and EAC profiles — 2026-12-04
+
+- Build a complete UKI for the primary CachyOS 7.3.7 SCX kernel and for the official CachyOS EAC 7.3.7-2 specialisation using NixOS's `system.build.uki` output, so each image contains its matching kernel, initrd, and command line.
+- Install the stable images under `EFI/Linux/`, sign each outer UKI with the host's local sbctl DB key, and verify the resulting signatures. Keep the daily SCX UKI as the persistent systemd-boot default after rebuilds; leave the EAC UKI selectable from the same menu.
+- Retain the official CachyOS-signed systemd-boot, its optional retained fallback handling, the raw kernel-image signing path for legacy generation entries, and the manual firmware-key enrollment boundary. Do not put private signing keys in the repository, Nix store, or cache.
+- The reference host owner reports successful boots of both UKI profiles. The captured EAC session explicitly showed Secure Boot enabled, TPM `Measured UKI: yes` and `Measured OS: yes`, and `[integrity]` lockdown. The owner separately confirmed that the daily SCX UKI boots correctly and remains the default. This target-host validation does not prove Epic's acceptance of the CachyOS EAC CA or a successful Fortnite/EAC launch.
+
 ### Sign systemd-boot's retained fallback copy — 2026-12-04
 
 - Preserve `EFI/systemd/systemd-boot-fallbackx64.efi`, the prior-loader recovery copy maintained by bootctl, instead of replacing it with the current CachyOS loader.
