@@ -257,36 +257,11 @@ changes the machine's firmware settings.
 
 A successful workflow confirms only the package outputs and their EFI
 signatures against the public CachyOS CA. It does not prove that Epic has
-accepted that CA as a well-known key, that the CA has been enrolled, that a firmware
-entry exists, that Secure Boot and TPM measured boot pass on this machine,
-or that Fortnite/EAC launches. Verify the hardware path separately before
-claiming an EAC result.
-
-## Read-only checks after the EAC path is deliberately configured
-
-After manually enrolling the CA, adding the separate UEFI entry, enabling
-Secure Boot, and selecting the EAC boot path, inspect:
-
-```sh
-uname -r
-cat /proc/cmdline
-cat /sys/kernel/security/lockdown
-cat /sys/kernel/security/lsm
-cat /proc/sys/kernel/kexec_load_disabled
-sudo sbctl status
-sudo sbctl list-enrolled-keys
-sudo efibootmgr
-sudo bootctl status
-```
-
-Only after Epic's acceptance of the CachyOS CA is confirmed should the EAC
-entry be treated as EAC-eligible. The EAC entry should report the
-`linux-cachyos-eac` kernel, the required
-kernel command line, lockdown integrity, BPF LSM, kexec disabled, active
-IOMMU/AMD-Vi, Secure Boot enabled, TPM 2.0 present, and the CachyOS EAC CA
-in the firmware database. The official CachyOS `eac-status` tool checks more
-of the boot chain than these individual commands; it is not included in this
-NixOS integration yet.
+accepted that CA as a well-known key, that firmware key enrollment and the
+NixOS post-install steps have run on the target host, that normal kernels are
+signed with the local DB key, that Secure Boot and TPM measured boot pass on
+this machine, or that Fortnite/EAC launches. Verify the hardware path
+separately before claiming an EAC result.
 
 ## Sources
 
