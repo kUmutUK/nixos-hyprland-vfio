@@ -2130,8 +2130,14 @@ require(
     and 'sbverify" --cert "$eac_ca_pem" "$signed_loader"' in FLAKE
     and 'sbverify" --cert "$eac_ca_pem" "$kernel_image"' in FLAKE
     and 'if [[ "$kernel_image" == *-eac-* ]]' in FLAKE
-    and 'daily_uki_source="${config.system.build.uki}/${config.system.boot.loader.ukiFile}"' in FLAKE
-    and 'configuration.system.build.uki' in FLAKE
+    and 'nix_bin="${config.nix.package}/bin/nix"' in FLAKE
+    and 'flake_source="${self.outPath}"' in FLAKE
+    and '"$nix_bin" build --no-link --no-update-lock-file --print-out-paths' in FLAKE
+    and '"$flake_source#nixosConfigurations.nixos.config.system.build.uki"' in FLAKE
+    and '$flake_source#nixosConfigurations.nixos.config.specialisation.\"eac-cachyos-signed\".configuration.system.build.uki' in FLAKE
+    and 'daily_uki_source="$daily_uki_store/${config.system.boot.loader.ukiFile}"' in FLAKE
+    and '${config.system.build.uki}' not in FLAKE
+    and '${config.specialisation."eac-cachyos-signed".configuration.system.build.uki}' not in FLAKE
     and 'EFI/Linux/$daily_uki_name' in FLAKE
     and 'EFI/Linux/$eac_uki_name' in FLAKE
     and 'sbctl" sign --save "$uki_target"' in FLAKE
