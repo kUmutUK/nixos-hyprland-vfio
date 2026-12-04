@@ -131,7 +131,9 @@ post-install hook:
    `nixos-cachyos-scx-test-<daily-version>.efi` and
    `nixos-cachyos-eac-<eac-version>.efi`. It signs both files with
    `sbctl sign --save` and verifies each outer UKI signature against the
-   local DB certificate.
+   local DB certificate. After both new images pass verification, it removes
+   only older files matching the integration's daily/EAC UKI name prefixes,
+   preventing stale-version accumulation without touching unrelated EFI apps.
 6. Sets the daily SCX UKI as the persistent systemd-boot default with
    `bootctl set-default`. The EAC UKI remains visible and selectable in the
    same systemd-boot menu. This is re-applied after every successful rebuild,
