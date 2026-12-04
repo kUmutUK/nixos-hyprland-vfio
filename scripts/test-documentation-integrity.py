@@ -2185,6 +2185,7 @@ require(
     'fallback_loader="$esp/EFI/systemd/systemd-boot-fallbackx64.efi"' in FLAKE
     and 'sbctl" sign "$fallback_loader"' in FLAKE
     and 'sbverify" --cert "$db_cert" "$fallback_loader"' in FLAKE
+    and 'sbverify" --cert "$eac_ca_pem" "$fallback_loader"' in FLAKE
     and "systemd-boot-fallbackx64.efi" in EAC_KERNEL_GUIDE
     and "previous-loader recovery copy" in EAC_KERNEL_GUIDE
     and "EFI/BOOT/BOOTX64.EFI" in EAC_KERNEL_GUIDE,
