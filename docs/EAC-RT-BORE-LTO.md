@@ -340,3 +340,67 @@ separately before claiming an EAC result.
 - [CachyOS: November 2026 release notes](https://blog.cachyos.org/blog/2611-november-release/)
 - [Pinned Nix CachyOS kernel Flake input](https://github.com/xddxdd/nix-cachyos-kernel/tree/241f3250c2a700c5b9deb0db559b3ddff73528f4)
 - [CachyOS EAC kernel package source](https://github.com/xddxdd/nix-cachyos-kernel/tree/241f3250c2a700c5b9deb0db559b3ddff73528f4/eac)
+
+## Epic Easy Anti-Cheat Linux v2 service
+
+The signed CachyOS EAC kernel and UKI are only the boot-integrity half of the
+setup. Epic's Linux v2 implementation also requires its userspace daemon,
+activated on demand by the abstract `@easyanticheat_eos` socket. This
+repository now packages the official setup/service executable from Epic's
+CDN with a fixed SHA-256 hash and declares the socket and service through
+NixOS. The proprietary executable is fetched during the Nix build; no vendor
+binary is committed to this repository.
+
+The `services.easyanticheat-eos` module is imported by the NixOS flake but
+is disabled by default. It is enabled only inside the existing
+`eac-cachyos-signed` specialisation. The regular daily SCX profile therefore
+does not install the EAC daemon or expose its socket. The EAC service is
+socket-activated and is not intended to stay running when no protected game
+is using it.
+
+### Apply and authorize the local account
+
+Rebuild the existing flake as usual:
+
+```sh
+sudo nixos-rebuild switch --flake /etc/nixos/nixos#nixos
+```
+
+Reboot into the existing **CachyOS EAC UKI** entry. In that EAC profile,
+authorize only the account that will launch Fortnite. The reference host's
+`localhost` account currently has UID `1000`:
+
+```sh
+sudo easyanticheat_eos authorizeuser --uid=1000
+```
+
+Use `id -u localhost` to confirm the UID before running the command if the
+account's UID has changed. This is a one-time host-state authorization stored
+under `/var/lib/easyanticheat_eos`; it does not belong in the Nix store or
+the repository.
+
+Check that the socket is listening before launching Fortnite:
+
+```sh
+systemctl status easyanticheat_eos.socket --no-pager
+```
+
+Before a protected game connects, the service may correctly show as inactive;
+the socket should be active. After launching Fortnite, inspect the service and
+its boot journal:
+
+```sh
+systemctl status easyanticheat_eos.service --no-pager
+journalctl -b -u easyanticheat_eos.socket -u easyanticheat_eos.service --no-pager
+```
+
+This adds the service integration but is not, by itself, proof that Epic accepts
+the full host trust chain or that Fortnite launches successfully. Validate the
+actual EAC result on the reference machine before marking the feature as
+working. Tournament play remains unsupported by Epic's current Linux beta.
+
+The package hash was checked against the Epic CDN payload on 2026-12-03. Epic
+may republish the endpoint; a changed payload will fail the fixed-output Nix
+fetch rather than silently replacing the executable. Refresh the hash only
+after verifying the new payload from Epic's official endpoint.
+
