@@ -47,45 +47,53 @@ let
   gitName = hostCfg.gitName or "changeme";
   gitEmail = hostCfg.gitEmail or "you@example.com";
 
-  # Preserve Bibata's individual cursor shapes while making every visible pixel black.
-  # RGB-only colorization keeps the PNG alpha channel and antialiased edges intact.
-  blackCursorTheme = pkgs.stdenvNoCC.mkDerivation rec {
-    pname = "nixos-black-bibata-cursors";
-    version = "2.0.7";
-
-    src = pkgs.fetchFromGitHub {
-      owner = "ful1e5";
-      repo = "Bibata_Cursor";
-      rev = "v${version}";
-      hash = "sha256-kIKidw1vditpuxO1gVuZeUPdWBzkiksO/q2R/+DUdEc=";
-    };
-
-    bitmaps = pkgs.fetchzip {
-      url = "https://github.com/ful1e5/Bibata_Cursor/releases/download/v${version}/bitmaps.zip";
-      hash = "sha256-4VjyNWry0NPnt5+s0od/p18gry2O0ZrknYZh+PAPM8Q=";
-    };
+  # A genuinely solid-black plus cursor. Every XCursor name is an alias to the
+  # same glyph, so pointer, hand, text, wait, and resize states all stay plus-shaped.
+  # SVG rasterization emits RGBA PNGs directly; no grayscale/alpha conversion or Clickgen.
+  plusCursorTheme = pkgs.stdenvNoCC.mkDerivation {
+    pname = "nixos-solid-black-plus-cursor";
+    version = "1.0.0";
+    dontUnpack = true;
 
     nativeBuildInputs = [
-      pkgs.clickgen
-      pkgs.imagemagick
+      pkgs.librsvg
+      pkgs.xcursorgen
     ];
 
     buildPhase = ''
       runHook preBuild
 
-      mkdir -p bitmaps
-      cp -a "$bitmaps/Bibata-Modern-Classic" bitmaps/Bibata-Modern-Black
-      chmod -R u+w bitmaps/Bibata-Modern-Black
+      work="$TMPDIR/plus-cursor"
+      theme="$work/Plus-Cursor"
+      mkdir -p "$theme/cursors"
 
-      while IFS= read -r -d "" image; do
-        magick "$image" -channel RGB -fill "#000000" -colorize 100% "$image"
-      done < <(find bitmaps/Bibata-Modern-Black -type f -name '*.png' -print0)
+      cat > "$work/plus.svg" <<'SVG'
+      <svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+        <path fill="#000000" d="M 25 4 H 39 V 25 H 60 V 39 H 39 V 60 H 25 V 39 H 4 V 25 H 25 Z"/>
+      </svg>
+      SVG
 
-      ctgen configs/normal/x.build.toml \
-        -p x11 \
-        -d bitmaps/Bibata-Modern-Black \
-        -n "NixOS-Black" \
-        -c "Solid black Bibata cursor theme"
+      : > "$work/plus.conf"
+      for size in 16 20 22 24 28 32 40 48 56 64 72 80 88 96; do
+        rsvg-convert -w "$size" -h "$size" "$work/plus.svg" > "$work/plus-$size.png"
+        printf '%s %s %s %s\n' \
+          "$size" "$((size / 2))" "$((size / 2))" "$work/plus-$size.png" \
+          >> "$work/plus.conf"
+      done
+
+      xcursorgen "$work/plus.conf" "$theme/cursors/plus"
+
+      for alias in left_ptr default arrow top_left_arrow pointer hand hand1 hand2 text xterm wait watch progress busy help crosshair plus cell right_ptr center_ptr question_arrow cross copy move grabbing grab link no-drop not-allowed forbidden dnd-copy dnd-move dnd-link dnd-no-drop zoom-in zoom-out sb_h_double_arrow sb_v_double_arrow bd_double_arrow fd_double_arrow top_side bottom_side left_side right_side top_left_corner top_right_corner bottom_left_corner bottom_right_corner; do
+        if [ "$alias" != plus ]; then
+          ln -sfn plus "$theme/cursors/$alias"
+        fi
+      done
+
+      cat > "$theme/index.theme" <<'EOF'
+      [Icon Theme]
+      Name=Plus-Cursor
+      Comment=Solid black plus glyph for every cursor state
+      EOF
 
       runHook postBuild
     '';
@@ -93,7 +101,7 @@ let
     installPhase = ''
       runHook preInstall
       install -dm 0755 "$out/share/icons"
-      cp -a themes/NixOS-Black "$out/share/icons/NixOS-Black"
+      cp -a "$TMPDIR/plus-cursor/Plus-Cursor" "$out/share/icons/Plus-Cursor"
       runHook postInstall
     '';
   };
@@ -528,7 +536,7 @@ let
     -- copied to the clipboard into cliphist.
     hl.on("hyprland.start", function()
         hl.exec_cmd(${builtins.toJSON pcmanfmDesktopCommand})
-        hl.exec_cmd("hyprctl setcursor NixOS-Black 20")
+        hl.exec_cmd("hyprctl setcursor Plus-Cursor 20")
         hl.exec_cmd("wl-paste --type text --watch cliphist store")
         hl.exec_cmd("wl-paste --type image --watch cliphist store")
         hl.exec_cmd("pypr")
@@ -912,7 +920,7 @@ in
   # before another desktop-session environment has been imported.
   home.sessionVariables = {
     HYPRLAND_CONFIG = "${config.home.homeDirectory}/.config/hypr/hyprland.lua";
-    XCURSOR_THEME = "NixOS-Black";
+    XCURSOR_THEME = "Plus-Cursor";
     XCURSOR_SIZE = "20";
   };
 
@@ -1054,8 +1062,8 @@ in
 
   home.pointerCursor = {
     enable = true;
-    name = "NixOS-Black";
-    package = blackCursorTheme;
+    name = "Plus-Cursor";
+    package = plusCursorTheme;
     size = 20;
     gtk.enable = true;
     x11.enable = true;

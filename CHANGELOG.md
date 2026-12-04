@@ -4,11 +4,11 @@ This file summarizes notable changes in English. The separate Turkish release-by
 
 ## [Unreleased]
 
-### Use a fully black cursor theme — 2026-12-04
+### Restore the solid-black plus cursor and remove the Clickgen build failure — 2026-12-04
 
-- Replace the previous plus-only cursor with a generated Bibata Modern theme that retains the proper pointer, hand, text, wait, and resize shapes.
-- Recolor visible cursor pixels to `#000000` while preserving PNG transparency and antialiased edges. Pin the upstream Bibata source and bitmap archive by hash, then build the XCursor assets declaratively with Clickgen.
-- Align the NixOS session fallback, Home Manager/GTK/X11, and Hyprland startup on `NixOS-Black`. The target-host rebuild and live cursor appearance still require local verification.
+- Restore the requested single plus glyph for every cursor name; all cursor states (pointer, hand, text, wait, resize, and drag/drop) resolve to the same symbol.
+- Generate the plus directly from a transparent black SVG with librsvg, then assemble multi-size XCursor assets with `xcursorgen`. This avoids the prior ImageMagick path that converted PNGs to grayscale-plus-alpha (`LA`), which Clickgen could not encode as `BGRA`.
+- Align NixOS, Home Manager/GTK/X11, and Hyprland startup on `Plus-Cursor`. The target-host rebuild and live appearance still require local verification.
 
 
 ### Break the daily/EAC UKI derivation cycle — 2026-12-04

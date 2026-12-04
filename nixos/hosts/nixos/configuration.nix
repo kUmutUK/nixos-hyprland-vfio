@@ -500,7 +500,7 @@ in
     MOZ_ENABLE_WAYLAND = "1";
     QT_QPA_PLATFORM = "wayland;xcb";
     # Keep the system fallback aligned with Home Manager and Hyprland startup.
-    XCURSOR_THEME = "NixOS-Black";
+    XCURSOR_THEME = "Plus-Cursor";
     XCURSOR_SIZE = "20";
   };
 
