@@ -206,7 +206,7 @@
               signed_loader="${cachyosEacSignedBootloader}/systemd-bootx64.efi"
               eac_ca_der="${cachyosEacSigningKey}/cachyos-eac-ca.der"
               eac_ca_pem="$("${pkgs.coreutils}/bin/mktemp")"
-              trap '"'"'${pkgs.coreutils}/bin/rm -f "$eac_ca_pem"'"'"' EXIT
+              trap '${pkgs.coreutils}/bin/rm -f "$eac_ca_pem"' EXIT
 
               "${pkgs.openssl}/bin/openssl" x509 -inform DER -in "$eac_ca_der" -out "$eac_ca_pem"
               "${pkgs.sbsigntool}/bin/sbverify" --cert "$eac_ca_pem" "$signed_loader" >/dev/null
