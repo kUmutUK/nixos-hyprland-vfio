@@ -1045,6 +1045,12 @@ this archive offline and private; never commit it, copy it into the Nix
 store, or upload it to a public cache:
 
 ```bash
+# Re-set this after the BIOS reboot; shell variables do not survive a reboot.
+BACKUP_MOUNT="/run/media/$USER/SECURE_BACKUP" # CHANGE THIS to the mounted encrypted drive
+mountpoint -q "$BACKUP_MOUNT" || {
+  echo "ERROR: mount the external backup drive at $BACKUP_MOUNT first." >&2
+  exit 1
+}
 sudo tar --numeric-owner -czf "$BACKUP_MOUNT/sbctl-keys.tar.gz" \
   -C /var/lib/sbctl keys
 sudo chmod 0600 "$BACKUP_MOUNT/sbctl-keys.tar.gz"
@@ -1060,6 +1066,17 @@ public CA:
 sudo sbctl enroll-keys --microsoft --custom
 sudo sbctl list-enrolled-keys
 sudo sbctl status
+```
+
+Reboot once after enrollment so the firmware can leave Setup Mode, then
+confirm the keys remained enrolled while Secure Boot verification is still
+disabled:
+
+```bash
+sudo reboot
+# After logging in again:
+sudo sbctl status
+sudo sbctl list-enrolled-keys
 ```
 
 **ASUS-specific rule:** do not add `--firmware-builtin` to this command.
