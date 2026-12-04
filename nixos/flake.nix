@@ -250,9 +250,9 @@
             environment.etc."cachyos-eac/cachyos-eac-ca.der".source =
               "${cachyosEacSigningKey}/cachyos-eac-ca.der";
 
-            # sbctl --custom reads certificates from /var/lib/sbctl/keys/custom/db.
-            # Link the public CachyOS CA there on every system activation; no
-            # private signing material is copied into the Nix store.
+            # sbctl --custom reads regular certificate files from
+            # /var/lib/sbctl/keys/custom/db. Copy only the public CachyOS CA
+            # there on every activation; no private signing key is copied.
             system.activationScripts.cachyosEacSbctlCustomCA = {
               deps = [ "etc" ];
               text = ''
