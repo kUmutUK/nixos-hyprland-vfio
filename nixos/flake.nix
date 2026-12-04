@@ -197,8 +197,9 @@
             # Keep NixOS responsible for generating all boot entries, then
             # replace the just-installed loader with CachyOS's official signed
             # systemd-boot. This keeps the existing Linux Boot Manager NVRAM
-            # path and the removable-media fallback path valid without adding
-            # a second firmware entry.
+            # path and removable-media fallback path valid without adding a
+            # second firmware entry. Keep systemd-boot's retained previous-loader
+            # fallback copy intact and sign it with the local DB key below.
             boot.loader.systemd-boot.extraInstallCommands = ''
               set -euo pipefail
 
@@ -219,8 +220,24 @@
               db_key="/var/lib/sbctl/keys/db/db.key"
               db_cert="/var/lib/sbctl/keys/db/db.pem"
               if [[ ! -s "$db_key" || ! -s "$db_cert" ]]; then
-                echo "WARNING: CachyOS-signed systemd-boot is installed, but sbctl DB keys are missing; normal NixOS kernels remain unsigned. Keep Secure Boot disabled until keys are enrolled and a rebuild signs the normal kernels." >&2
+                echo "WARNING: CachyOS-signed systemd-boot is installed, but sbctl DB keys are missing; normal NixOS kernels remain unsigned and a retained previous-loader fallback is not locally signed. Keep Secure Boot disabled until keys are enrolled and a rebuild signs the normal boot path." >&2
                 exit 0
+              fi
+
+              # bootctl may retain the previously installed loader as a separate
+              # recovery copy. Preserve that binary; sign it with the local DB
+              # key unless it already carries a trusted CachyOS or local signature.
+              fallback_loader="$esp/EFI/systemd/systemd-boot-fallbackx64.efi"
+              if [[ -f "$fallback_loader" ]]; then
+                if "${pkgs.sbsigntool}/bin/sbverify" --cert "$eac_ca_pem" "$fallback_loader" >/dev/null 2>&1; then
+                  echo "Keeping CachyOS EAC signature on systemd-boot fallback: $fallback_loader"
+                elif "${pkgs.sbsigntool}/bin/sbverify" --cert "$db_cert" "$fallback_loader" >/dev/null 2>&1; then
+                  echo "Keeping local DB signature on systemd-boot fallback: $fallback_loader"
+                else
+                  "${pkgs.sbctl}/bin/sbctl" sign "$fallback_loader"
+                  "${pkgs.sbsigntool}/bin/sbverify" --cert "$db_cert" "$fallback_loader" >/dev/null
+                  echo "Signed retained systemd-boot fallback with local DB key: $fallback_loader"
+                fi
               fi
 
               for kernel_image in "$esp"/EFI/nixos/*-bzImage.efi; do

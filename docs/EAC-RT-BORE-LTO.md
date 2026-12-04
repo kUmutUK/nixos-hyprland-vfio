@@ -114,7 +114,12 @@ the NixOS bootloader installer and then:
 2. Installs that exact, unmodified binary over the standard ESP paths:
    `EFI/systemd/systemd-bootx64.efi` and `EFI/BOOT/BOOTX64.EFI`.
 3. Verifies both installed copies against the public CachyOS EAC CA.
-4. If the host's `/var/lib/sbctl/keys/db/db.key` and `db.pem` exist, signs
+4. If `EFI/systemd/systemd-boot-fallbackx64.efi` exists as bootctl's retained
+   previous-loader recovery copy, preserves that binary and signs it with the
+   local sbctl DB key unless it already verifies against the CachyOS CA or the
+   local DB certificate. This file is distinct from the removable-media
+   fallback at `EFI/BOOT/BOOTX64.EFI`.
+5. If the host's `/var/lib/sbctl/keys/db/db.key` and `db.pem` exist, signs
    the NixOS kernel EFI images in `EFI/nixos/*-bzImage.efi` with the local
    sbctl DB key and verifies those signatures against the matching local DB
    certificate.
@@ -133,8 +138,11 @@ CachyOS CA are also left untouched and unsigned; they are not the supported
 EAC entry. Other NixOS kernel images are signed with the host's sbctl DB key.
 If that local key pair does not exist yet, the hook installs and verifies the
 CachyOS-signed bootloader but emits a warning and leaves normal kernels
-unsigned. Secure Boot must remain disabled until the local keys have been
-created/enrolled and a subsequent rebuild has signed the normal boot path.
+unsigned. A retained previous-loader fallback copy is not locally signed
+until the local DB keys exist and a subsequent rebuild signs it, unless it
+already carries a valid CachyOS CA signature. Secure Boot must remain disabled
+until the local keys have been created/enrolled and a subsequent rebuild has
+signed the normal boot path.
 
 The public certificate is installed at
 `/etc/cachyos-eac/cachyos-eac-ca.der`. A NixOS activation script copies it
@@ -187,9 +195,12 @@ the current daily and recovery kernel images with the local DB key:
 sudo nixos-rebuild switch --flake /etc/nixos/nixos#nixos
 ```
 
-Before enabling Secure Boot, verify all three roles separately:
+Before enabling Secure Boot, verify the loader and both kernel trust chains
+separately; when the retained previous-loader copy exists, verify it too:
 
 - CachyOS-signed systemd-boot: `sbverify --cert <CachyOS-CA-PEM> /boot/EFI/systemd/systemd-bootx64.efi`
+- Removable-media fallback loader: `sbverify --cert <CachyOS-CA-PEM> /boot/EFI/BOOT/BOOTX64.EFI`
+- Retained previous-loader recovery copy (optional): `sbverify --cert /var/lib/sbctl/keys/db/db.pem /boot/EFI/systemd/systemd-boot-fallbackx64.efi`
 - Normal NixOS kernel: `sbverify --cert /var/lib/sbctl/keys/db/db.pem /boot/EFI/nixos/<daily-kernel>-bzImage.efi`
 - Official EAC kernel: `sbverify --cert <CachyOS-CA-PEM> /boot/EFI/nixos/<official-eac-kernel>-bzImage.efi`
 
@@ -204,10 +215,12 @@ sudo openssl x509 -inform DER \
 The `sbctl verify` command checks files against the local sbctl DB key.
 It can therefore report CachyOS-signed systemd-boot or the official EAC
 kernel as not signed by the local key. That is expected; verify those files
-against the CachyOS CA as shown above. Never run `sbctl sign` or
-`sbctl sign-all` on the CachyOS-signed systemd-boot or official EAC kernel.
+against the CachyOS CA as shown above. The retained previous-loader copy is
+signed with the local DB key unless it already carries a valid CachyOS CA
+signature. Never run `sbctl sign` or `sbctl sign-all` on the CachyOS-signed
+primary systemd-boot or official EAC kernel.
 
-Only after the enrolled-key list and all three signature checks pass should
+Only after the enrolled-key list and all required signature checks pass should
 Secure Boot be enabled in firmware. On ASUS firmware, use the Secure Boot
 option that enforces UEFI signatures (commonly exposed through
 `Windows UEFI Mode`); retain the custom-enrolled keys and do not restore

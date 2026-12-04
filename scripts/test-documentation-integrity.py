@@ -2181,6 +2181,17 @@ require(
     "the EAC profile must use the official pinned CachyOS signed kernel/bootloader/CA artifacts, install the signed loader at the standard paths, sign normal kernels with the local DB key, preserve the EAC signature, and keep firmware enrollment as an explicit host-side step",
 )
 
+require(
+    'fallback_loader="$esp/EFI/systemd/systemd-boot-fallbackx64.efi"' in FLAKE
+    and 'sbctl" sign "$fallback_loader"' in FLAKE
+    and 'sbverify" --cert "$db_cert" "$fallback_loader"' in FLAKE
+    and 'sbverify" --cert "$eac_ca_pem" "$fallback_loader"' in FLAKE
+    and "systemd-boot-fallbackx64.efi" in EAC_KERNEL_GUIDE
+    and "previous-loader recovery copy" in EAC_KERNEL_GUIDE
+    and "EFI/BOOT/BOOTX64.EFI" in EAC_KERNEL_GUIDE,
+    "the retained systemd-boot recovery copy must be preserved and locally signed without replacing the CachyOS loader or removable-media fallback",
+)
+
 if __name__ == "__main__":
     test_error_exit_contract()
     exit_on_errors(errors)
