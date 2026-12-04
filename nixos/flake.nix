@@ -257,8 +257,7 @@
             system.activationScripts.cachyosEacSbctlCustomCA = {
               deps = [ "etc" ];
               text = ''
-                "${pkgs.coreutils}/bin/install" -d -m 0755 /var/lib/sbctl/keys/custom/db
-                "${pkgs.coreutils}/bin/ln" -sfn \
+                "${pkgs.coreutils}/bin/install" -D -m 0644 \
                   /etc/cachyos-eac/cachyos-eac-ca.der \
                   /var/lib/sbctl/keys/custom/db/cachyos-eac-ca.der
               '';
