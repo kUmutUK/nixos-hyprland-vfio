@@ -860,8 +860,10 @@ until the installed system profile exists and the root password has been set.
 > still mounted under `/mnt` there. To select a new kernel before the first installation,
 > perform the equivalent update against `/mnt/etc/nixos/nixos` before running `nixos-install`.
 >
-> **Updating the kernel input:** `flake.nix` uses the `linuxPackages-cachyos-rt-bore-lto`
-> package from the CachyOS upstream `release` input; the kernel version is not hard-coded.
+> **Updating the kernel input:** `flake.nix` selects the primary kernel through
+> `rtBoreLtoV3ScxTestKernelPackagesFor`, which derives from the
+> `linux-cachyos-rt-bore-lto` kernel of the CachyOS upstream `release` input
+> (overridden as `linux-cachyos-rt-bore-lto-scx-test`); the kernel version is not hard-coded.
 > `flake.lock` records the resolved source revision for reproducibility. To move to a newer
 > upstream revision, back up the current lock file, update only the CachyOS input, and review
 > the resulting change:
