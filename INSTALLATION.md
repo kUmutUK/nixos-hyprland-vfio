@@ -960,6 +960,231 @@ firmware and at runtime before using VFIO.
 
 ---
 
+## Optional Secure Boot and signed UKIs — after the first successful boot
+
+This stage is optional. The clean-install path deliberately installs and boots
+NixOS with firmware Secure Boot **disabled** first. During the initial
+`nixos-install`, the host does not yet have its own sbctl DB key pair. The
+post-install hook therefore installs the CachyOS-signed systemd-boot, prints a
+warning that the local keys are missing, and skips the daily/EAC UKIs. This is
+expected: the first boot uses a normal NixOS Type #1 generation entry. Do not
+enable Secure Boot at this stage.
+
+After the installed system has booted successfully, complete the one-time
+firmware-key setup below. The next `nixos-rebuild switch` automatically
+installs and signs both UKIs; you do not manually build or sign kernels.
+
+For the full explanation of the EAC certificate, ASUS enrollment behavior,
+signature checks, and the distinction between firmware Secure Boot and Epic
+EAC acceptance, see [EAC RT-Bore-LTO](docs/EAC-RT-BORE-LTO.md).
+
+### A. Back up before changing firmware keys
+
+Use an external drive that is encrypted or otherwise stored securely. Back up
+the complete ESP and export the current firmware Secure Boot variables
+(`PK`, `KEK`, `db`, and `dbx`) before clearing any keys. On the reference
+ASUS firmware, **Secure Boot → Key Management → Save all Secure Boot
+variables** exports those variables to removable media. BIOS labels and
+export behavior vary; verify that the exported files exist and are non-empty
+before continuing.
+
+Back up the mounted ESP from the installed system. Change
+`BACKUP_MOUNT` to the actual mount point of your external backup drive:
+
+```bash
+BACKUP_MOUNT="/run/media/$USER/SECURE_BACKUP" # CHANGE THIS
+mountpoint -q "$BACKUP_MOUNT" || {
+  echo "ERROR: mount the external backup drive at $BACKUP_MOUNT first." >&2
+  exit 1
+}
+sudo install -d -m 0700 "$BACKUP_MOUNT/esp"
+sudo cp -a /boot/. "$BACKUP_MOUNT/esp/"
+sudo test -s "$BACKUP_MOUNT/esp/EFI/SYSTEMD/SYSTEMD-BOOTX64.EFI"
+```
+
+Do not save firmware exports or private signing keys only on the ESP that
+you are about to modify. Keep the backups disconnected when not in use.
+
+### B. Enter Setup Mode and create the local signing keys
+
+1. Reboot into UEFI Setup. Leave Secure Boot verification disabled.
+2. Confirm the ESP and all four firmware-variable backups from section A are
+   available on the external drive.
+3. On the reference ASUS board, use **Secure Boot → Key Management →
+   Clear Secure Boot Keys** to enter Setup Mode. Do not choose **Restore
+   Factory Keys / Install Default Keys** after this step. Clearing the
+   firmware keys changes the Secure Boot trust database; it does not format
+   the NixOS disk, but it replaces the factory trust configuration.
+4. Boot the installed NixOS again with Secure Boot still disabled. Confirm
+   that the public CachyOS EAC CA was installed by the first system
+   activation:
+
+```bash
+sudo test -s /etc/cachyos-eac/cachyos-eac-ca.der
+sudo test -f /var/lib/sbctl/keys/custom/db/cachyos-eac-ca.der
+sudo openssl x509 -inform DER \
+  -in /etc/cachyos-eac/cachyos-eac-ca.der \
+  -noout -subject -fingerprint -sha256
+```
+
+The custom CA must be a regular file in `/var/lib/sbctl/keys/custom/db/`;
+the NixOS activation script copies it there for
+`sbctl enroll-keys --custom`. If either file is missing, stop and inspect
+the activation result instead of enrolling an incomplete key set.
+
+Create the local sbctl hierarchy once. First inspect `sudo sbctl status`
+and `/var/lib/sbctl/keys/`. If the local key set already exists, do not
+recreate or overwrite it. On a fresh install with no existing local keys:
+
+```bash
+sudo sbctl create-keys
+```
+
+Back up the new private local keys to the encrypted external drive. Keep
+this archive offline and private; never commit it, copy it into the Nix
+store, or upload it to a public cache:
+
+```bash
+sudo tar --numeric-owner -czf "$BACKUP_MOUNT/sbctl-keys.tar.gz" \
+  -C /var/lib/sbctl keys
+sudo chmod 0600 "$BACKUP_MOUNT/sbctl-keys.tar.gz"
+sudo test -s "$BACKUP_MOUNT/sbctl-keys.tar.gz"
+```
+
+### C. Enroll the keys and let NixOS install both UKIs
+
+Enroll the local owner keys, Microsoft certificates, and the CachyOS EAC
+public CA:
+
+```bash
+sudo sbctl enroll-keys --microsoft --custom
+sudo sbctl list-enrolled-keys
+sudo sbctl status
+```
+
+**ASUS-specific rule:** do not add `--firmware-builtin` to this command.
+The repository's tested ASUS procedure uses exactly
+`sbctl enroll-keys --microsoft --custom`; adding the firmware-builtin
+certificates can create duplicates on affected ASUS/Gigabyte firmware.
+After enrollment, verify that Setup Mode is disabled, Microsoft and custom
+keys are present, and **CachyOS EAC CA** appears under the firmware `db`
+list. Keep Secure Boot verification disabled for the next rebuild and
+boot tests.
+
+Now run the rebuild from the installed system:
+
+```bash
+sudo nixos-rebuild switch --flake /etc/nixos/nixos#nixos
+```
+
+The bootloader post-install hook detects the local DB key pair, then
+automatically:
+
+- installs the daily SCX 7.3.7 UKI and the official EAC 7.3.7-2 UKI under
+  `/boot/EFI/Linux/`;
+- signs each complete UKI with the local sbctl DB key and verifies it;
+- preserves the CachyOS-signed systemd-boot and signs its retained fallback
+  copy with the local DB key when required;
+- removes only superseded UKIs managed by this integration; and
+- sets the daily SCX UKI as the persistent systemd-boot default.
+
+The EAC UKI remains selectable in the same boot menu. Kernel version changes
+can change the filenames; use the exact IDs shown by `bootctl list`, rather
+than assuming a hard-coded version.
+
+### D. Verify signatures and test both UKIs while Secure Boot is still off
+
+First verify that the two UKIs exist and that their signatures chain to the
+local DB certificate:
+
+```bash
+for uki in \
+  /boot/EFI/Linux/nixos-cachyos-scx-test-*.efi \
+  /boot/EFI/Linux/nixos-cachyos-eac-*.efi; do
+  [ -s "$uki" ] || {
+    echo "ERROR: expected signed UKI is missing: $uki" >&2
+    exit 1
+  }
+  sudo sbverify --cert /var/lib/sbctl/keys/db/db.pem "$uki"
+done
+
+CA_PEM="$(mktemp)"
+trap 'rm -f "$CA_PEM"' EXIT
+sudo openssl x509 -inform DER \
+  -in /etc/cachyos-eac/cachyos-eac-ca.der -out "$CA_PEM"
+sudo sbverify --cert "$CA_PEM" /boot/EFI/systemd/systemd-bootx64.efi
+sudo sbverify --cert "$CA_PEM" /boot/EFI/BOOT/BOOTX64.EFI
+sudo bootctl list
+```
+
+Each `sbverify` command must print `Signature verification OK`.
+`bootctl list` must show two Type #2 (UKI) entries, with the daily SCX
+entry as `Default Entry` and the EAC entry available as an alternative.
+The CachyOS-signed loader is verified against the CachyOS CA; the UKIs are
+verified against the local DB certificate. A plain `sbctl verify` may
+report the CachyOS-signed loader as not signed by the local DB key; use the
+matching CA for each signer.
+
+Before enabling Secure Boot, test both Type #2 UKIs once while firmware
+Secure Boot is still disabled. Copy the exact entry ID from `bootctl list`:
+
+```bash
+sudo bootctl set-oneshot nixos-cachyos-scx-test-7.3.7.efi
+sudo reboot
+```
+
+After the daily system boots, verify `uname -r` reports
+`7.3.7-cachyos-lto-scx-test`. Then select the EAC UKI for one boot (use
+its exact current ID from `bootctl list`; with the current lock it is
+`nixos-cachyos-eac-7.3.7-2.efi`):
+
+```bash
+sudo bootctl set-oneshot nixos-cachyos-eac-7.3.7-2.efi
+sudo reboot
+```
+
+Verify `uname -r` reports `7.3.7-2-cachyos-eac`. These are one-shot
+selections; they do not replace the persistent daily default. The bootloader
+hook sets the daily SCX UKI as the persistent default on each successful
+rebuild.
+
+### E. Enable Secure Boot and verify the running system
+
+Only after both UKIs boot successfully and all signatures pass, enter UEFI
+Setup and enable signature enforcement. On the reference ASUS board, select
+`Windows UEFI Mode` under Secure Boot. Keep the custom-enrolled keys; do
+not restore factory keys or clear the key database again.
+
+After the first Secure Boot boot, verify:
+
+```bash
+sudo sbctl status
+sudo bootctl status
+uname -r
+cat /sys/kernel/security/lockdown
+```
+
+Expected state: `Secure Boot: Enabled`, `Setup Mode: Disabled`,
+`Measured UKI: yes`, and the daily SCX kernel as the persistent default
+unless you deliberately selected the EAC UKI for that boot. The EAC test
+session should report `7.3.7-2-cachyos-eac`; the normal daily session
+should report `7.3.7-cachyos-lto-scx-test`.
+
+If either UKI fails to boot after enabling Secure Boot, disable Secure Boot
+verification in firmware without clearing the enrolled keys, then use the
+existing NixOS generation entry to recover and inspect the failed boot.
+Do not restore factory keys as a troubleshooting shortcut. The legacy
+Type #1 generation entries remain recovery options, but their separately
+loaded initrd is not authenticated by the UKI signature; use the signed
+Type #2 UKIs for normal Secure Boot operation.
+
+This procedure validates the firmware/UKI boot chain only. It does not
+prove that Epic accepts the CachyOS EAC CA as a well-known key or guarantee
+that Fortnite/EAC will launch. See [EAC RT-Bore-LTO](docs/EAC-RT-BORE-LTO.md)
+for that separate limitation.
+
+---
+
 ## Next task after Step 15 — Register the VM with libvirt
 
 The base NixOS installation is complete at this point. Register and prepare the Windows
