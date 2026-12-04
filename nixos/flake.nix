@@ -171,6 +171,7 @@
       nixosConfigurations.nixos = nixpkgs.lib.nixosSystem {
         inherit system;
         modules = [
+          ./easyanticheat-eos-module.nix
           home-manager.nixosModules.home-manager
           # Serpantinum system module: registers the PAM service its lock
           # screen authenticates against, enables Ski as the default file
@@ -355,6 +356,10 @@
                 # when it is selected or activated as a specialisation.
                 boot.loader.systemd-boot.extraInstallCommands = lib.mkForce "";
                 boot.kernelPackages = lib.mkForce cachyosEacKernelPackages;
+
+                # EAC Linux v2's userspace daemon/socket belongs only to this
+                # dedicated signed boot profile, never the daily SCX profile.
+                services.easyanticheat-eos.enable = true;
 
                 # The official kernel is a prebuilt signed binary package;
                 # do not pass the daily kernel's local BTF workarounds into it.
