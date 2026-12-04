@@ -2126,6 +2126,8 @@ require(
     and 'sbctl" sign "$kernel_image"' in FLAKE
     and 'sbverify" --cert "$db_cert" "$kernel_image"' in FLAKE
     and 'sbverify" --cert "$eac_ca_pem" "$signed_loader"' in FLAKE
+    and 'sbverify" --cert "$eac_ca_pem" "$kernel_image"' in FLAKE
+    and 'if [[ "$kernel_image" == *-eac-* ]]' in FLAKE
     and 'EFI/cachyos-eac/systemd-bootx64.efi' not in FLAKE
     and '"module.sig_enforce=1"' in FLAKE
     and '"lockdown=integrity"' in FLAKE
