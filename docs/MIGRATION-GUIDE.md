@@ -22,7 +22,10 @@ follow-up work and are intentionally not part of this change.
 `nixos/mako-renderer.nix`, `nixos/helium.nix`, `nixos/kernel-manager.nix`, and `nixos/kernel-manager.cpp` stay at the flake root (they are flake-level, not
 host-level). `nixos/flake.nix` now imports `./hosts/nixos/configuration.nix`.
 The deployed tree under `/etc/nixos/nixos` keeps the same layout, so the
-rebuild target remains `/etc/nixos/nixos#nixos`.
+rebuild target remains `/etc/nixos/nixos#nixos`. The migration helper now copies
+the repository-root `scripts/` directory into `/etc/nixos/nixos/scripts/` because
+the deployed flake has no parent checkout; that directory is included in the
+installer's backup and rollback transaction.
 
 **Host-specific values (10.3).** The five desktop values (`monitorOutput`,
 `monitorMode`, `wallpaperVideo`, `gitName`, `gitEmail`) moved from home.nix's

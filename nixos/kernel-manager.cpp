@@ -37,8 +37,11 @@ const QString kKernelAttribute =
 
 QString flakeDirectory()
 {
-    const QString configured = qEnvironmentVariable("NIXOS_CONFIG_FLAKE", kDefaultFlake);
-    return QDir::cleanPath(configured);
+    // The privileged Polkit helper intentionally operates only on the
+    // deployed system Flake. Keep the read-only UI and privileged actions
+    // pointed at the same immutable path; do not let a user environment
+    // variable make the UI inspect one tree while pkexec rebuilds another.
+    return kDefaultFlake;
 }
 
 QString readFile(const QString &path)
@@ -902,7 +905,7 @@ private:
             this,
             QStringLiteral("NixOS Flake not found"),
             QStringLiteral("Both flake.nix and flake.lock must exist in:\n%1\n\n"
-                           "Set NIXOS_CONFIG_FLAKE to the deployed Flake directory or repair the source tree.")
+                           "Repair the deployed system Flake at the fixed path or rebuild the Kernel Manager package.")
                 .arg(flakeDir));
         return false;
     }

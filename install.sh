@@ -148,6 +148,7 @@ SNAPSHOT_SUBVOL_CREATED=0
 
 REQUIRED_NIXOS_SOURCE_FILES=(hosts/nixos/configuration.nix hosts/nixos/home.nix hosts/nixos/host-settings.nix flake.nix flake.lock lsfg-vk-v2.nix mako-renderer.nix helium.nix kernel-manager.nix kernel-manager.cpp)
 REQUIRED_NIXOS_RUNTIME_FILES=(hosts/nixos/hooks/qemu)
+REQUIRED_REPOSITORY_SCRIPT_FILES=(host-profile.sh automated-vm-backup.sh backup-vm.sh waybar-amdgpu.sh)
 
 # Reject an incomplete checkout, including its runtime QEMU hook, before prompting
 # or touching system state. A skipped source can leave a mixed old/new deployment.
@@ -165,6 +166,17 @@ validate_nixos_source_files() {
     source_file="$REPO_DIR/nixos/$file"
     if [[ ! -f "$source_file" || ! -s "$source_file" ]]; then
       error "Required NixOS source file or runtime hook is missing or empty: $source_file. No system files have been changed."
+      return 1
+    fi
+  done
+  if [[ ! -d "$REPO_DIR/scripts" || -L "$REPO_DIR/scripts" ]]; then
+    error "Required repository scripts directory is missing or a symbolic link: $REPO_DIR/scripts. No system files have been changed."
+    return 1
+  fi
+  for file in "${REQUIRED_REPOSITORY_SCRIPT_FILES[@]}"; do
+    source_file="$REPO_DIR/scripts/$file"
+    if [[ ! -f "$source_file" || ! -s "$source_file" ]]; then
+      error "Required embedded NixOS script is missing or empty: $source_file. No system files have been changed."
       return 1
     fi
   done
@@ -658,6 +670,7 @@ TRANSACTION_PATHS=(
   "$NIXOS_FLAKE_DIR/helium.nix"
   "$NIXOS_FLAKE_DIR/kernel-manager.nix"
   "$NIXOS_FLAKE_DIR/kernel-manager.cpp"
+  "$NIXOS_FLAKE_DIR/scripts"
   "$NIXOS_FLAKE_DIR/hosts/nixos/hooks"
   "$NIXOS_FLAKE_DIR/hosts/nixos/hardware-configuration.nix"
   "$SOURCE_REVISION_FILE"
@@ -707,6 +720,7 @@ for src in "$TARGET_HOME/.config/hypr" "$TARGET_HOME/.config/waybar" "$TARGET_HO
             "$NIXOS_FLAKE_DIR/helium.nix" \
             "$NIXOS_FLAKE_DIR/kernel-manager.nix" \
             "$NIXOS_FLAKE_DIR/kernel-manager.cpp" \
+            "$NIXOS_FLAKE_DIR/scripts" \
             "$NIXOS_FLAKE_DIR/hosts/nixos/hooks" \
             "$NIXOS_DIR/hardware-configuration.nix" \
             "$NIXOS_FLAKE_DIR/hosts/nixos/hardware-configuration.nix" \
@@ -955,6 +969,14 @@ for f in "${REQUIRED_NIXOS_SOURCE_FILES[@]}"; do
     sudo cp "$source_file" "$NIXOS_FLAKE_DIR/$f"
     log "Copied $f"
 done
+
+# The NixOS/Home Manager modules embed these files with builtins.readFile. The
+# active flake is deployed without its repository parent, so keep a complete,
+# rollback-managed scripts/ copy inside the flake source tree.
+scripts_target="$NIXOS_FLAKE_DIR/scripts"
+sudo rm -rf -- "$scripts_target"
+sudo cp -a -- "$REPO_DIR/scripts" "$scripts_target"
+log "Copied repository scripts/ into the standalone deployed Flake."
 
 # The marker participates in the same rollback transaction as the deployed files.
 printf '%s\n' "$SOURCE_REVISION" | sudo tee "$SOURCE_REVISION_FILE" >/dev/null
