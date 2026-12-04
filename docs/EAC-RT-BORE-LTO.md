@@ -137,9 +137,11 @@ unsigned. Secure Boot must remain disabled until the local keys have been
 created/enrolled and a subsequent rebuild has signed the normal boot path.
 
 The public certificate is installed at
-`/etc/cachyos-eac/cachyos-eac-ca.der`. A NixOS activation script links it
-into `/var/lib/sbctl/keys/custom/db/cachyos-eac-ca.der`, the directory read
-by `sbctl enroll-keys --custom`. Only the public CA is exposed; the private
+`/etc/cachyos-eac/cachyos-eac-ca.der`. A NixOS activation script copies it
+as a regular DER file to
+`/var/lib/sbctl/keys/custom/db/cachyos-eac-ca.der`, the directory read by
+`sbctl enroll-keys --custom`. This must be a regular file because sbctl
+ignores symlinks when importing custom certificates. Only the public CA is exposed; the private
 CachyOS signing key is not present in this package, the Nix store, or this
 repository. The local sbctl private key remains on the host under
 `/var/lib/sbctl/keys/db/`.
@@ -159,7 +161,7 @@ existing firmware keys changes the Secure Boot trust database; it does not
 format or modify the NixOS disks, but it does replace the factory trust
 configuration.
 
-After the flake activation has created the public CA link, create the local
+After the flake activation has copied the public CA file, create the local
 sbctl key hierarchy (only if it does not already exist), then enroll the
 owner keys, Microsoft vendor certificates, and CachyOS EAC CA:
 
