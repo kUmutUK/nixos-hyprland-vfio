@@ -1157,8 +1157,15 @@ if ! grep -Fq 'boot.kernelPackages = rtBoreLtoV3ScxTestKernelPackagesFor config.
   || ! grep -Fq '"iommu.passthrough=0"' "$FLAKE" \
   || ! grep -Fq '"module.sig_enforce=1"' "$FLAKE" \
   || ! grep -Fq '"sysctl.kernel.kexec_load_disabled=1"' "$FLAKE" \
-  || ! grep -Fq 'daily_uki_source="${config.system.build.uki}/${config.system.boot.loader.ukiFile}"' "$FLAKE" \
-  || ! grep -Fq 'configuration.system.build.uki' "$FLAKE" \
+  || ! grep -Fq 'nix_bin="${config.nix.package}/bin/nix"' "$FLAKE" \
+  || ! grep -Fq 'flake_source="${self.outPath}"' "$FLAKE" \
+  || ! grep -Fq '"$nix_bin" build --no-link --no-update-lock-file --print-out-paths' "$FLAKE" \
+  || ! grep -Fq '"$flake_source#nixosConfigurations.nixos.config.system.build.uki"' "$FLAKE" \
+  || ! grep -Fq '$flake_source#nixosConfigurations.nixos.config.specialisation.\"eac-cachyos-signed\".configuration.system.build.uki' "$FLAKE" \
+  || ! grep -Fq 'daily_uki_source="$daily_uki_store/${config.system.boot.loader.ukiFile}"' "$FLAKE" \
+  || ! grep -Fq 'eac_uki_source="$eac_uki_store/${config.system.boot.loader.ukiFile}"' "$FLAKE" \
+  || grep -Fq '${config.system.build.uki}' "$FLAKE" \
+  || grep -Fq '${config.specialisation."eac-cachyos-signed".configuration.system.build.uki}' "$FLAKE" \
   || ! grep -Fq 'boot.loader.systemd-boot.extraInstallCommands = lib.mkForce "";' "$FLAKE" \
   || ! grep -Fq 'EFI/Linux/$daily_uki_name' "$FLAKE" \
   || ! grep -Fq 'EFI/Linux/$eac_uki_name' "$FLAKE" \
