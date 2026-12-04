@@ -245,7 +245,6 @@
               done
             '';
 
-
             # Publish only the public EAC CA certificate. No private signing
             # key is present in this package, the Nix store, or this repository.
             environment.etc."cachyos-eac/cachyos-eac-ca.der".source =
