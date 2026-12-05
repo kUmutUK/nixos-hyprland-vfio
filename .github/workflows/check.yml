@@ -188,7 +188,7 @@ jobs:
       #   This is appropriate here: low_latency_layer may require a local build,
       #   making a full system build slow without adding value to option checks.
 
-      - name: Evaluate complete NixOS and daily/EAC UKI dependency graph
+      - name: Evaluate complete NixOS, daily UKI, and EAC direct-boot dependency graph
         working-directory: nixos
         run: |
           set -euo pipefail
@@ -202,19 +202,45 @@ jobs:
             exit 1
           fi
 
-          # Force both UKI derivations and the exact system toplevel used by
-          # nixos-rebuild. UKI Cmdline defaults point to each profile's own
-          # toplevel /init, so this gate catches build-time dependency cycles.
+          # The userspace EAC daemon is opt-in and must exist only in the
+          # signed EAC specialisation. Keep the normal daily profile untouched.
+          eac_socket="$(nix eval --raw --no-update-lock-file --show-trace \
+            '.#nixosConfigurations.nixos.config.specialisation."eac-cachyos-signed".configuration.systemd.sockets.easyanticheat_eos.socketConfig.ListenSequentialPacket')"
+          if [ "$eac_socket" != "@easyanticheat_eos" ]; then
+            echo "::error::The EAC specialisation does not expose the expected abstract SOCK_SEQPACKET socket."
+            exit 1
+          fi
+
+          nix eval --raw --no-update-lock-file --show-trace \
+            '.#nixosConfigurations.nixos.config.specialisation."eac-cachyos-signed".configuration.systemd.services.easyanticheat_eos.serviceConfig.ExecStart' \
+            > /dev/null
+
+          if nix eval --raw --no-update-lock-file \
+            '.#nixosConfigurations.nixos.config.systemd.sockets.easyanticheat_eos.socketConfig.ListenSequentialPacket' \
+            > /dev/null 2>&1; then
+            echo "::error::The EAC socket must not be enabled in the daily profile."
+            exit 1
+          fi
+
+          # Evaluate the daily UKI and the EAC specialisation toplevel. The latter
+          # exposes the vendor kernel, matching initrd, and kernel-params used by
+          # the Type #1 systemd-boot entry; do not build or sign an EAC UKI.
           nix eval --raw --no-update-lock-file --show-trace \
             '.#nixosConfigurations.nixos.config.system.build.uki.drvPath' \
             > /dev/null
           nix eval --raw --no-update-lock-file --show-trace \
-            '.#nixosConfigurations.nixos.config.specialisation."eac-cachyos-signed".configuration.system.build.uki.drvPath' \
+            '.#nixosConfigurations.nixos.config.specialisation."eac-cachyos-signed".configuration.system.build.toplevel.drvPath' \
             > /dev/null
           nix eval --raw --no-update-lock-file --show-trace \
             '.#nixosConfigurations.nixos.config.system.build.toplevel.drvPath' \
             > /dev/null
-          echo "  daily UKI, EAC UKI, and complete NixOS toplevel evaluate successfully"
+          eac_initrd_secrets="$(nix eval --json --no-update-lock-file --show-trace \
+            '.#nixosConfigurations.nixos.config.specialisation."eac-cachyos-signed".configuration.boot.initrd.secrets')"
+          if [ "$eac_initrd_secrets" != "{}" ]; then
+            echo "::error::EAC initrd secrets cannot be copied to the unencrypted ESP."
+            exit 1
+          fi
+          echo "  daily UKI, EAC direct kernel/initrd, and complete NixOS toplevel evaluate successfully"
 
       - name: Validate generated Hyprland Lua syntax
         working-directory: nixos
@@ -231,6 +257,7 @@ jobs:
       - name: Build the pinned LSFG-VK v2, MAKO, Helium, and Kernel Manager packages
         working-directory: nixos
         run: |
+          nix build --no-link --no-update-lock-file '.#nixosConfigurations.nixos.config.specialisation."eac-cachyos-signed".configuration.services.easyanticheat-eos.package'
           nix build --no-link --no-update-lock-file .#lsfg-vk-v2
           # Build the pinned MAKO Renderer, Helium AppImage wrapper, and native Qt desktop app.
           nix build --no-link --no-update-lock-file .#mako-renderer

@@ -1143,6 +1143,7 @@ if grep -q 'tr_TR\.UTF-8' "$CONFIG" "$HOME_CONFIG"; then
 fi
 
 if ! grep -Fq 'boot.kernelPackages = rtBoreLtoV3ScxTestKernelPackagesFor config.kumutuk.host.kernelKcfi;' "$FLAKE" \
+  || ! grep -Fq 'boot.loader.systemd-boot.sortKey = "nixos";' "$FLAKE" \
   || ! grep -Fq '# rtBoreLtoV3KernelPackagesFor =' "$FLAKE" \
   || ! grep -Fq '# specialisation."lts-kernel".configuration =' "$FLAKE" \
   || ! grep -Fq 'linux-cachyos-rt-bore-lto.override {' "$FLAKE" \
@@ -1182,30 +1183,57 @@ if ! grep -Fq 'boot.kernelPackages = rtBoreLtoV3ScxTestKernelPackagesFor config.
   || ! grep -Fq '"lockdown=integrity"' "$FLAKE" \
   || ! grep -Fq '"lsm=landlock,lockdown,yama,integrity,bpf"' "$FLAKE" \
   || ! grep -Fq '"iommu.passthrough=0"' "$FLAKE" \
+  || [[ "$(grep -Fc '"intel_iommu=on"' "$FLAKE" || true)" -ne 2 ]] \
   || ! grep -Fq '"module.sig_enforce=1"' "$FLAKE" \
   || ! grep -Fq '"sysctl.kernel.kexec_load_disabled=1"' "$FLAKE" \
   || ! grep -Fq 'nix_bin="${config.nix.package}/bin/nix"' "$FLAKE" \
   || ! grep -Fq 'flake_source="${self.outPath}"' "$FLAKE" \
   || ! grep -Fq '"$nix_bin" build --no-link --no-update-lock-file --print-out-paths' "$FLAKE" \
   || ! grep -Fq '"$flake_source#nixosConfigurations.nixos.config.system.build.uki"' "$FLAKE" \
-  || ! grep -Fq '$flake_source#nixosConfigurations.nixos.config.specialisation.\"eac-cachyos-signed\".configuration.system.build.uki' "$FLAKE" \
+  || ! grep -Fq 'eac_toplevel_store="$("$nix_bin" build --no-link --no-update-lock-file --print-out-paths' "$FLAKE" \
+  || ! grep -Fq 'configuration.system.build.toplevel' "$FLAKE" \
+  || ! grep -Fq 'eac_kernel_source="$eac_toplevel_store/kernel"' "$FLAKE" \
+  || ! grep -Fq 'eac_initrd_source="$eac_toplevel_store/initrd"' "$FLAKE" \
+  || ! grep -Fq 'eac_kernel_params="$("${pkgs.coreutils}/bin/cat" "$eac_toplevel_store/kernel-params")"' "$FLAKE" \
+  || grep -Fq 'eac_uki_store' "$FLAKE" \
+  || grep -Fq 'eac_uki_source' "$FLAKE" \
   || ! grep -Fq 'daily_uki_source="$daily_uki_store/${config.system.boot.loader.ukiFile}"' "$FLAKE" \
-  || ! grep -Fq 'eac_uki_source="$eac_uki_store/${config.system.boot.loader.ukiFile}"' "$FLAKE" \
-  || grep -Fq '${config.system.build.uki}' "$FLAKE" \
-  || grep -Fq '${config.specialisation."eac-cachyos-signed".configuration.system.build.uki}' "$FLAKE" \
-  || ! grep -Fq 'boot.loader.systemd-boot.extraInstallCommands = lib.mkForce "";' "$FLAKE" \
+  || ! grep -Fq 'eac_kernel_name="nixos-cachyos-eac-${cachyosEacVersion}-vmlinuz"' "$FLAKE" \
+  || ! grep -Fq 'eac_initrd_name="nixos-cachyos-eac-${cachyosEacVersion}-initrd"' "$FLAKE" \
+  || ! grep -Fq 'eac_entry_target="$esp/loader/entries/nixos-cachyos-eac.conf"' "$FLAKE" \
+  || ! grep -Fq 'cleanup_eac_bootstrap()' "$FLAKE" \
+  || ! grep -Fq 'if [[ -n "$eac_entry_tmp" ]]' "$FLAKE" \
+  || ! grep -Fq 'if [[ ! -s "$eac_entry_tmp" ]]' "$FLAKE" \
+  || ! grep -Fq 'EAC Type #1 entry failed validation' "$FLAKE" \
+  || ! grep -Fq 'grep" -Fq intel_iommu=on "$eac_entry_tmp"' "$FLAKE" \
+  || ! grep -Fq 'sbverify" --cert "$eac_ca_pem" "$eac_kernel_source"' "$FLAKE" \
+  || ! grep -Fq 'sbverify" --cert "$eac_ca_pem" "$eac_kernel_target"' "$FLAKE" \
+  || ! grep -Fq 'eac_signature_count="$(printf' "$FLAKE" \
+  || ! grep -Fq 'append-initrd-secrets' "$FLAKE" \
+  || ! grep -Fq 'options init=%s/init %s' "$FLAKE" \
+  || ! grep -Fq 'sbctl" sign --save "$daily_uki_target"' "$FLAKE" \
+  || grep -Fq 'sbctl" sign --save "$eac_kernel_target"' "$FLAKE" \
+  || ! grep -Fq 'sbctl" remove-file "$tracked_file"' "$FLAKE" \
+  || ! grep -Fq 'boot.initrd.secrets == { };' "$FLAKE" \
   || ! grep -Fq 'EFI/Linux/$daily_uki_name' "$FLAKE" \
-  || ! grep -Fq 'EFI/Linux/$eac_uki_name' "$FLAKE" \
-  || ! grep -Fq 'sbctl" sign --save "$uki_target"' "$FLAKE" \
-  || ! grep -Fq 'sbverify" --cert "$db_cert" "$uki_target"' "$FLAKE" \
   || ! grep -Fq 'bootctl" --esp-path="$esp" set-default "$daily_uki_name"' "$FLAKE" \
-  || ! grep -Fq 'prune_previous_ukis()' "$FLAKE" \
-  || ! grep -Fq 'owned_prefix' "$FLAKE" \
+  || grep -Fq 'prune_previous_ukis()' "$FLAKE" \
+  || grep -Fq 'owned_prefix' "$FLAKE" \
   || grep -Fq 'rtBoreLtoV3EacKernelFor' "$FLAKE" \
   || grep -Fq 'eacKernelStructuredExtraConfig' "$FLAKE"; then
   echo "FAIL: keep the tested SCX 7.3.7 kernel primary, use the official CachyOS-signed systemd-boot as the standard loader, sign normal NixOS kernels with the local sbctl DB key, and preserve the official EAC kernel/loader signatures." >&2
   exit 1
 fi
+# The EAC specialisation must inherit the parent's sort key and generation version.
+python3 - "$FLAKE" <<'PY_SORT_KEY'
+from pathlib import Path
+import sys
+flake = Path(sys.argv[1]).read_text(encoding="utf-8")
+start = flake.index('specialisation."eac-cachyos-signed".configuration')
+end = flake.index('# Legacy alternative 2 (inactive):', start)
+if "boot.loader.systemd-boot.sortKey" in flake[start:end]:
+    raise SystemExit("FAIL: EAC must inherit the primary generation sort key; a separate key detaches it from its SCX generation.")
+PY_SORT_KEY
 
 # Exercise the exact CPU/OS feature check used before installer deployment.
 x86_v3_test_dir="$(mktemp -d)"

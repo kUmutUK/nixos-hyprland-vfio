@@ -789,6 +789,8 @@ git -C /tmp/repo show "$SOURCE_REVISION:nixos/flake.lock" |
 >
 > **Current full-system build boundary:** Build #26 is the latest completed full-system run and passed on `9756540f7fc8f33915e4eb7df576ded7580514fb` with the 24 November lock tuple. It predates weekly PR #56 and the EAC specialisation; the refreshed 2 December lock, current `main`, and EAC kernel have not had their own full-system build. Normal CI #1886 passed on the pre-documentation-refresh SHA but is not a system build. Build success does not prove physical-host boot or guest lifecycle.
 >
+> **Reference-host EAC result (5 December 2026):** Fortnite launched successfully after the owner selected a generation-specific NixOS Type #1 entry for the official `7.3.7-2-cachyos-eac` kernel. The working command line contained both `iommu.passthrough=0` and `intel_iommu=on`. The old EAC UKI path reproduced the failure. This is a target-host observation, not an independent test or current-main full-system build; the stable `nixos-cachyos-eac.conf` entry and automatic legacy-UKI cleanup still require deployment/verification by a local rebuild. The daily SCX UKI intentionally remains the persistent default, so the EAC entry must be selected one-shot before each restart that should run Fortnite.
+>
 > **Release #54 target-host attestation:** the successful Release #54 log records `TARGET_HOST_VALIDATED=true` and confirms that the manual target-host attestation was accepted for exact re-published source `d845ccfb5dec3daf705b59bc29f2e5f14e4ee767`. The input asserts exact-source clean installation, host boot, Windows VM start/shutdown, GPU handback, and Hyprland recovery. The repository does not contain the underlying test transcript, so this is maintainer-attestation evidence, not an independently reproducible CI test. Historical audit comparison (superseded by subsequent main commits and releases): the baseline at that time was six commits and 15 changed paths after the original v1.6.0 tag; `install.sh` changed by 36 insertions and one deletion. The earlier Release #52 declaration covered only the `3c518e45` tag source and did not validate the x86-64-v3 preflight added later; Release #54's source scope includes that installer revision.
 >
 > **VM XML validation boundary:** Release #52's dispatch supplied `vm_xml_validated=true` while the XML was unchanged, so the workflow's separate changed-XML gate did not trigger. Release #54 supplied the same input with `vm-xml/win10.xml` changed between v1.5.9 and the re-published v1.6.0 (ICH9 PipeWire backend binding), so the changed-XML gate ran and accepted it as a maintainer attestation. Neither input is independent evidence of a new semantic-validation or guest-boot result. The installed NixOS `vdb` guest, guest networking, saved-state/managed-save restore, and exact-source booted-generation identity remain unverified in the retained technical record.
@@ -962,19 +964,21 @@ firmware and at runtime before using VFIO.
 
 ---
 
-## Optional Secure Boot and signed UKIs — after the first successful boot
+## Optional Secure Boot and EAC direct-kernel boot — after the first successful boot
 
 This stage is optional. The clean-install path deliberately installs and boots
 NixOS with firmware Secure Boot **disabled** first. During the initial
 `nixos-install`, the host does not yet have its own sbctl DB key pair. The
 post-install hook therefore installs the CachyOS-signed systemd-boot, prints a
-warning that the local keys are missing, and skips the daily/EAC UKIs. This is
-expected: the first boot uses a normal NixOS Type #1 generation entry. Do not
-enable Secure Boot at this stage.
+warning that the local keys are missing, and skips the daily UKI and EAC
+direct-boot assets. This is expected: the first boot uses a normal NixOS
+Type #1 generation entry. Do not enable Secure Boot at this stage.
 
 After the installed system has booted successfully, complete the one-time
-firmware-key setup below. The next `nixos-rebuild switch` automatically
-installs and signs both UKIs; you do not manually build or sign kernels.
+firmware-key setup below. The next `nixos-rebuild switch` installs and signs
+the daily SCX UKI, then verifies and installs the original CachyOS-signed EAC
+kernel with its matching NixOS initrd and dedicated Type #1 boot entry. The
+EAC kernel is **not** wrapped in a UKI and is never re-signed by sbctl.
 
 For the full explanation of the EAC certificate, ASUS enrollment behavior,
 signature checks, and the distinction between firmware Secure Boot and Epic
@@ -1024,8 +1028,8 @@ you are about to modify. Keep the backups disconnected when not in use.
 ```bash
 sudo test -s /etc/cachyos-eac/cachyos-eac-ca.der
 sudo test -f /var/lib/sbctl/keys/custom/db/cachyos-eac-ca.der
-sudo openssl x509 -inform DER \
-  -in /etc/cachyos-eac/cachyos-eac-ca.der \
+sudo openssl x509 -inform DER \\
+  -in /etc/cachyos-eac/cachyos-eac-ca.der \\
   -noout -subject -fingerprint -sha256
 ```
 
@@ -1053,13 +1057,13 @@ mountpoint -q "$BACKUP_MOUNT" || {
   echo "ERROR: mount the external backup drive at $BACKUP_MOUNT first." >&2
   exit 1
 }
-sudo tar --numeric-owner -czf "$BACKUP_MOUNT/sbctl-keys.tar.gz" \
+sudo tar --numeric-owner -czf "$BACKUP_MOUNT/sbctl-keys.tar.gz" \\
   -C /var/lib/sbctl keys
 sudo chmod 0600 "$BACKUP_MOUNT/sbctl-keys.tar.gz"
 sudo test -s "$BACKUP_MOUNT/sbctl-keys.tar.gz"
 ```
 
-### C. Enroll the keys and let NixOS install both UKIs
+### C. Enroll the keys and let NixOS install the boot paths
 
 Enroll the local owner keys, Microsoft certificates, and the CachyOS EAC
 public CA:
@@ -1099,53 +1103,54 @@ sudo nixos-rebuild switch --flake /etc/nixos/nixos#nixos
 The bootloader post-install hook detects the local DB key pair, then
 automatically:
 
-- installs the daily SCX 7.3.7 UKI and the official EAC 7.3.7-2 UKI under
+- installs and signs only the daily SCX UKI under `/boot/EFI/Linux/`;
+- builds the EAC specialisation toplevel after the system generation exists,
+  then copies its original CachyOS-signed kernel and matching NixOS initrd to
   `/boot/EFI/Linux/`;
-- signs each complete UKI with the local sbctl DB key and verifies it;
-- preserves the CachyOS-signed systemd-boot and signs its retained fallback
-  copy with the local DB key when required;
-- removes only superseded UKIs managed by this integration; and
+- verifies the EAC kernel against the CachyOS EAC CA and checks its command
+  line has `root=` plus every required EAC option;
+- creates `/boot/loader/entries/nixos-cachyos-eac.conf` as a Type #1
+  systemd-boot entry that directly loads the signed kernel and matching initrd;
+- removes the old local-DB-signed EAC UKI from the sbctl database and ESP,
+  then prunes only stale direct-kernel/initrd files owned by this integration;
+- preserves the CachyOS-signed systemd-boot and locally signs its retained
+  previous-loader recovery copy when required; and
 - sets the daily SCX UKI as the persistent systemd-boot default.
 
-The EAC UKI remains selectable in the same boot menu. Kernel version changes
-can change the filenames; use the exact IDs shown by `bootctl list`, rather
-than assuming a hard-coded version.
+The ESP is not encrypted. The EAC specialisation therefore rejects any
+non-empty `boot.initrd.secrets` configuration instead of copying a secret
+into the initrd stored there. The current host uses interactive LUKS unlocking
+and does not configure `boot.initrd.secrets`.
 
-### D. Verify signatures and test both UKIs while Secure Boot is still off
+### D. Verify signatures and test the daily UKI and EAC direct entry
 
-First verify that the two UKIs exist and that their signatures chain to the
-local DB certificate:
+First verify that the daily UKI chains to the local DB certificate, then
+verify the original EAC kernel chains to the CachyOS EAC CA:
 
 ```bash
-for uki in \
-  /boot/EFI/Linux/nixos-cachyos-scx-test-*.efi \
-  /boot/EFI/Linux/nixos-cachyos-eac-*.efi; do
-  [ -s "$uki" ] || {
-    echo "ERROR: expected signed UKI is missing: $uki" >&2
-    exit 1
-  }
-  sudo sbverify --cert /var/lib/sbctl/keys/db/db.pem "$uki"
-done
+sudo sbverify --cert /var/lib/sbctl/keys/db/db.pem \\
+  /boot/EFI/Linux/nixos-cachyos-scx-test-*.efi
 
 CA_PEM="$(mktemp)"
 trap 'rm -f "$CA_PEM"' EXIT
-sudo openssl x509 -inform DER \
+sudo openssl x509 -inform DER \\
   -in /etc/cachyos-eac/cachyos-eac-ca.der -out "$CA_PEM"
+sudo sbverify --list /boot/EFI/Linux/nixos-cachyos-eac-7.3.7-2-vmlinuz
+sudo sbverify --cert "$CA_PEM" \\
+  /boot/EFI/Linux/nixos-cachyos-eac-7.3.7-2-vmlinuz
 sudo sbverify --cert "$CA_PEM" /boot/EFI/systemd/systemd-bootx64.efi
 sudo sbverify --cert "$CA_PEM" /boot/EFI/BOOT/BOOTX64.EFI
 sudo bootctl list
 ```
 
-Each `sbverify` command must print `Signature verification OK`.
-`bootctl list` must show two Type #2 (UKI) entries, with the daily SCX
-entry as `Default Entry` and the EAC entry available as an alternative.
-The CachyOS-signed loader is verified against the CachyOS CA; the UKIs are
-verified against the local DB certificate. A plain `sbctl verify` may
-report the CachyOS-signed loader as not signed by the local DB key; use the
-matching CA for each signer.
+The EAC kernel must show exactly one signature issued by `CachyOS EAC CA`
+and `Signature verification OK`. The daily UKI uses the local DB key; the
+EAC kernel and CachyOS-signed systemd-boot use the CachyOS EAC CA. The
+`bootctl list` output must show the daily SCX Type #2 UKI as the persistent
+default and a separate Type #1 entry named `nixos-cachyos-eac.conf`.
 
-Before enabling Secure Boot, test both Type #2 UKIs once while firmware
-Secure Boot is still disabled. Copy the exact entry ID from `bootctl list`:
+Before enabling Secure Boot, test the daily UKI once while firmware Secure
+Boot is still disabled. Copy the exact entry ID from `bootctl list`:
 
 ```bash
 sudo bootctl set-oneshot nixos-cachyos-scx-test-7.3.7.efi
@@ -1153,28 +1158,29 @@ sudo reboot
 ```
 
 After the daily system boots, verify `uname -r` reports
-`7.3.7-cachyos-lto-scx-test`. Then select the EAC UKI for one boot (use
-its exact current ID from `bootctl list`; with the current lock it is
-`nixos-cachyos-eac-7.3.7-2.efi`):
+`7.3.7-cachyos-lto-scx-test`. Then select the EAC direct-kernel entry for
+one boot:
 
 ```bash
-sudo bootctl set-oneshot nixos-cachyos-eac-7.3.7-2.efi
+sudo bootctl set-oneshot nixos-cachyos-eac.conf
 sudo reboot
 ```
 
-Verify `uname -r` reports `7.3.7-2-cachyos-eac`. These are one-shot
-selections; they do not replace the persistent daily default. The bootloader
-hook sets the daily SCX UKI as the persistent default on each successful
-rebuild.
+Verify `uname -r` reports `7.3.7-2-cachyos-eac` and inspect `cat /proc/cmdline` for both `iommu.passthrough=0` and `intel_iommu=on`. The EAC entry loads the original CachyOS-signed kernel directly, not a locally signed UKI. These are one-shot selections; they do not replace the persistent daily default. The bootloader hook sets the daily SCX UKI as the persistent default on each successful rebuild.
+
+The generation-specific SCX and EAC Type #1 entries share the `nixos` systemd-boot sort key and generation version. The newest generation therefore keeps its SCX entry directly followed by its own EAC specialisation. The EAC specialisation must inherit the parent sort key; assigning it a separate key would split it away from the matching SCX generation.
+
+The one-shot selection is consumed by that boot. After the next restart the machine returns to the daily SCX default, by design. Select the EAC entry again before each reboot when the following session should run Fortnite. Do not select the legacy `nixos-cachyos-eac-7.3.7-2.efi` UKI; it is the old path that lacks the complete EAC command line. If the stable Type #1 entry is absent, the local rebuild that runs the post-install hook has not yet completed successfully. A generation-specific `(eac-cachyos-signed)` Type #1 entry may be used temporarily only after confirming its `options` line contains both required tokens.
 
 ### E. Enable Secure Boot and verify the running system
 
-Only after both UKIs boot successfully and all signatures pass, enter UEFI
-Setup and enable signature enforcement. On the reference ASUS board, select
-`Windows UEFI Mode` under Secure Boot. Keep the custom-enrolled keys; do
-not restore factory keys or clear the key database again.
+Only after both paths boot successfully and all relevant signatures pass,
+enter UEFI Setup and enable signature enforcement. On the reference ASUS
+board, select `Windows UEFI Mode` under Secure Boot. Keep the
+custom-enrolled keys; do not restore factory keys or clear the key database
+again.
 
-After the first Secure Boot boot, verify:
+After booting, verify:
 
 ```bash
 sudo sbctl status
@@ -1183,23 +1189,21 @@ uname -r
 cat /sys/kernel/security/lockdown
 ```
 
-Expected state: `Secure Boot: Enabled`, `Setup Mode: Disabled`,
-`Measured UKI: yes`, and the daily SCX kernel as the persistent default
-unless you deliberately selected the EAC UKI for that boot. The EAC test
-session should report `7.3.7-2-cachyos-eac`; the normal daily session
-should report `7.3.7-cachyos-lto-scx-test`.
+Expected state: `Secure Boot: Enabled`, `Setup Mode: Disabled`, and
+`Measured OS: yes`. The daily SCX session should report
+`7.3.7-cachyos-lto-scx-test`; the EAC session should report
+`7.3.7-2-cachyos-eac`. The EAC Type #1 entry is measured by the signed
+systemd-boot boot chain; it is deliberately not presented as a UKI.
 
-If either UKI fails to boot after enabling Secure Boot, disable Secure Boot
-verification in firmware without clearing the enrolled keys, then use the
-existing NixOS generation entry to recover and inspect the failed boot.
-Do not restore factory keys as a troubleshooting shortcut. The legacy
-Type #1 generation entries remain recovery options, but their separately
-loaded initrd is not authenticated by the UKI signature; use the signed
-Type #2 UKIs for normal Secure Boot operation.
+If either path fails to boot after enabling Secure Boot, use the persistent
+daily SCX UKI or an existing NixOS generation entry to recover. Keep the
+enrolled keys; do not restore factory keys as a troubleshooting shortcut.
+The dedicated EAC Type #1 entry uses the copied vendor kernel and matching
+initrd; legacy Type #1 generation entries remain recovery options.
 
-This procedure validates the firmware/UKI boot chain only. It does not
-prove that Epic accepts the CachyOS EAC CA as a well-known key or guarantee
-that Fortnite/EAC will launch. See [EAC RT-Bore-LTO](docs/EAC-RT-BORE-LTO.md)
+This procedure validates the firmware boot chain only. It does not prove
+that Epic accepts the CachyOS EAC CA as a well-known key or guarantee that
+Fortnite/EAC will launch. See [EAC RT-Bore-LTO](docs/EAC-RT-BORE-LTO.md)
 for that separate limitation.
 
 ---
