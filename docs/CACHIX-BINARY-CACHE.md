@@ -66,7 +66,7 @@ workflow. Publishing to Cachix does not make the normal RT-Bore-LTO kernel
 EFI-signed. Firmware trust, signing of the normal boot chain, and Secure Boot
 activation remain separate host-level tasks.
 
-## What the manual publisher caches
+### Official CachyOS EAC kernel publisher
 
 The manual **CachyOS EAC kernel binary cache (manual)** workflow
 (`.github/workflows/cache.yml`) fetches and packages only the official
