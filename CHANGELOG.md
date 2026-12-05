@@ -4,6 +4,14 @@ This file summarizes notable changes in English. The separate Turkish release-by
 
 ## [Unreleased]
 
+### Fix CachyOS EAC fetchurl compatibility and archived package source — 2026-12-05
+
+- Adapt the EAC package fetch wrapper to accept both Nixpkgs' singular `url` and plural `urls` argument forms. The 5 December CachyOS flake refresh changed its package factory to pass `urls`; the previous wrapper dereferenced the now-absent `args.url` and broke Nix evaluation.
+- The new locked CachyOS source revision `51547019bd1763a699d58094eb390b00958a25a9` reports EAC kernel/headers `7.3.5-2` in `eac/version.json`. Keep the host-tested `7.3.7-2` binaries as explicit local version/hash pins instead of silently changing the EAC kernel version.
+- The live CachyOS x86_64 repository has moved to EAC `7.3.7-3`; the official archive retains the exact `7.3.7-2` kernel and headers packages plus detached signatures. Fetch those two artifacts from the archive, while leaving the signed bootloader and public CA on CDN77.
+- Point both manual EAC verification/publishing workflows at the same archived kernel/header packages and retain PGP signature plus pinned SHA-256 verification. Extend regression coverage for both `fetchurl` argument forms and the archive source.
+- The preceding documentation-only commits corrected the first Normal CI failure. The next CI run exposed this separate upstream `fetchurl` API change during NixOS/EAC dependency evaluation; the earlier full-system run also showed HTTP 404 for the retired package path on the live mirror.
+
 ### Weekly flake lock refresh — 2026-12-05
 
 - Merge weekly flake-update PR #75 at exact merge commit `68bd4de4ef99c4162828766f32b6f138cca142ec`. The active `nixos/flake.lock` advances the CachyOS kernel source to `51547019bd1763a699d58094eb390b00958a25a9` and its nested `nixos-unstable-small` Nixpkgs package set to `0324824d391a4e41433870897588d2e97cd8b812`.
