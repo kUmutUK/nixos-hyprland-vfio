@@ -84,11 +84,11 @@ archives and unpacks their already-signed contents into immutable store paths.
 The publisher does not build or publish the primary daily kernel; it is limited
 to the upstream EAC kernel outputs, signed bootloader, and public CA.
 
-The updated locked upstream `eac/version.json` now names the EAC kernel and
-headers `7.3.7-2`; those hashes match the explicit local pins. The local
-flake retains the version/hash overrides as a reproducibility guard and
-redirects the upstream EAC repository prefix to the official CDN77 Tier-1
-mirror listed by CachyOS.
+The current locked upstream `eac/version.json` reports `7.3.5-2`; the local
+flake deliberately overrides only the EAC kernel and headers to the tested
+`7.3.7-2` packages with explicit SHA-256 pins. Those exact payloads and
+detached signatures are retained in the official CachyOS archive. The signed
+bootloader and public CA continue to use the CDN77 mirror.
 
 Before building anything, both manual workflows download the EAC kernel and
 headers archives and their detached signatures. They reject HTML and
@@ -115,9 +115,11 @@ verification proves only that the binaries match the CachyOS CA—not that Epic
 accepts that CA or that a protected game will pass EAC.
 
 The current `nixos/flake.lock` pins CachyOS source
-`241f3250c2a700c5b9deb0db559b3ddff73528f4`. The active flake pin uses
-official EAC kernel `7.3.7-2`, signed systemd-boot `262.2_1-1`, and public
-CA package `1-2`; the upstream EAC metadata now also records `7.3.7-2`.
+`51547019bd1763a699d58094eb390b00958a25a9` and its nested Nixpkgs package
+set `0324824d391a4e41433870897588d2e97cd8b812`. The local flake pins official
+EAC kernel `7.3.7-2`, signed systemd-boot `262.2_1-1`, and public CA
+package `1-2`; its explicit kernel/header overrides are intentional because
+the locked upstream metadata is currently `7.3.5-2`.
 These are distinct from the boot-tested primary/default kernel: CachyOS 7.3.7
 `linux-cachyos-rt-bore-lto-scx-test` (`MAXSMP` disabled, `NR_CPUS=128`).
 The daily kernel remains the default and is not a target of this publisher.

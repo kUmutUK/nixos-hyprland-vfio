@@ -8,6 +8,7 @@
   # keeps the previous Waybar/Rofi/Dunst session available from the system
   # profile instead of the Serpantinum shell.
   serpantinum ? null,
+  serpantinumPackage ? null,
   ...
 }:
 
@@ -969,6 +970,9 @@ in
   # upstream defaults are declared here.
   programs.serpantinum = lib.mkIf (serpantinum != null) {
     enable = true;
+    # The flake supplies a pinned package with the verified Gamma vendor hash.
+    # Standalone Home Manager keeps the upstream module's default package.
+    package = lib.mkIf (serpantinumPackage != null) serpantinumPackage;
     # Start serpantinumd with the session (uwsm brings up the graphical
     # target) and restart it on failure instead of a one-shot exec-once.
     systemd.enable = true;

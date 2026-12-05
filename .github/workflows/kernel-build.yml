@@ -72,7 +72,7 @@ jobs:
           import urllib.request
           from pathlib import Path
 
-          repo_url = "https://cdn77.cachyos.org/repo/x86_64/cachyos"
+          repo_url = "https://archive.cachyos.org/archive/cachyos"
           expected_version = os.environ["EXPECTED_EAC_VERSION"]
           expected_files = {
               "kernel": os.environ["EXPECTED_KERNEL_FILENAME"],

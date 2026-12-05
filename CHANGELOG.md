@@ -4,6 +4,28 @@ This file summarizes notable changes in English. The separate Turkish release-by
 
 ## [Unreleased]
 
+### Record Serpantinum 2.7.2 lock refresh and Gamma vendor hash — 2026-12-05
+
+- Merge weekly flake-update PR #76 at exact merge commit `d3638e35d1fb6f61a1855f354794e357bdcf4c24`. The active Serpantinum source advances from `c14c32432125ef76546b62253a037d79a3c15d1c` to `b927648a4211f30e53e123984be1714be4a776c8` (version 2.7.2); its nested Nixpkgs, Ski, and shell-wallpaper pins remain unchanged.
+- Refresh README, contributor, installation, and Serpantinum guide source provenance to match the merged lock.
+- The full-system build found that upstream Gamma 0.7.1's Cargo vendor hash `sha256-3UeKkkzuINTKjvASjxc2BvKnLcHosFryO/N81pNl+ic=` no longer matches the vendor set produced from its pinned source; Nix calculated `sha256-Pm/Y38SiYvKLRLNJkzmhPFvm+zlK0uRZMvxG+nSIIOs=`. Override only the Cargo vendor hash on the upstream Gamma derivation and inject that derivation into the upstream Serpantinum package, preserving the Gamma version/source hash and all Flake input pins.
+- Pass the corrected package to Home Manager explicitly. Standalone Home Manager remains on the upstream default when the Flake argument is absent; add regression coverage for the package override and its wiring.
+
+### Fix CachyOS EAC fetchurl compatibility and archived package source — 2026-12-05
+
+- Adapt the EAC package fetch wrapper to accept both Nixpkgs' singular `url` and plural `urls` argument forms. The 5 December CachyOS flake refresh changed its package factory to pass `urls`; the previous wrapper dereferenced the now-absent `args.url` and broke Nix evaluation.
+- The new locked CachyOS source revision `51547019bd1763a699d58094eb390b00958a25a9` reports EAC kernel/headers `7.3.5-2` in `eac/version.json`. Keep the host-tested `7.3.7-2` binaries as explicit local version/hash pins instead of silently changing the EAC kernel version.
+- The live CachyOS x86_64 repository has moved to EAC `7.3.7-3`; the official archive retains the exact `7.3.7-2` kernel and headers packages plus detached signatures. Fetch those two artifacts from the archive, while leaving the signed bootloader and public CA on CDN77.
+- Point both manual EAC verification/publishing workflows at the same archived kernel/header packages and retain PGP signature plus pinned SHA-256 verification. Extend regression coverage for both `fetchurl` argument forms and the archive source.
+- The preceding documentation-only commits corrected the first Normal CI failure. The next CI run exposed this separate upstream `fetchurl` API change during NixOS/EAC dependency evaluation; the earlier full-system run also showed HTTP 404 for the retired package path on the live mirror.
+
+### Weekly flake lock refresh — 2026-12-05
+
+- Merge weekly flake-update PR #75 at exact merge commit `68bd4de4ef99c4162828766f32b6f138cca142ec`. The active `nixos/flake.lock` advances the CachyOS kernel source to `51547019bd1763a699d58094eb390b00958a25a9` and its nested `nixos-unstable-small` Nixpkgs package set to `0324824d391a4e41433870897588d2e97cd8b812`.
+- The root Nixpkgs revision is `c555305170f8bdcc9d420912c04cdf3d6d61d08c` and remains unchanged. The nested CachyOS Nixpkgs revision is `0324824d391a4e41433870897588d2e97cd8b812`; resolve it through `cachyos-kernel.inputs.nixpkgs`, not `root.inputs.nixpkgs`. The two package sets are distinct lock nodes.
+- The same refresh advances Serpantinum to `c14c32432125ef76546b62253a037d79a3c15d1c`, its own nested Nixpkgs to `c555305170f8bdcc9d420912c04cdf3d6d61d08c`, Ski to `13cf910797e87808fd418999db91c0a1dbae99b0`, and shell wallpapers to `6c9517d02470623fa98c742bfd9d3a305a24ecc1`. Resolve these through `root.inputs.serpantinum` and that node's inputs; do not mistake equal Nixpkgs revision strings for a shared lock-node identity.
+- Update README, contributor, installation, and Serpantinum provenance notes to match the resolved lock. Normal CI initially caught the stale documentation in both the auto-update PR and its merge; the failed run did not report a Nix, VM XML, or installer regression.
+
 ### Keep SCX and EAC entries grouped by generation — 2026-12-05
 
 - Set the primary SCX boot entry's systemd-boot sort key explicitly to `nixos`.
