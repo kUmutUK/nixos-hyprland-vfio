@@ -4,6 +4,13 @@ This file summarizes notable changes in English. The separate Turkish release-by
 
 ## [Unreleased]
 
+### Weekly flake lock refresh — 2026-12-05
+
+- Merge weekly flake-update PR #75 at exact merge commit `68bd4de4ef99c4162828766f32b6f138cca142ec`. The active `nixos/flake.lock` advances the CachyOS kernel source to `51547019bd1763a699d58094eb390b00958a25a9` and its nested `nixos-unstable-small` Nixpkgs package set to `0324824d391a4e41433870897588d2e97cd8b812`.
+- The root Nixpkgs revision is `c555305170f8bdcc9d420912c04cdf3d6d61d08c` and remains unchanged. The nested CachyOS Nixpkgs revision is `0324824d391a4e41433870897588d2e97cd8b812`; resolve it through `cachyos-kernel.inputs.nixpkgs`, not `root.inputs.nixpkgs`. The two package sets are distinct lock nodes.
+- The same refresh advances Serpantinum to `c14c32432125ef76546b62253a037d79a3c15d1c`, its own nested Nixpkgs to `c555305170f8bdcc9d420912c04cdf3d6d61d08c`, Ski to `13cf910797e87808fd418999db91c0a1dbae99b0`, and shell wallpapers to `6c9517d02470623fa98c742bfd9d3a305a24ecc1`. Resolve these through `root.inputs.serpantinum` and that node's inputs; do not mistake equal Nixpkgs revision strings for a shared lock-node identity.
+- Update README, contributor, installation, and Serpantinum provenance notes to match the resolved lock. Normal CI initially caught the stale documentation in both the auto-update PR and its merge; the failed run did not report a Nix, VM XML, or installer regression.
+
 ### Keep SCX and EAC entries grouped by generation — 2026-12-05
 
 - Set the primary SCX boot entry's systemd-boot sort key explicitly to `nixos`.
