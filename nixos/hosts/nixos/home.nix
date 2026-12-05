@@ -47,11 +47,12 @@ let
   gitName = hostCfg.gitName or "changeme";
   gitEmail = hostCfg.gitEmail or "you@example.com";
 
-  # A genuinely solid-black plus cursor. Every XCursor name is an alias to the
-  # same glyph, so pointer, hand, text, wait, and resize states all stay plus-shaped.
+  # A genuinely solid-white plus cursor (single #FFFFFF fill, no outline or second
+  # color). Every XCursor name is an alias to the same glyph, so pointer, hand,
+  # text, wait, and resize states all stay plus-shaped.
   # SVG rasterization emits RGBA PNGs directly; no grayscale/alpha conversion or Clickgen.
   plusCursorTheme = pkgs.stdenvNoCC.mkDerivation {
-    pname = "nixos-solid-black-plus-cursor";
+    pname = "nixos-solid-white-plus-cursor";
     version = "1.0.0";
     dontUnpack = true;
 
@@ -412,10 +413,11 @@ let
     hl.animation({ leaf = "layersIn", enabled = true, speed = 5, spring = "panelSpring", style = "popin 94%" })
     hl.animation({ leaf = "layersOut", enabled = true, speed = 4, bezier = "smoothOut", style = "fade" })
 
-    -- Horizontal workspace glide with a short slide distance and a matching fade.
-    hl.animation({ leaf = "workspaces", enabled = true, speed = 6, bezier = "workspaceFlow", style = "slidefade 14%" })
-    hl.animation({ leaf = "workspacesIn", enabled = true, speed = 6, bezier = "workspaceFlow" })
-    hl.animation({ leaf = "workspacesOut", enabled = true, speed = 5, bezier = "smoothOut" })
+    -- Vertical workspace glide with the established eased motion profile.
+    hl.animation({ leaf = "workspaces", enabled = true, speed = 6, bezier = "workspaceFlow", style = "slidevert" })
+    -- Keep child transitions on the same vertical slide profile as the parent.
+    hl.animation({ leaf = "workspacesIn", enabled = true, speed = 6, bezier = "workspaceFlow", style = "slidevert" })
+    hl.animation({ leaf = "workspacesOut", enabled = true, speed = 6, bezier = "workspaceFlow", style = "slidevert" })
 
     -- Special workspaces enter vertically like a compact sheet.
     hl.animation({ leaf = "specialWorkspace", enabled = true, speed = 5, spring = "panelSpring", style = "slidefadevert 12%" })
