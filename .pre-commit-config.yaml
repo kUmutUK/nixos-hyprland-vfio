@@ -19,7 +19,7 @@ repos:
         name: shellcheck -S warning (CI's file list)
         entry: shellcheck -S warning
         language: system
-        files: (^|/)install\.sh$|^scripts/[^/]+\.sh$|^nixos/hosts/nixos/hooks/qemu$
+        files: (^|/)install\.sh$|^scripts/[^/]+\.sh$|^nixos/kernel-manager\.sh$|^nixos/hosts/nixos/hooks/qemu$
       - id: statix
         name: statix check (CI lint gate)
         entry: statix check
@@ -34,4 +34,4 @@ repos:
         name: bash -n (CI syntax loop)
         entry: bash -n
         language: system
-        files: (^|/)install\.sh$|^scripts/[^/]+\.sh$|^nixos/hosts/nixos/hooks/qemu$
+        files: (^|/)install\.sh$|^scripts/[^/]+\.sh$|^nixos/kernel-manager\.sh$|^nixos/hosts/nixos/hooks/qemu$
