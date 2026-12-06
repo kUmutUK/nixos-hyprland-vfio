@@ -1675,7 +1675,7 @@ in
     executable = true;
     text = ''
       #!${pkgs.bash}/bin/bash
-      MONITORED_CLASSES="brave-origin"
+      MONITORED_CLASSES="brave-origin,helium"
       HYPR_SOCK="$XDG_RUNTIME_DIR/hypr/$HYPRLAND_INSTANCE_SIGNATURE/.socket2.sock"
 
       is_gamemode_active() {

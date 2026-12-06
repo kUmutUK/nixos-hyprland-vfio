@@ -145,6 +145,18 @@ external mountpoint and its expected filesystem UUID are set in
 different mounted UUID is rejected. Use a dedicated external disk, never the
 partition holding the live Windows image.
 
+The backup helper and VFIO QEMU hook share
+`/run/lock/vfio-win10-domain.lock`. VM `prepare` starts the persistent
+`vfio-win10-domain-lock.service` before stopping the desktop, and `release`
+stops it only after GPU and desktop recovery. A manual or timer-driven backup
+takes an exclusive `flock` on the same file before checking the guest state
+and holds it through conversion, checksum verification, and retention. This
+prevents a new VM start while an offline backup is reading the disk and
+prevents a backup from starting while the VM owns the GPU. If a hook is
+interrupted and the lock unit remains active, first verify that `win10` is
+shut off and the GPU/desktop are recovered, then inspect and stop
+`vfio-win10-domain-lock.service` deliberately; do not delete the lock file.
+
 USBGuard remains audit-safe by default (`allow/keep`). The optional
 `usbguardMode = "enforce"` must only be selected after generating and reviewing
 a rules file that explicitly covers the host keyboard, Razer mouse, and VM

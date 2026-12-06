@@ -175,6 +175,18 @@ let
     text = builtins.readFile "${scriptsDir}/automated-vm-backup.sh";
   };
 
+  vmDomainLockHolder = pkgs.writeShellScript "vfio-win10-domain-lock-holder" ''
+    set -euo pipefail
+    lock_file="/run/lock/vfio-win10-domain.lock"
+    exec 9>"$lock_file"
+    if ! ${pkgs.util-linux}/bin/flock --exclusive --nonblock 9; then
+      echo "The Windows VM lifecycle lock is held by an offline backup or another VM operation." >&2
+      exit 1
+    fi
+    ${pkgs.systemd}/bin/systemd-notify --ready
+    exec ${pkgs.coreutils}/bin/sleep infinity
+  '';
+
   vmBackupEnabled =
     config.kumutuk.host.vmBackupTarget != "" && config.kumutuk.host.vmBackupTargetUUID != "";
 
@@ -228,6 +240,11 @@ in
           && lib.hasPrefix "/" config.kumutuk.host.vmBackupSourceDisk
         );
       message = "When automatic VM backups are enabled, kumutuk.host.vmBackupSourceDisk must be a non-empty absolute path.";
+    }
+    {
+      assertion =
+        config.kumutuk.host.vmBackupTarget == "" || config.kumutuk.host.vmBackupName == "win10";
+      message = "The shared VFIO lifecycle lock currently protects the win10 domain; vmBackupName must remain win10 when automatic backups are enabled.";
     }
   ];
 
@@ -646,6 +663,23 @@ in
   services.smartd.enable = true;
   services.smartd.notifications.mail.enable = false;
 
+  # This service holds the same flock as scripts/backup-vm.sh for the complete
+  # Windows guest lifetime. The QEMU prepare hook starts it before stopping the
+  # desktop; release stops it only after GPU/desktop recovery has completed.
+  # A backup that already owns the lock makes VM startup fail before handoff.
+  systemd.services.vfio-win10-domain-lock = {
+    description = "Exclusive Windows VM lifecycle lock shared with offline backups";
+    after = [ "systemd-tmpfiles-setup.service" ];
+    requires = [ "systemd-tmpfiles-setup.service" ];
+    serviceConfig = {
+      Type = "notify";
+      NotifyAccess = "all";
+      ExecStart = vmDomainLockHolder;
+      TimeoutStartSec = "10s";
+      Restart = "no";
+    };
+  };
+
   # Disabled until both a dedicated external mountpoint and its filesystem UUID
   # are configured in host-settings.nix. An absent or wrong disk is never a target.
   systemd.services.vm-backup = lib.mkIf vmBackupEnabled {
@@ -663,6 +697,7 @@ in
       BACKUP_RETENTION_COUNT = toString config.kumutuk.host.vmBackupRetention;
       BACKUP_NOTIFICATION_USER = config.kumutuk.host.vmBackupNotificationUser;
       BACKUP_VM_SCRIPT_PATH = "${scriptsDir}/backup-vm.sh";
+      BACKUP_VM_DOMAIN_LOCK_FILE = "/run/lock/vfio-win10-domain.lock";
       LIBVIRT_DEFAULT_URI = "qemu:///system";
     };
     serviceConfig = {
@@ -671,7 +706,10 @@ in
       Group = "root";
       ExecStart = "${automatedVmBackup}/bin/automated-vm-backup";
       ProtectSystem = "strict";
-      ReadWritePaths = [ config.kumutuk.host.vmBackupTarget ];
+      ReadWritePaths = [
+        config.kumutuk.host.vmBackupTarget
+        "/run/lock/vfio-win10-domain.lock"
+      ];
       NoNewPrivileges = true;
     };
   };
@@ -1085,6 +1123,8 @@ in
   systemd.tmpfiles.rules = [
     # Created at boot when missing so libvirt never fails on an absent share.
     "d /mnt/media/win-share 0755 root root -"
+    # Shared by the long-lived VFIO lock service and manual/automatic backups.
+    "f /run/lock/vfio-win10-domain.lock 0660 root libvirtd -"
   ];
   programs.virt-manager.enable = true;
 

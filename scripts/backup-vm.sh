@@ -55,6 +55,14 @@ if [[ ! "$RETENTION" =~ ^[0-9]+$ ]] || (( RETENTION < 1 || RETENTION > 52 )); th
   fail "BACKUP_RETENTION_COUNT must be an integer from 1 to 52"
 fi
 
+# The VFIO hook holds this same lock from prepare through release. Acquiring it
+# before querying libvirt closes the check/start race: either the backup owns the
+# lock and VM startup aborts, or the VM owns it and backup refuses to inspect the disk.
+DOMAIN_LOCK_PATH="${BACKUP_VM_DOMAIN_LOCK_FILE:-/run/lock/vfio-win10-domain.lock}"
+[ -f "$DOMAIN_LOCK_PATH" ] || fail "shared VM lifecycle lock is missing: $DOMAIN_LOCK_PATH (rebuild the NixOS configuration)"
+exec 8<> "$DOMAIN_LOCK_PATH" || fail "cannot open shared VM lifecycle lock: $DOMAIN_LOCK_PATH"
+flock -n 8 || fail "VM '$VM_NAME' lifecycle is active or another backup is running; refusing to read its disk"
+
 STATE="$(virsh domstate "$VM_NAME" 2>/dev/null || true)"
 if [ "$STATE" != "shut off" ]; then
   fail "VM '$VM_NAME' is not shut off (state: ${STATE:-unknown}); refusing to back up a live disk"

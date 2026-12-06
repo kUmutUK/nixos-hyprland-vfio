@@ -37,6 +37,8 @@ AMD_GPU_WAYBAR = (ROOT / "scripts/waybar-amdgpu.sh").read_text(encoding="utf-8")
 AMD_GPU_WAYBAR_TEST = (ROOT / "scripts/test-waybar-amdgpu.sh").read_text(encoding="utf-8")
 HOST_PROFILE = (ROOT / "scripts/host-profile.sh").read_text(encoding="utf-8")
 HOST_PROFILE_TEST = (ROOT / "scripts/test-host-profile.sh").read_text(encoding="utf-8")
+BACKUP_VM = (ROOT / "scripts/backup-vm.sh").read_text(encoding="utf-8")
+BACKUP_VM_TEST = (ROOT / "scripts/test-backup-vm.sh").read_text(encoding="utf-8")
 AUTOMATED_VM_BACKUP = (ROOT / "scripts/automated-vm-backup.sh").read_text(encoding="utf-8")
 AUTOMATED_VM_BACKUP_TEST = (ROOT / "scripts/test-automated-vm-backup.sh").read_text(encoding="utf-8")
 BENCHMARK_CAPTURE = (ROOT / "scripts/benchmark-capture.sh").read_text(encoding="utf-8")
@@ -667,6 +669,28 @@ require(
         for source in eac_migration_sources
     ),
     "installer must deploy, back up, and roll back both local EAC module/package source files",
+)
+require(
+    'DOMAIN_LOCK_PATH="${BACKUP_VM_DOMAIN_LOCK_FILE:-/run/lock/vfio-win10-domain.lock}"' in BACKUP_VM
+    and "flock -n 8" in BACKUP_VM
+    and "acquire_vm_domain_lock" in VFIO_HOOK
+    and "release_vm_domain_lock --force" in VFIO_HOOK
+    and "vfio-win10-domain-lock.service" in CONFIG
+    and "f /run/lock/vfio-win10-domain.lock 0660 root libvirtd -" in CONFIG
+    and "BACKUP_VM_DOMAIN_LOCK_FILE" in CONFIG
+    and "DOMAIN_LOCK_READY" in BACKUP_VM_TEST,
+    "offline VM backups and the VFIO hook must hold the same exclusive lifecycle lock, with a regression test for backup rejection while the VM lock is held",
+)
+require(
+    'MONITORED_CLASSES="brave-origin,helium"' in HOME_NIX
+    and "Helium's Linux `helium` window class" in README,
+    "the mpvpaper watchdog documentation and class filter must include Helium",
+)
+require(
+    "locked upstream EAC metadata still reports `7.3.5-2`" in BTRFS_KERNEL_GUIDE
+    and "local Flake deliberately overrides" in BTRFS_KERNEL_GUIDE
+    and "7.3.7-2`" in BTRFS_KERNEL_GUIDE,
+    "Btrfs/kernel management guide must distinguish the locked upstream EAC metadata from the local 7.3.7-2 override",
 )
 require(
     'SOURCE="${BACKUP_SOURCE_DISK:-}"' in AUTOMATED_VM_BACKUP

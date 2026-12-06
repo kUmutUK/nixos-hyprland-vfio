@@ -5,6 +5,8 @@ GPU_PCI="0000:0b:00.0"
 GPU_AUDIO="0000:0b:00.1"
 VFIO_STATE_DIR="${VFIO_STATE_DIR:-/run/libvirt/vfio-state}"
 SERVICE_STATE_FILE="$VFIO_STATE_DIR/win10-services.state"
+VM_DOMAIN_LOCK_SERVICE="vfio-win10-domain-lock.service"
+VM_DOMAIN_LOCK_ACQUIRED=0
 
 log() {
   echo "[$(date '+%Y-%m-%d %H:%M:%S')] $1" >> "$LOGFILE"
@@ -14,6 +16,34 @@ log() {
 # state so release only starts services that were running before the handoff.
 # A stale state file is a fail-closed condition: blindly overwriting it could lose
 # the only record needed to restore services after a previous failed VM shutdown.
+# A separate systemd process owns the shared lock while the guest is running. This
+# keeps the lock alive across libvirt's separate prepare/release hook processes.
+acquire_vm_domain_lock() {
+  [ "$VM_DOMAIN_LOCK_ACQUIRED" = "1" ] && return 0
+  # Set the flag before systemctl so a signal during startup still runs a safe stop.
+  VM_DOMAIN_LOCK_ACQUIRED=1
+  if ! systemctl start "$VM_DOMAIN_LOCK_SERVICE"; then
+    VM_DOMAIN_LOCK_ACQUIRED=0
+    log "ERROR: Could not acquire $VM_DOMAIN_LOCK_SERVICE. An offline backup may be active; aborting before desktop shutdown or PCI changes."
+    return 1
+  fi
+  log "Acquired the exclusive Windows VM lifecycle lock."
+}
+
+release_vm_domain_lock() {
+  local force="${1:-}"
+  if [ "$VM_DOMAIN_LOCK_ACQUIRED" != "1" ] && [ "$force" != "--force" ]; then
+    return 0
+  fi
+  if systemctl stop "$VM_DOMAIN_LOCK_SERVICE"; then
+    VM_DOMAIN_LOCK_ACQUIRED=0
+    log "Released the Windows VM lifecycle lock."
+    return 0
+  fi
+  log "CRITICAL: Could not stop $VM_DOMAIN_LOCK_SERVICE; the shared lock remains held so disk backups stay blocked."
+  return 1
+}
+
 save_service_state() {
   local service active active_state temporary
   if [ -e "$SERVICE_STATE_FILE" ]; then
@@ -233,6 +263,28 @@ device_has_expected_host_driver() {
     return 1
   fi
   return 0
+}
+
+# Release only PCI functions that failed their normal host-driver reprobe. A healthy
+# sibling function is left alone during the disruptive fallback.
+release_vfio_devices() {
+  local devices_root="${1:-/sys/bus/pci/devices}"
+  local -a recovery_devices=()
+
+  release_host_driver "$GPU_PCI" "$GPU_AUDIO"
+  sleep 1
+
+  if ! device_has_expected_host_driver "$GPU_PCI" "$devices_root"; then
+    recovery_devices+=("$GPU_PCI")
+  fi
+  if ! device_has_expected_host_driver "$GPU_AUDIO" "$devices_root"; then
+    recovery_devices+=("$GPU_AUDIO")
+  fi
+
+  if [ "${#recovery_devices[@]}" -gt 0 ]; then
+    log "WARNING: Normal GPU handback did not restore every PCI function; fallback is limited to: ${recovery_devices[*]}."
+    suspend_rescan_recovery "${recovery_devices[@]}" || true
+  fi
 }
 
 # Recovery fallback for some RDNA1/RDNA2 cards (Navi 10–23, including RX 6700 XT):
@@ -520,6 +572,10 @@ rollback_prepare() {
     start_hyprland
   fi
 
+  if ! release_vm_domain_lock; then
+    recovery_failed=1
+  fi
+
   return "$recovery_failed"
 }
 
@@ -569,6 +625,10 @@ prepare_vfio() {
   trap 'handle_prepare_signal HUP 129' HUP
   trap 'handle_prepare_signal INT 130' INT
   trap 'handle_prepare_signal TERM 143' TERM
+  if ! acquire_vm_domain_lock; then
+    log "ERROR: VM lifecycle lock is unavailable; aborting before stopping the desktop."
+    return 1
+  fi
   # Since `stop_hyprland` returns failure when it cannot release the GPU, do not ignore
   # its status and unbind a busy device. That previously left the desktop stopped and the
   # host stuck.
@@ -659,21 +719,14 @@ fi
 
 if [ "$ACTION" = "release" ]; then
   log "VM $GUEST stopped; restoring the GPU to the host..."
-  release_host_driver "$GPU_PCI" "$GPU_AUDIO"
-  sleep 1
+  release_vfio_devices
 
-  # If ordinary unbind/rebind fails (possible Navi 2x reset issue), use the heavier
-  # remove/suspend/rescan method only when the explicit opt-in is enabled.
-  if ! device_has_expected_host_driver "$GPU_PCI" || ! device_has_expected_host_driver "$GPU_AUDIO"; then
-    suspend_rescan_recovery "$GPU_AUDIO" "$GPU_PCI"
-    if ! device_has_expected_host_driver "$GPU_PCI"; then
-      log "WARNING: $GPU_PCI did not bind to expected host driver amdgpu; recovery fallback may be disabled or rebinding may have failed. Host recovery may be required."
-    fi
-    # Re-check both the GPU (.0) and audio (.1) functions after recovery; checking only the
-    # GPU previously missed an audio function left without a driver.
-    if ! device_has_expected_host_driver "$GPU_AUDIO"; then
-      log "WARNING: $GPU_AUDIO (audio function) did not bind to expected host driver snd_hda_intel; recovery fallback may be disabled or rebinding may have failed."
-    fi
+  # Report each function independently after the targeted fallback attempt.
+  if ! device_has_expected_host_driver "$GPU_PCI"; then
+    log "WARNING: $GPU_PCI did not bind to expected host driver amdgpu; recovery fallback may be disabled or rebinding may have failed. Host recovery may be required."
+  fi
+  if ! device_has_expected_host_driver "$GPU_AUDIO"; then
+    log "WARNING: $GPU_AUDIO (audio function) did not bind to expected host driver snd_hda_intel; recovery fallback may be disabled or rebinding may have failed."
   fi
 
   # Restore text consoles before printing the critical recovery warning. Previously the
@@ -706,4 +759,8 @@ if [ "$ACTION" = "release" ]; then
   # that could leave greetd stopped and remove the user's graphical-login recovery path.
   # Keep the recovery instructions visible even if the GPU remains unavailable.
   start_hyprland
+  # Keep backups blocked until GPU handback and desktop-service restoration finish.
+  if ! release_vm_domain_lock --force; then
+    log "CRITICAL: VM lifecycle lock could not be released; inspect the unit before another backup."
+  fi
 fi

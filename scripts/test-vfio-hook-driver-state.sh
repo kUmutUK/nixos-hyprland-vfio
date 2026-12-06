@@ -27,7 +27,7 @@ match = re.search(
 )
 if match is None:
     raise SystemExit("FAIL: libvirt hook PATH block is missing")
-missing = [package for package in ("pkgs.gawk", "pkgs.gnused") if package not in match.group(1)]
+missing = [package for package in ("pkgs.gawk", "pkgs.gnused", "pkgs.systemd") if package not in match.group(1)]
 if missing:
     raise SystemExit(
         "FAIL: libvirt hook PATH must include required runtime inputs: " + ", ".join(missing)
@@ -45,7 +45,7 @@ extract_function() {
 
 FUNCTIONS_FILE="$TMP_DIR/functions.sh"
 : > "$FUNCTIONS_FILE"
-for function_name in device_driver_name device_has_expected_host_driver device_bound_to_vfio restore_prepare_device rollback_prepare save_service_state stop_saved_service restore_saved_services restore_vfio_state; do
+for function_name in acquire_vm_domain_lock release_vm_domain_lock release_vfio_devices device_driver_name device_has_expected_host_driver device_bound_to_vfio restore_prepare_device rollback_prepare save_service_state stop_saved_service restore_saved_services restore_vfio_state; do
   function_text="$(extract_function "$function_name")"
   [[ "$function_text" == *"${function_name}()"* ]] || fail "could not extract $function_name from hook"
   printf '%s\n\n' "$function_text" >> "$FUNCTIONS_FILE"
@@ -60,6 +60,14 @@ GPU_PCI="$(sed -n 's/^GPU_PCI="\([^"]*\)"$/\1/p' "$HOOK")"
 GPU_AUDIO="$(sed -n 's/^GPU_AUDIO="\([^"]*\)"$/\1/p' "$HOOK")"
 [[ -n "$GPU_PCI" && -n "$GPU_AUDIO" && "$GPU_PCI" != "$GPU_AUDIO" ]] \
   || fail 'could not resolve distinct GPU and audio PCI defaults from the hook'
+
+# VM prepare must obtain the persistent lock before it stops the desktop or touches PCI.
+prepare_lock_line="$(grep -n 'acquire_vm_domain_lock' "$HOOK" | tail -1 | cut -d: -f1)"
+prepare_desktop_line="$(grep -n 'stop_hyprland' "$HOOK" | tail -1 | cut -d: -f1)"
+[[ -n "$prepare_lock_line" && -n "$prepare_desktop_line" && "$prepare_lock_line" -lt "$prepare_desktop_line" ]] \
+  || fail 'VM prepare must acquire the shared lifecycle lock before desktop/GPU handoff'
+grep -Fq 'release_vfio_devices' "$HOOK" \
+  || fail 'VM release must use the separately testable targeted recovery path'
 
 # The Win11 XML is an unbooted preview; starting/restoring it must fail before
 # any host service or PCI driver state is touched. Stop/release events remain no-ops.
@@ -78,6 +86,11 @@ declare -A MOCK_ACTIVE=([greetd]=1 [ollama]=0 [polkit.service]=1 [waydroid-conta
 declare -a MOCK_STARTED=()
 MOCK_STOP_FAIL=""
 MOCK_START_FAIL=""
+VM_DOMAIN_LOCK_SERVICE="vfio-win10-domain-lock.service"
+VM_DOMAIN_LOCK_ACQUIRED=0
+MOCK_DOMAIN_LOCK_ACTIVE=0
+MOCK_DOMAIN_LOCK_START_FAIL=0
+MOCK_DOMAIN_LOCK_STOP_FAIL=0
 systemctl() {
   local action="$1" service
   case "$action" in
@@ -91,6 +104,12 @@ systemctl() {
       ;;
     start)
       service="$2"
+      if [[ "$service" == "$VM_DOMAIN_LOCK_SERVICE" ]]; then
+        [[ "$MOCK_DOMAIN_LOCK_START_FAIL" == "0" ]] || return 1
+        MOCK_DOMAIN_LOCK_ACTIVE=1
+        MOCK_STARTED+=("$service")
+        return 0
+      fi
       if [[ "$MOCK_START_FAIL" == "$service" ]]; then
         return 1
       fi
@@ -99,6 +118,11 @@ systemctl() {
       ;;
     stop)
       service="$2"
+      if [[ "$service" == "$VM_DOMAIN_LOCK_SERVICE" ]]; then
+        [[ "$MOCK_DOMAIN_LOCK_STOP_FAIL" == "0" ]] || return 1
+        MOCK_DOMAIN_LOCK_ACTIVE=0
+        return 0
+      fi
       if [[ "$MOCK_STOP_FAIL" == "$service" ]]; then
         return 1
       fi
@@ -107,6 +131,37 @@ systemctl() {
     *) fail "unexpected mocked systemctl action: $*" ;;
   esac
 }
+
+# Verify that backup/VM startup share one fail-closed lifecycle lock.
+acquire_vm_domain_lock || fail 'VM prepare did not acquire the shared lifecycle lock'
+[[ "$VM_DOMAIN_LOCK_ACQUIRED" == "1" && "$MOCK_DOMAIN_LOCK_ACTIVE" == "1" ]] \
+  || fail 'successful VM lock acquisition was not retained'
+release_vm_domain_lock || fail 'VM rollback did not release its acquired lifecycle lock'
+[[ "$VM_DOMAIN_LOCK_ACQUIRED" == "0" && "$MOCK_DOMAIN_LOCK_ACTIVE" == "0" ]] \
+  || fail 'VM rollback left the lifecycle lock active'
+MOCK_DOMAIN_LOCK_START_FAIL=1
+if acquire_vm_domain_lock; then
+  fail 'VM startup accepted a lifecycle lock held by an offline backup'
+fi
+[[ "$VM_DOMAIN_LOCK_ACQUIRED" == "0" && "$MOCK_DOMAIN_LOCK_ACTIVE" == "0" ]] \
+  || fail 'failed VM lock acquisition changed the lock state'
+MOCK_DOMAIN_LOCK_START_FAIL=0
+MOCK_DOMAIN_LOCK_STOP_FAIL=1
+MOCK_DOMAIN_LOCK_ACTIVE=1
+VM_DOMAIN_LOCK_ACQUIRED=1
+if release_vm_domain_lock; then
+  fail 'lifecycle lock release failure was hidden'
+fi
+[[ "$VM_DOMAIN_LOCK_ACQUIRED" == "1" && "$MOCK_DOMAIN_LOCK_ACTIVE" == "1" ]] \
+  || fail 'failed lock release must retain the fail-closed state'
+MOCK_DOMAIN_LOCK_STOP_FAIL=0
+release_vm_domain_lock || fail 'lifecycle lock could not be released after a transient failure'
+[[ "$VM_DOMAIN_LOCK_ACQUIRED" == "0" && "$MOCK_DOMAIN_LOCK_ACTIVE" == "0" ]] \
+  || fail 'retry did not clear the lifecycle lock'
+MOCK_DOMAIN_LOCK_ACTIVE=1
+release_vm_domain_lock --force || fail 'release hook could not stop the persistent VM lock from its separate process'
+[[ "$MOCK_DOMAIN_LOCK_ACTIVE" == "0" ]] \
+  || fail 'release hook left the persistent VM lock active'
 
 # Mock side effects from rollback; no real /sys files are touched.
 released_devices=()
@@ -130,7 +185,7 @@ bind_mock_expected_host_driver() {
 release_host_driver() {
   local dev="$1"
   released_devices+=("$dev")
-  if [[ "$MOCK_RELEASE_FAIL_FOR" != "$dev" ]]; then
+  if [[ "$MOCK_RELEASE_FAIL_FOR" != "$dev" && "$MOCK_RELEASE_FAIL_FOR" != "both" ]]; then
     bind_mock_expected_host_driver "$dev"
   else
     rm -f -- "$DEVICES_ROOT/$dev/driver"
@@ -156,6 +211,60 @@ AUDIO_DEVICE="$GPU_AUDIO"
 mkdir -p "$DEVICES_ROOT/$DEVICE" "$DEVICES_ROOT/$AUDIO_DEVICE" \
   "$DRIVERS_ROOT/amdgpu" "$DRIVERS_ROOT/vfio-pci" "$DRIVERS_ROOT/pci-stub" \
   "$DRIVERS_ROOT/snd_hda_intel" "$DRIVERS_ROOT/unexpected-driver"
+
+# Keep the shell's sleep out of these pure state-machine tests.
+sleep() { :; }
+
+# Exercise the VM release path independently from prepare rollback. The fallback
+# must receive only the PCI function(s) that failed their expected host-driver probe.
+MOCK_RELEASE_FAIL_FOR=""
+MOCK_FALLBACK_RECOVERS=0
+MOCK_FALLBACK_CALLS=0
+MOCK_FALLBACK_ARGS=()
+release_vfio_devices "$DEVICES_ROOT"
+[[ "$MOCK_FALLBACK_CALLS" -eq 0 ]] \
+  || fail 'normal VM release invoked the disruptive fallback despite both host drivers recovering'
+
+MOCK_RELEASE_FAIL_FOR="$DEVICE"
+MOCK_FALLBACK_RECOVERS=1
+MOCK_FALLBACK_CALLS=0
+MOCK_FALLBACK_ARGS=()
+release_vfio_devices "$DEVICES_ROOT"
+[[ "${MOCK_FALLBACK_ARGS[*]}" == "$DEVICE" ]] \
+  || fail 'GPU-only VM release recovery touched the healthy audio function'
+[[ "$(readlink -e -- "$DEVICES_ROOT/$AUDIO_DEVICE/driver")" == "$DRIVERS_ROOT/snd_hda_intel" ]] \
+  || fail 'GPU-only VM release did not preserve the healthy audio driver'
+[[ "$(readlink -e -- "$DEVICES_ROOT/$DEVICE/driver")" == "$DRIVERS_ROOT/amdgpu" ]] \
+  || fail 'GPU-only VM release fallback did not restore amdgpu'
+
+MOCK_RELEASE_FAIL_FOR="$AUDIO_DEVICE"
+MOCK_FALLBACK_RECOVERS=1
+MOCK_FALLBACK_CALLS=0
+MOCK_FALLBACK_ARGS=()
+release_vfio_devices "$DEVICES_ROOT"
+[[ "${MOCK_FALLBACK_ARGS[*]}" == "$AUDIO_DEVICE" ]] \
+  || fail 'audio-only VM release recovery touched the healthy display GPU'
+[[ "$(readlink -e -- "$DEVICES_ROOT/$DEVICE/driver")" == "$DRIVERS_ROOT/amdgpu" ]] \
+  || fail 'audio-only VM release changed the healthy GPU driver'
+[[ "$(readlink -e -- "$DEVICES_ROOT/$AUDIO_DEVICE/driver")" == "$DRIVERS_ROOT/snd_hda_intel" ]] \
+  || fail 'audio-only VM release fallback did not restore snd_hda_intel'
+
+MOCK_RELEASE_FAIL_FOR="both"
+MOCK_FALLBACK_RECOVERS=1
+MOCK_FALLBACK_CALLS=0
+MOCK_FALLBACK_ARGS=()
+release_vfio_devices "$DEVICES_ROOT"
+[[ "${MOCK_FALLBACK_ARGS[*]}" == "$DEVICE $AUDIO_DEVICE" ]] \
+  || fail 'two-function VM release recovery did not include both failed functions'
+[[ "$(readlink -e -- "$DEVICES_ROOT/$DEVICE/driver")" == "$DRIVERS_ROOT/amdgpu" ]] \
+  || fail 'two-function VM release fallback did not restore amdgpu'
+[[ "$(readlink -e -- "$DEVICES_ROOT/$AUDIO_DEVICE/driver")" == "$DRIVERS_ROOT/snd_hda_intel" ]] \
+  || fail 'two-function VM release fallback did not restore snd_hda_intel'
+MOCK_RELEASE_FAIL_FOR=""
+MOCK_FALLBACK_RECOVERS=0
+MOCK_FALLBACK_CALLS=0
+released_devices=()
+rm -f -- "$DEVICES_ROOT/$DEVICE/driver" "$DEVICES_ROOT/$AUDIO_DEVICE/driver"
 
 # No driver symlink: readlink -f would still return a path ending in /driver.
 # The fixed helper must instead treat this device as unbound.

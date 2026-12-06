@@ -4,6 +4,14 @@ This file summarizes notable changes in English. The separate Turkish release-by
 
 ## [Unreleased]
 
+### Coordinate VM backup and VFIO lifecycle — 2026-12-06
+
+- Add a persistent systemd lock holder for the validated Windows 10 domain. The QEMU prepare hook acquires it before desktop/GPU handoff and release stops it only after host recovery.
+- Make manual and timer-driven disk backups take the same exclusive lock before querying libvirt and hold it through conversion, validation, checksum publication, and retention. A VM start now aborts before handoff if a backup owns the lock.
+- Limit the disruptive VFIO release fallback to only the PCI function(s) whose expected host-driver reprobe failed, and add mock regression coverage for healthy, GPU-only, audio-only, and dual-function release paths.
+- Add Helium's `helium` window class to the mpvpaper watchdog and correct the EAC upstream-lock versus local-version override explanation.
+- Validation boundary: mocked regression coverage and Normal CI are pending on this commit; no full-system build or physical VM/GPU lifecycle result is claimed.
+
 ### Repair installer migration and VM backup validation — 2026-12-06
 
 - Update only the string default inside each selected lib.mkOption block in host-settings.nix; preserve the option declaration, type, description, and unrelated options. Add module-shaped regression cases and duplicate-declaration rejection.
