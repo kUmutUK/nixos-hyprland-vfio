@@ -468,7 +468,7 @@ brave_watchdog = (
 require(
     mpris_players is not None
     and '"brave-origin"' in mpris_players.group("players")
-    and 'MONITORED_CLASSES="brave-origin"' in brave_watchdog
+    and 'MONITORED_CLASSES="brave-origin,helium"' in brave_watchdog
     and "is_gamemode_active()" in brave_watchdog
     and "com.feralinteractive.GameMode" in brave_watchdog
     and "if is_gamemode_active; then" in brave_watchdog
@@ -675,7 +675,7 @@ require(
     and "flock -n 8" in BACKUP_VM
     and "acquire_vm_domain_lock" in VFIO_HOOK
     and "release_vm_domain_lock --force" in VFIO_HOOK
-    and "vfio-win10-domain-lock.service" in CONFIG
+    and "systemd.services.vfio-win10-domain-lock" in CONFIG
     and "f /run/lock/vfio-win10-domain.lock 0660 root libvirtd -" in CONFIG
     and "BACKUP_VM_DOMAIN_LOCK_FILE" in CONFIG
     and "DOMAIN_LOCK_READY" in BACKUP_VM_TEST,
