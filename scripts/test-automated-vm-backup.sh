@@ -15,7 +15,17 @@ cat > "$BIN/mountpoint" <<'STUB'
 STUB
 cat > "$BIN/findmnt" <<'STUB'
 #!/usr/bin/env bash
-printf '%s\n' "${MOUNT_UUID:-uuid-good}"
+target=""
+for argument in "$@"; do
+  target="$argument"
+done
+if [[ "$target" == "$BACKUP_TARGET" ]]; then
+  printf '%s\n' "${MOUNT_UUID:-uuid-good}"
+elif [[ "$target" == "$BACKUP_SOURCE_DISK" ]]; then
+  printf '%s\n' "${SOURCE_UUID:-uuid-source}"
+else
+  exit 1
+fi
 STUB
 cat > "$BIN/logger" <<'STUB'
 #!/usr/bin/env bash
@@ -69,7 +79,14 @@ if env "${BASE_ENV[@]}" MOUNT_UUID=wrong bash "$ROOT/scripts/automated-vm-backup
 fi
 [ ! -e "$BACKUP_TEST_ARGS_FILE" ] || { echo "backup helper must not run for a wrong UUID" >&2; exit 1; }
 
-env "${BASE_ENV[@]}" MOUNT_UUID=uuid-good bash "$ROOT/scripts/automated-vm-backup.sh" >/dev/null
+# A mounted destination on the same filesystem as the live qcow2 is not a backup.
+if env "${BASE_ENV[@]}" SOURCE_UUID=uuid-good bash "$ROOT/scripts/automated-vm-backup.sh" >/dev/null 2>&1; then
+  echo "same-filesystem backup target must be rejected" >&2
+  exit 1
+fi
+[ ! -e "$BACKUP_TEST_ARGS_FILE" ] || { echo "same-filesystem target must not invoke the backup helper" >&2; exit 1; }
+
+env "${BASE_ENV[@]}" MOUNT_UUID=uuid-good SOURCE_UUID=uuid-source bash "$ROOT/scripts/automated-vm-backup.sh" >/dev/null
 grep -qx "$TMP/backup" "$BACKUP_TEST_ARGS_FILE" || { echo "verified mountpoint must be passed to backup helper" >&2; exit 1; }
 grep -qx "$TMP/win10.qcow2" "$BACKUP_TEST_ARGS_FILE" || { echo "configured source disk must be passed through" >&2; exit 1; }
 

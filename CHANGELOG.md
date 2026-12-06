@@ -4,6 +4,15 @@ This file summarizes notable changes in English. The separate Turkish release-by
 
 ## [Unreleased]
 
+### Harden VM backup isolation and VFIO health discovery — 2026-12-06
+
+- Reject automatic VM backups when the configured destination filesystem UUID matches the filesystem containing the live Windows qcow2 source.
+- Create published qcow2 backups and SHA-256 sidecars with mode 0600, independent of the caller's default umask.
+- Resolve VFIO GPU/audio PCI addresses from the deployed libvirt hook and the Windows vda disk path from the registered domain XML instead of assuming reference-host BDFs and disk paths.
+- Treat an unavailable or missing shut-off VM disk check as an anomaly; a running/paused VM remains an explicit safe skip so qemu-img never reads a live image.
+- Validation boundary: mock-backed regression tests and Normal CI are required for this source commit. This change does not claim a new physical host rebuild or VM lifecycle test.
+
+
 ### Reconcile audited machine identity and desktop defaults — 2026-12-06
 
 - Correct the Windows 11 template identity guide: Win10 and Win11 use distinct MAC seeds; keep the actual MAC values out of the public documentation.

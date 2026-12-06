@@ -168,13 +168,17 @@ A previously saved user default may override the priority; run
 `wpctl clear-default` once if necessary, then reconnect the headphones.
 
 `scripts/vfio-health.sh` is a read-only health report for the host and VFIO
-handoff. It reports IOMMU groups, current drivers, and hook-log errors. The
-Windows disk check runs only when `virsh domstate win10` confirms that the
-guest is `shut off`; while the VM is running or paused, the disk check is
-explicitly skipped so `qemu-img` never inspects a live image. If libvirt is
-unavailable or the VM state cannot be determined, the report marks that
-check as an anomaly and fails closed. Run it at any time; a live VM's
-`vfio-pci` bindings are still reported as healthy.
+handoff. It reads GPU/audio PCI addresses from the deployed libvirt hook and
+the Windows primary `vda` disk path from the registered libvirt XML; explicit
+`VFIO_HEALTH_*` overrides remain available for tests. It reports IOMMU groups,
+current drivers, and hook-log errors. The Windows disk check runs only when
+`virsh domstate win10` confirms that the guest is `shut off`; while the VM is
+running or paused, the disk check is explicitly skipped so `qemu-img` never
+inspects a live image. A missing disk, unavailable `qemu-img`, or unresolved
+registered disk path is an anomaly rather than a successful skip. If libvirt
+is unavailable or the VM state cannot be determined, the report fails closed.
+Run it at any time; a live VM's `vfio-pci` bindings are still reported as
+healthy.
 
 ## Host file share and the Windows 11 template
 

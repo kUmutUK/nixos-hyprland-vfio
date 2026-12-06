@@ -74,6 +74,8 @@ FINAL_PATH="$DEST_DIR/win10-$(date +%F).qcow2"
 [ -f "$FINAL_PATH" ] || fail_test "published backup file missing: $FINAL_PATH"
 [ -e "$FINAL_PATH.part" ] && fail_test "temporary .part file left behind after success"
 [ -f "$FINAL_PATH.sha256" ] || fail_test "SHA-256 sidecar missing"
+[ "$(stat -c '%a' "$FINAL_PATH")" = "600" ] || fail_test "published qcow2 backup must have mode 0600"
+[ "$(stat -c '%a' "$FINAL_PATH.sha256")" = "600" ] || fail_test "published checksum sidecar must have mode 0600"
 (cd "$DEST_DIR" && sha256sum -c "$(basename "$FINAL_PATH").sha256" >/dev/null) || fail_test "published backup checksum must verify"
 EXPECTED_DIGEST="$(sha256sum "$FINAL_PATH" | awk '{print $1}')"
 case "$OUTPUT" in

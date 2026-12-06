@@ -42,6 +42,11 @@ if [ "${1-}" = "domstate" ] && [ $# -eq 2 ]; then
   printf '%s\n' "${VFIO_HEALTH_TEST_VM_STATE:-shut off}"
   exit 0
 fi
+if [ "${1-}" = "dumpxml" ] && [ "${2-}" = "--inactive" ] && [ $# -eq 3 ]; then
+  [ -r "$VFIO_HEALTH_TEST_DOMAIN_XML" ] || exit 1
+  cat "$VFIO_HEALTH_TEST_DOMAIN_XML"
+  exit 0
+fi
 echo "virsh-stub: unsupported invocation: $*" >&2
 exit 1
 STUB
@@ -58,8 +63,22 @@ run_health() {
     VFIO_HEALTH_SYS_ROOT="$CASE_SYS" \
     VFIO_HEALTH_LOG="$CASE_LOG" \
     VFIO_HEALTH_DISK="$CASE_DISK" \
+    VFIO_HEALTH_GPU_PCI="0000:0b:00.0" \
+    VFIO_HEALTH_GPU_AUDIO="0000:0b:00.1" \
     VFIO_HEALTH_VM_NAME="win10" \
     VFIO_HEALTH_TEST_VM_STATE="$vm_state" \
+    VFIO_HEALTH_TEST_QEMU_LOG="$CASE_QEMU_LOG" \
+    bash "$SCRIPT"
+}
+
+run_health_dynamic() {
+  PATH="$BIN_DIR:$PATH" \
+    VFIO_HEALTH_SYS_ROOT="$CASE_SYS" \
+    VFIO_HEALTH_LOG="$CASE_LOG" \
+    VFIO_HEALTH_HOOK="$CASE_HOOK" \
+    VFIO_HEALTH_VM_NAME="win10" \
+    VFIO_HEALTH_TEST_VM_STATE="shut off" \
+    VFIO_HEALTH_TEST_DOMAIN_XML="$CASE_XML" \
     VFIO_HEALTH_TEST_QEMU_LOG="$CASE_QEMU_LOG" \
     bash "$SCRIPT"
 }
@@ -117,6 +136,37 @@ case "$OUTPUT" in
 esac
 grep -Fxq "check $CASE_DISK" "$CASE_QEMU_LOG" ||
   fail_test "qemu-img must run after virsh confirms that the VM is shut off"
+
+# 1b. Resolve custom PCI addresses from the deployed hook and vda from libvirt XML.
+new_case dynamic dynamic
+add_pci_device "0000:0c:00.0" 13 amdgpu
+add_pci_device "0000:0c:00.1" 13 snd_hda_intel
+cat > "$CASE_LOG" <<'LOG'
+[2026-11-24 09:00:00] VM win10 stopped; restoring the GPU to the host...
+[2026-11-24 09:00:05] Started greetd...
+LOG
+printf 'dynamic-image\n' > "$CASE_DISK"
+CASE_HOOK="$TMP_DIR/dynamic-hook"
+printf 'GPU_PCI="0000:0c:00.0"\nGPU_AUDIO="0000:0c:00.1"\n' > "$CASE_HOOK"
+CASE_XML="$TMP_DIR/dynamic-domain.xml"
+cat > "$CASE_XML" <<XML
+<domain>
+  <name>win10</name>
+  <devices>
+    <disk type="file" device="disk">
+      <source file="$CASE_DISK"/>
+      <target dev="vda" bus="virtio"/>
+    </disk>
+  </devices>
+</domain>
+XML
+OUTPUT="$(run_health_dynamic)" || fail_test "custom hook PCI addresses and registered vda path must resolve"
+case "$OUTPUT" in
+  *"driver: 0000:0c:00.0 -> amdgpu"*) ;;
+  *) fail_test "health report must use the installed hook's GPU PCI address" ;;
+esac
+grep -Fxq "check $CASE_DISK" "$CASE_QEMU_LOG" ||
+  fail_test "health report must check the Windows vda path from registered libvirt XML"
 
 # 2. VM running: report vfio-pci as healthy but never inspect its live disk.
 new_case running running
@@ -215,14 +265,16 @@ if OUTPUT="$(run_health 2>/dev/null)"; then
   fail_test "a failing qemu-img check must fail the health check"
 fi
 
-# 9. Missing log and missing disk: informational skips, exit 0.
+# 9. A missing log is informational, but a missing shut-off VM disk is an anomaly.
 new_case sparse sparse
 add_pci_device "0000:0b:00.0" 12 amdgpu
 add_pci_device "0000:0b:00.1" 12 snd_hda_intel
-OUTPUT="$(run_health)" || fail_test "missing log/disk must stay informational"
+if OUTPUT="$(run_health 2>&1)"; then
+  fail_test "a shut-off VM with a missing disk image must not report a clean health state"
+fi
 case "$OUTPUT" in
-  *"not readable yet; skipped"* | *"missing or qemu-img unavailable; skipped"*) ;;
-  *) fail_test "missing log/disk must be reported as skipped" ;;
+  *"not readable yet; skipped"*"Windows VM disk image is missing"*) ;;
+  *) fail_test "missing log must remain informational while a missing disk is an anomaly" ;;
 esac
 
 echo "OK: VFIO health-check IOMMU, log, driver, and disk regression tests passed."

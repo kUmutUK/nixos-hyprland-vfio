@@ -22,6 +22,7 @@
 # Environment overrides: BACKUP_VM_NAME (default: win10),
 #   BACKUP_RETENTION_COUNT (default: 4; allowed range: 1..52).
 set -euo pipefail
+umask 077
 
 usage() {
   sed -n 's/^# \?//p' "$0" | sed -n '/^Usage:/,/^$/p' | head -n 4
@@ -90,6 +91,8 @@ qemu-img convert -c -O qcow2 "$SOURCE_DISK" "$PART_PATH"
 qemu-img check "$PART_PATH"
 DIGEST="$(sha256sum "$PART_PATH" | awk '{print $1}')"
 printf '%s  %s\n' "$DIGEST" "$(basename "$FINAL_PATH")" > "$CHECKSUM_PART"
+# VM backups contain the complete guest disk. Set final permissions explicitly.
+chmod 0600 -- "$PART_PATH" "$CHECKSUM_PART"
 mv -- "$PART_PATH" "$FINAL_PATH"
 mv -- "$CHECKSUM_PART" "$CHECKSUM_PATH"
 

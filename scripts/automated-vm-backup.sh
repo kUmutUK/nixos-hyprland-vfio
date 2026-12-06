@@ -73,6 +73,19 @@ MOUNTED_UUID="$(findmnt --noheadings --output UUID --target "$TARGET" 2>/dev/nul
   echo "ERROR: mounted UUID '$MOUNTED_UUID' differs from expected '$EXPECTED_UUID'" >&2
   exit 1
 }
+
+# The backup destination must be a different filesystem from the live VM disk.
+# Comparing filesystem UUIDs also catches Btrfs subvolumes mounted at separate paths.
+SOURCE_UUID="$(findmnt --noheadings --output UUID --target "$SOURCE" 2>/dev/null | tr -d '[:space:]' || true)"
+[[ -n "$SOURCE_UUID" ]] || {
+  echo "ERROR: could not determine the source disk filesystem UUID for $SOURCE" >&2
+  exit 1
+}
+[[ "$SOURCE_UUID" != "$MOUNTED_UUID" ]] || {
+  echo "ERROR: backup target and live VM source are on the same filesystem (UUID '$MOUNTED_UUID'); use a separate filesystem" >&2
+  exit 1
+}
+
 [[ -d "$TARGET" && -w "$TARGET" ]] || {
   echo "ERROR: external backup mountpoint is not writable: $TARGET" >&2
   exit 1
