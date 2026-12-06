@@ -607,7 +607,7 @@ def template_mac(root: ET.Element) -> str | None:
 
 
 require(
-    "The two templates use distinct UUID, NVRAM, and MAC seeds." in UUID_GUIDE
+    "templates use distinct UUID, NVRAM, and MAC seeds." in UUID_GUIDE
     and template_mac(win10_template_root) is not None
     and template_mac(win11_template_root) is not None
     and template_mac(win10_template_root) != template_mac(win11_template_root),
