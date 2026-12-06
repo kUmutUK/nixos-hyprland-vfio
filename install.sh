@@ -146,7 +146,7 @@ PATCHED_XML="/var/lib/libvirt/win10.xml"
 SNAPSHOT_SUBVOL="/home/.snapshots"
 SNAPSHOT_SUBVOL_CREATED=0
 
-REQUIRED_NIXOS_SOURCE_FILES=(hosts/nixos/configuration.nix hosts/nixos/home.nix hosts/nixos/host-settings.nix flake.nix flake.lock lsfg-vk-v2.nix mako-renderer.nix helium.nix kernel-manager.nix kernel-manager.cpp)
+REQUIRED_NIXOS_SOURCE_FILES=(hosts/nixos/configuration.nix hosts/nixos/home.nix hosts/nixos/host-settings.nix flake.nix flake.lock lsfg-vk-v2.nix mako-renderer.nix helium.nix kernel-manager.nix kernel-manager.cpp easyanticheat-eos-module.nix easyanticheat-eos-package.nix)
 REQUIRED_NIXOS_RUNTIME_FILES=(hosts/nixos/hooks/qemu)
 REQUIRED_REPOSITORY_SCRIPT_FILES=(host-profile.sh automated-vm-backup.sh backup-vm.sh waybar-amdgpu.sh)
 
@@ -670,6 +670,8 @@ TRANSACTION_PATHS=(
   "$NIXOS_FLAKE_DIR/helium.nix"
   "$NIXOS_FLAKE_DIR/kernel-manager.nix"
   "$NIXOS_FLAKE_DIR/kernel-manager.cpp"
+  "$NIXOS_FLAKE_DIR/easyanticheat-eos-module.nix"
+  "$NIXOS_FLAKE_DIR/easyanticheat-eos-package.nix"
   "$NIXOS_FLAKE_DIR/scripts"
   "$NIXOS_FLAKE_DIR/hosts/nixos/hooks"
   "$NIXOS_FLAKE_DIR/hosts/nixos/hardware-configuration.nix"
@@ -720,6 +722,8 @@ for src in "$TARGET_HOME/.config/hypr" "$TARGET_HOME/.config/waybar" "$TARGET_HO
             "$NIXOS_FLAKE_DIR/helium.nix" \
             "$NIXOS_FLAKE_DIR/kernel-manager.nix" \
             "$NIXOS_FLAKE_DIR/kernel-manager.cpp" \
+            "$NIXOS_FLAKE_DIR/easyanticheat-eos-module.nix" \
+            "$NIXOS_FLAKE_DIR/easyanticheat-eos-package.nix" \
             "$NIXOS_FLAKE_DIR/scripts" \
             "$NIXOS_FLAKE_DIR/hosts/nixos/hooks" \
             "$NIXOS_DIR/hardware-configuration.nix" \
@@ -1167,11 +1171,10 @@ step "Applying safe variable substitutions"
 
 HOST_SETTINGS_NIX="$NIXOS_FLAKE_DIR/hosts/nixos/host-settings.nix"
 
-# Fix: never interpolate user input directly into a `sed -E` replacement. Values
-# containing `&` or `|` can corrupt the file or terminate the script. Python
-# performs a line-based replacement, correctly escapes the Nix string, and writes
-# atomically. Single quotes are valid data here; shell escaping belongs at the
-# point where a value is passed to a command. Python is checked before side effects.
+# Never interpolate user input into a sed replacement. Update only the
+# selected lib.mkOption string default, preserving its type/description block.
+# Python serializes Nix string escapes and writes atomically; ambiguous or
+# non-mkOption declarations fail closed so the transaction can roll back.
 apply_var() {
   local var_name="$1" new_value="$2"
   if ! grep -qE "^[[:space:]]*${var_name}[[:space:]]*=" "$HOST_SETTINGS_NIX"; then
@@ -1179,36 +1182,59 @@ apply_var() {
     return 0
   fi
   if ! sudo "$PYTHON3" - "$HOST_SETTINGS_NIX" "$var_name" "$new_value" <<'PYEOF'
-import re, sys, os, tempfile
+import os
+import re
+import sys
+import tempfile
 
 path, var, value = sys.argv[1], sys.argv[2], sys.argv[3]
-
 with open(path, encoding="utf-8") as fh:
     text = fh.read()
 
-# Serialize for a Nix double-quoted string. A single quote is literal here;
-# shell-specific quoting belongs at the shell call site, not in the stored value.
-escaped = value.replace('\\', '\\\\').replace('"', '\\"').replace('${', '\\${')
-
-pattern = re.compile(
-    r'^(?P<indent>[ \t]*)' + re.escape(var) + r'[ \t]*=[ \t]*.*$', re.MULTILINE
+# Update only the string default inside the selected lib.mkOption block.
+# Preserve the declaration, type, description, and all unrelated options.
+declaration = re.compile(
+    r"(?ms)^(?P<indent>[ \t]*)" + re.escape(var)
+    + r"[ \t]*=[ \t]*lib\.mkOption[ \t]*\{"
+    + r"(?P<body>.*?)^(?P=indent)\};"
 )
-new_text, n = pattern.subn(
-    lambda m: '{0}{1} = "{2}";'.format(m.group("indent"), var, escaped), text
-)
-
-if n != 1:
+blocks = list(declaration.finditer(text))
+if len(blocks) != 1:
     print(
-        f"Expected exactly one assignment for {var!r} in {path}, found {n}; refusing an ambiguous update.",
+        f"Expected exactly one lib.mkOption declaration for {var!r} in {path}, found {len(blocks)}; refusing an ambiguous update.",
         file=sys.stderr,
     )
     sys.exit(1)
+
+block = blocks[0]
+body = block.group("body")
+default_pattern = re.compile(
+    r'(?m)^(?P<indent>[ \t]*)default[ \t]*=[ \t]*"(?P<value>(?:\\.|[^"\\])*)"[ \t]*;'
+)
+defaults = list(default_pattern.finditer(body))
+if len(defaults) != 1:
+    print(
+        f"Expected exactly one string default for {var!r} in {path}, found {len(defaults)}; refusing an ambiguous update.",
+        file=sys.stderr,
+    )
+    sys.exit(1)
+
+escaped = value.replace("\\", "\\\\").replace('"', '\\"')
+escaped = escaped.replace("$" + "{", "\\" + "$" + "{")
+escaped = escaped.replace("\n", "\\n").replace("\r", "\\r").replace("\t", "\\t")
+default = defaults[0]
+new_default = f'{default.group("indent")}default = "{escaped}";'
+new_body = body[:default.start()] + new_default + body[default.end():]
+body_start, body_end = block.span("body")
+new_text = text[:body_start] + new_body + text[body_end:]
 
 directory = os.path.dirname(path) or "."
 fd, tmp = tempfile.mkstemp(dir=directory, suffix=".applyvar.tmp")
 try:
     with os.fdopen(fd, "w", encoding="utf-8") as fh:
         fh.write(new_text)
+        fh.flush()
+        os.fsync(fh.fileno())
     os.chmod(tmp, os.stat(path).st_mode)
     os.replace(tmp, path)
 except BaseException:
@@ -1219,10 +1245,10 @@ except BaseException:
     raise
 PYEOF
   then
-    warn "Failed to substitute '${var_name}'; aborting so the transaction rollback runs (this substitution did not modify host-settings.nix)."
+    warn "Failed to update the '${var_name}' mkOption default; aborting so the transaction rollback runs."
     return 1
   fi
-  log "Set ${var_name} in hosts/nixos/host-settings.nix."
+  log "Updated the ${var_name} default in hosts/nixos/host-settings.nix."
 }
 
 if [ "$git_name" = "changeme" ] || [ "$git_email" = "you@example.com" ]; then

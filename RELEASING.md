@@ -117,6 +117,8 @@ The dual-guest VM definitions (`vm-xml/win10.xml` and the `vm-xml/win11.xml` Win
 
    Any later change outside this exact list, including a documentation or test file not named above, blocks publication by default and requires a new full-system build unless the explicit manual-attestation path below is used. The `install.sh` installer intentionally remains outside the automatic ancestor-build allowlist: a post-build installer change is treated as a non-allowlisted change, not as a release-only change. A fresh successful full-system build always satisfies this path check; alternatively, a manual **Release** dispatch from `main` may accept it only with `target_host_validated=true` and the clean-install and target-host validation described below.
 
+   **Independent installer validation gate:** the Release workflow also compares `install.sh` with the previous stable version tag. If the installer changed since that tag (or no previous stable tag exists), release additionally requires `target_host_validated=true` on a manual dispatch from `main`, even when the changed installer was already present in the successful full-system-build ancestor. This prevents a build that never executes `install.sh` from being treated as live installer validation. A tag-triggered release cannot supply this attestation and is rejected for that installer-change range. Select the checkbox only after the exact current source has been clean-installed and the host/Windows VM lifecycle has been verified.
+
    For a manual **Release** dispatch from `main`, the workflow exposes a
    `target_host_validated` checkbox. This is a narrow maintainer attestation
    for post-build changes that have actually been deployed to and validated on

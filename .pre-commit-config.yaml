@@ -32,6 +32,6 @@ repos:
         files: \.nix$
       - id: bash-syntax
         name: bash -n (CI syntax loop)
-        entry: bash -n
+        entry: bash -c 'for file; do bash -n "$file" || exit; done' --
         language: system
         files: (^|/)install\.sh$|^scripts/[^/]+\.sh$|^nixos/kernel-manager\.sh$|^nixos/hosts/nixos/hooks/qemu$

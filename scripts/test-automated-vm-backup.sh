@@ -49,6 +49,16 @@ BASE_ENV=(
   "AUTO_BACKUP_LOG=$AUTO_BACKUP_LOG"
 )
 
+for invalid_source in "" "relative/win10.qcow2"; do
+  if env "${BASE_ENV[@]}" "BACKUP_SOURCE_DISK=$invalid_source" \
+    bash "$ROOT/scripts/automated-vm-backup.sh" >/dev/null 2>&1; then
+    echo "empty or relative backup source path must be rejected" >&2
+    exit 1
+  fi
+done
+[ ! -e "$BACKUP_TEST_ARGS_FILE" ] || { echo "invalid source path must not invoke the backup helper" >&2; exit 1; }
+
+
 env "${BASE_ENV[@]}" MOUNTPOINT_STATE=absent bash "$ROOT/scripts/automated-vm-backup.sh" > "$TMP/skip.log"
 grep -q '^SKIP:' "$TMP/skip.log" || { echo "missing mount must be an explicit safe skip" >&2; exit 1; }
 [ ! -e "$BACKUP_TEST_ARGS_FILE" ] || { echo "backup helper must not run without a mount" >&2; exit 1; }

@@ -213,6 +213,30 @@ jobs:
           )"
           echo "tag=$previous_tag" >> "$GITHUB_OUTPUT"
 
+      - name: Require target-host validation when install.sh changed since the previous stable release
+        shell: bash
+        env:
+          PREVIOUS_TAG: ${{ steps.previous.outputs.tag }}
+          TARGET_HOST_VALIDATED: ${{ inputs.target_host_validated }}
+        run: |
+          set -Eeuo pipefail
+
+          installer_changed=1
+          if [[ -n "$PREVIOUS_TAG" ]] && git diff --quiet "$PREVIOUS_TAG" "$GITHUB_SHA" -- install.sh; then
+            installer_changed=0
+          fi
+
+          if [[ "$installer_changed" -eq 1 ]]; then
+            if [[ "$GITHUB_EVENT_NAME" != "workflow_dispatch" \
+              || "$GITHUB_REF" != "refs/heads/main" \
+              || "$TARGET_HOST_VALIDATED" != "true" ]]; then
+              echo "::error::install.sh changed since the previous stable release (or no previous stable tag exists). Use manual Release from main and attest only after exact-source clean-install and host/VM lifecycle verification."
+              exit 1
+            fi
+            echo "::warning::Installer changes are accepted only by the exact-source target-host validation attestation."
+            echo "::notice::Maintainer attested that the current source was clean-installed and the host/Windows VM lifecycle was validated for exact commit $GITHUB_SHA."
+          fi
+
       - name: Require separate VM XML validation when the template changed
         shell: bash
         env:

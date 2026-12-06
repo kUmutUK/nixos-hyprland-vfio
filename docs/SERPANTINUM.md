@@ -15,14 +15,31 @@ only consumes it as a pinned input and remains under its own license.
 
 ## Current locked input snapshot
 
-The current `nixos/flake.lock` snapshot pins the Serpantinum source to
-`1d0e845f4494d2641ea2844e47b1fc2f1e612f69`. Its nested Nixpkgs input is
-`c555305170f8bdcc9d420912c04cdf3d6d61d08c`, with Ski at
-`f4dfa071d295d5123bfdd0f91cc3ea20b90aad6e` and shell wallpapers at
-`ba8e03a6b556550f6261c09590435a0b84182d63`. These are independent locked
-inputs; the shell intentionally does not follow the root system Nixpkgs. The
-revisions above are sourced from the named `serpantinum` node and its inputs
-in `nixos/flake.lock`.
+The current `nixos/flake.lock` snapshot pins Serpantinum **2.7.2** to source
+`b927648a4211f30e53e123984be1714be4a776c8`. Its nested Nixpkgs input is
+`c555305170f8bdcc9d420912c04cdf3d6d61d08c`, with Ski at `13cf910797e87808fd418999db91c0a1dbae99b0` and shell
+wallpapers at `6c9517d02470623fa98c742bfd9d3a305a24ecc1`. These are independent locked inputs;
+the shell intentionally does not follow the root system Nixpkgs input node.
+Serpantinum's nested Nixpkgs currently resolves to the same revision string as
+root Nixpkgs, but the two remain separately owned lock nodes. The revisions above
+are sourced from the named `serpantinum` node and its inputs in
+`nixos/flake.lock`.
+
+### Pinned Gamma 0.7.1 vendor hash
+
+The locked Serpantinum 2.7.2 source uses the upstream Gamma 0.7.1 package
+expression. Its upstream source hash remains unchanged, but the recorded Cargo
+vendor hash no longer matches the vendor set reproduced by Nix. The reference
+build reported the calculated hash
+`sha256-Pm/Y38SiYvKLRLNJkzmhPFvm+zlK0uRZMvxG+nSIIOs=`, replacing the stale upstream cargo hash
+`sha256-3UeKkkzuINTKjvASjxc2BvKnLcHosFryO/N81pNl+ic=`.
+
+The root flake overrides only `cargoHash` on the upstream
+`serpantinum-gamma` derivation, then injects that corrected derivation into
+the upstream Serpantinum package. The Gamma version (`0.7.1`), source revision,
+source hash, Serpantinum source pin, and its nested Nixpkgs/Ski/wallpaper pins
+remain unchanged. Home Manager receives this package explicitly; standalone
+Home Manager without the flake continues to use the upstream module default.
 
 ## What changed and what did not
 

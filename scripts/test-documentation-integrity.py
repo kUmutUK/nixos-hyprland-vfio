@@ -647,8 +647,42 @@ require(
     "README must keep the 3 November physical test tied to its historical SHA, not the current flake.lock revision",
 )
 require("scripts/test-vm-xml-structure.py" in CONTRIBUTING, "CONTRIBUTING validation commands must include the CI VM XML structure test")
-require("Expected exactly one assignment for" in INSTALLER and "n != 1" in INSTALLER, "installer apply_var must reject ambiguous assignments inside its atomic writer")
-require("apply_var updates one assignment" in INSTALLER_TEST and "duplicate assignments" in INSTALLER_TEST, "installer invariants must test unique, missing, and duplicate Home Manager assignments")
+require(
+    "Expected exactly one lib.mkOption declaration" in INSTALLER
+    and "len(blocks) != 1" in INSTALLER,
+    "installer apply_var must reject ambiguous lib.mkOption declarations inside its atomic writer",
+)
+require(
+    "Require target-host validation when install.sh changed since the previous stable release" in RELEASE_WORKFLOW
+    and 'git diff --quiet "$PREVIOUS_TAG" "$GITHUB_SHA" -- install.sh' in RELEASE_WORKFLOW
+    and "TARGET_HOST_VALIDATED" in RELEASE_WORKFLOW
+    and "even when the changed installer was already present in the successful full-system-build ancestor" in RELEASING,
+    "release must require exact-source host attestation for installer changes even when they predate the ancestor build",
+)
+eac_migration_sources = ("easyanticheat-eos-module.nix", "easyanticheat-eos-package.nix")
+require(
+    all(
+        source in INSTALLER
+        and f'"$NIXOS_FLAKE_DIR/{source}"' in INSTALLER
+        for source in eac_migration_sources
+    ),
+    "installer must deploy, back up, and roll back both local EAC module/package source files",
+)
+require(
+    'SOURCE="${BACKUP_SOURCE_DISK:-}"' in AUTOMATED_VM_BACKUP
+    and "BACKUP_SOURCE_DISK explicitly" in AUTOMATED_VM_BACKUP
+    and "BACKUP_SOURCE_DISK must be an absolute path" in AUTOMATED_VM_BACKUP
+    and "vmBackupSourceDisk must be a non-empty absolute path" in CONFIG,
+    "automatic VM backup must reject an absent or relative source path without using a reference-host default",
+)
+require(
+    "apply_var updates only one mkOption default" in INSTALLER_TEST
+    and "duplicate mkOption declarations" in INSTALLER_TEST
+    and "optional assignment is absent" in INSTALLER_TEST
+    and 'default = "DP-3";' in INSTALLER_TEST
+    and "Exact Hyprland output name." in INSTALLER_TEST,
+    "installer invariants must test a unique mkOption default, preserve its schema, and reject duplicate or missing Home Manager assignments",
+)
 require("domain is not None and domain != template_domain" in VM_XML_SYNC, "VM XML sync must reject a --domain name that differs from the template domain")
 require("VM domain/template mismatch" in VM_XML_SYNC_TEST, "VM XML sync regressions must prove mismatched domain names fail without writing")
 require("def snapshot_file_set" in OPTISCALER_MANAGER_SCRIPT and "def restore_file_set" in OPTISCALER_MANAGER_SCRIPT, "OptiScaler must share snapshot/restore helpers for multi-file recovery")
@@ -1356,7 +1390,7 @@ require(
     "CONTRIBUTING and CI must agree on the seven embedded Bash scripts",
 )
 
-require("copy all ten required Nix/flake and native application source files" in README and "copy all eight required Nix/flake files" not in README and "copy all seven required Nix/flake files" not in README and "copy all six required Nix/flake files" not in README and "copy all five required Nix/flake files" not in README and "four flake files" not in README, "README must describe the ten-source migration accurately (hosts/ layout and two flake-root Qt application sources)")
+require("copy all twelve required Nix/flake and native application source files" in README and "easyanticheat-eos-module.nix easyanticheat-eos-package.nix" in README and "copy all eight required Nix/flake files" not in README and "copy all seven required Nix/flake files" not in README and "copy all six required Nix/flake files" not in README and "copy all five required Nix/flake files" not in README and "four flake files" not in README, "README must describe the twelve-source migration accurately (hosts/ layout, Qt applications, and the two local EAC module sources)")
 require("host-settings.nix" in INSTALLATION, "INSTALLATION must point to the host-settings.nix customization module")
 require(
     "scriptsDir =" in CONFIG
@@ -1783,7 +1817,8 @@ require(
     "pre-commit run --all-files" in PRE_COMMIT_CONFIG
     and "nixfmt" in PRE_COMMIT_CONFIG
     and "shellcheck" in PRE_COMMIT_CONFIG
-    and "statix" in PRE_COMMIT_CONFIG,
+    and "statix" in PRE_COMMIT_CONFIG
+    and 'for file; do bash -n "$file" || exit; done' in PRE_COMMIT_CONFIG,
     "the pre-commit config must keep the dev-shell hook set",
 )
 require(
@@ -1851,7 +1886,7 @@ cache_doc_requirements = [
     ("publisher pinned EAC kernel SHA-256", "EXPECTED_KERNEL_HASH: sha256-F0tSYYjsobYz0JxiVoXHLpS7inQElZCSAFJGyK2CUT8=" in CACHE_WORKFLOW),
     ("publisher pinned EAC headers SHA-256", "EXPECTED_HEADERS_HASH: sha256-KTaJTo9D6PPK6Am0BeDYnh1IfO2i34+rwHSuJUw6U4I=" in CACHE_WORKFLOW),
     ("publisher upstream CachyOS updater User-Agent", 'user_agent = "https://github.com/xddxdd/nix-cachyos-kernel updater"' in CACHE_WORKFLOW),
-    ("publisher uses official CDN77 mirror", 'repo_url = "https://cdn77.cachyos.org/repo/x86_64/cachyos"' in CACHE_WORKFLOW),
+    ("publisher uses official CachyOS archive for pinned EAC kernel/header packages", 'repo_url = "https://archive.cachyos.org/archive/cachyos"' in CACHE_WORKFLOW),
     ("publisher rejects HTML and validates both Zstandard archives", 'response.headers.get_content_type()' in CACHE_WORKFLOW and '120 * 1024 * 1024' in CACHE_WORKFLOW and '16 * 1024 * 1024' in CACHE_WORKFLOW and '128 * 1024 * 1024' in CACHE_WORKFLOW and 'magic=b' in CACHE_WORKFLOW),
     ("publisher verifies both detached signatures before comparing hashes", 'gpg --batch --verify "$RUNNER_TEMP/$EXPECTED_KERNEL_FILENAME.sig"' in CACHE_WORKFLOW and 'gpg --batch --verify "$RUNNER_TEMP/$EXPECTED_HEADERS_FILENAME.sig"' in CACHE_WORKFLOW and CACHE_WORKFLOW.index('gpg --batch --verify "$RUNNER_TEMP/$EXPECTED_HEADERS_FILENAME.sig"') < CACHE_WORKFLOW.index('actual_kernel_hash="$(cat "$RUNNER_TEMP/cachyos-eac-kernel.sha256")"')),
     ("publisher validates authenticated kernel hash", "Authentic CachyOS EAC kernel archive hash differs from the pinned Nix hash" in CACHE_WORKFLOW),
@@ -1863,7 +1898,7 @@ cache_doc_requirements = [
         and "EXPECTED_KERNEL_HASH: sha256-F0tSYYjsobYz0JxiVoXHLpS7inQElZCSAFJGyK2CUT8=" in KERNEL_BUILD
         and "EXPECTED_HEADERS_HASH: sha256-KTaJTo9D6PPK6Am0BeDYnh1IfO2i34+rwHSuJUw6U4I=" in KERNEL_BUILD
         and 'user_agent = "https://github.com/xddxdd/nix-cachyos-kernel updater"' in KERNEL_BUILD
-        and 'repo_url = "https://cdn77.cachyos.org/repo/x86_64/cachyos"' in KERNEL_BUILD
+        and 'repo_url = "https://archive.cachyos.org/archive/cachyos"' in KERNEL_BUILD
         and 'response.headers.get_content_type()' in KERNEL_BUILD
         and '16 * 1024 * 1024' in KERNEL_BUILD
         and '128 * 1024 * 1024' in KERNEL_BUILD
@@ -2227,8 +2262,13 @@ require(
     and "cachyos.db" not in CACHE_WORKFLOW
     and "cachyos.db" not in KERNEL_BUILD
     and 'cachyosEacMirrorRepo = "https://cdn77.cachyos.org/repo/x86_64/cachyos/"' in FLAKE
-    and "cachyosPkgs.lib.hasPrefix cachyosEacUpstreamRepo args.url" in FLAKE
-    and "cachyosPkgs.lib.removePrefix cachyosEacUpstreamRepo args.url" in FLAKE
+    and 'cachyosEacArchiveRepo = "https://archive.cachyos.org/archive/cachyos/"' in FLAKE
+    and 'url = "${cachyosEacArchiveRepo}linux-cachyos-eac-${cachyosEacVersion}-x86_64.pkg.tar.zst";' in FLAKE
+    and 'url = "${cachyosEacArchiveRepo}linux-cachyos-eac-headers-${cachyosEacVersion}-x86_64.pkg.tar.zst";' in FLAKE
+    and "if args ? urls then" in FLAKE
+    and "urls = map mapCachyosEacUrl args.urls;" in FLAKE
+    and "else if args ? url then" in FLAKE
+    and "url = mapCachyosEacUrl args.url;" in FLAKE
     and 'CACHYOS_PACKAGE_SIGNING_FINGERPRINT: 882DCFE48E2051D48E2562ABF3B607488DB35A47' in CACHE_WORKFLOW
     and 'CACHYOS_PACKAGE_SIGNING_FINGERPRINT: 882DCFE48E2051D48E2562ABF3B607488DB35A47' in KERNEL_BUILD
     and "gpg --batch --verify" in CACHE_WORKFLOW
@@ -2303,6 +2343,16 @@ serpantinum_revisions = {
     "ski": locked_input_revision(serpantinum_inputs.get("ski")),
     "wallpapers": locked_input_revision(serpantinum_inputs.get("serpantinum-wallpapers")),
 }
+require(
+    'serpantinumBasePackage = serpantinum.packages.${system}.default;' in FLAKE
+    and 'cargoHash = "sha256-Pm/Y38SiYvKLRLNJkzmhPFvm+zlK0uRZMvxG+nSIIOs=";' in FLAKE
+    and 'serpantinumPackage = serpantinumBasePackage.override {' in FLAKE
+    and 'inherit serpantinum serpantinumPackage;' in FLAKE
+    and 'serpantinumPackage ? null' in HOME_NIX
+    and 'package = lib.mkIf (serpantinumPackage != null) serpantinumPackage;' in HOME_NIX,
+    "the pinned Serpantinum package must use the verified Gamma vendor hash through Home Manager",
+)
+
 require(
     all(isinstance(revision, str) and revision in SERPANTINUM_DOC for revision in serpantinum_revisions.values())
     and all(stale not in SERPANTINUM_DOC for stale in (

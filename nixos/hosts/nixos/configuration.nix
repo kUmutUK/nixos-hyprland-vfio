@@ -220,6 +220,15 @@ in
         config.kumutuk.host.vmBackupTarget == "" || lib.hasPrefix "/" config.kumutuk.host.vmBackupTarget;
       message = "kumutuk.host.vmBackupTarget must be an absolute external mountpoint.";
     }
+    {
+      assertion =
+        config.kumutuk.host.vmBackupTarget == ""
+        || (
+          config.kumutuk.host.vmBackupSourceDisk != ""
+          && lib.hasPrefix "/" config.kumutuk.host.vmBackupSourceDisk
+        );
+      message = "When automatic VM backups are enabled, kumutuk.host.vmBackupSourceDisk must be a non-empty absolute path.";
+    }
   ];
 
   hardware.enableRedistributableFirmware = true;

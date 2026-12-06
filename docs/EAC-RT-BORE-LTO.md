@@ -15,10 +15,12 @@ dedicated systemd-boot Type #1 menu entry at
 `loader/entries/nixos-cachyos-eac.conf`.
 
 The current source lock pin is CachyOS
-`241f3250c2a700c5b9deb0db559b3ddff73528f4`. Its upstream EAC metadata now
-records kernel and headers `7.3.7-2`; their hashes match the explicit local
-pins. The local flake preserves the package factory and keeps explicit
-version/hash overrides as a reproducibility guard.
+`51547019bd1763a699d58094eb390b00958a25a9`, with nested CachyOS Nixpkgs
+`0324824d391a4e41433870897588d2e97cd8b812`. At this source revision,
+upstream `eac/version.json` reports kernel and headers `7.3.5-2`. The local
+flake deliberately overrides those two entries to the tested `7.3.7-2`
+packages with explicit SHA-256 pins; it does not claim the current upstream
+metadata itself contains `7.3.7-2`.
 
 | Artifact | Active version |
 |---|---:|
@@ -38,18 +40,24 @@ The public certificate is provided separately as cachyos-eac-ca.der. The
 private signing key is not part of these packages and must never enter this
 repository, the Nix store, Cachix, or CI artifacts.
 
-### Local EAC package pin and mirror correction
+### Local EAC package pin and archive correction
 
-The earlier manual cache attempts exposed the retired `7.3.5-2` headers
-package and a stale mirror entry. The merged CachyOS release metadata now
-lists the official `7.3.7-2` kernel and matching headers. The local flake
-continues to pin those two metadata entries explicitly and redirects package
-fetches to the official CDN77 mirror; the upstream package factory, signed
-bootloader version, and public EAC CA remain intact.
+The local configuration intentionally remains pinned to the tested
+`7.3.7-2` kernel and matching headers. The locked CachyOS source's
+`eac/version.json` currently reports `7.3.5-2`, while the live x86_64
+repository has advanced to `7.3.7-3`. The exact `7.3.7-2` kernel and
+headers packages, including their detached signatures, remain in the official
+CachyOS archive. The flake therefore fetches those two pinned payloads from
+`https://archive.cachyos.org/archive/cachyos/` with the existing SHA-256
+pins. The signed systemd-boot and public signing-key packages retain the
+CDN77 mirror path through the upstream package factory.
 
-The active source is the official CachyOS CDN77 repository endpoint, listed
-as a Tier-1 mirror in the
-[CachyOS mirror list](https://github.com/CachyOS/CachyOS-PKGBUILDS/blob/master/cachyos-mirrorlist/cachyos-mirrorlist).
+The fetch adapter supports both the older singular `url` and current plural
+`urls` input accepted by Nixpkgs `fetchurl`. It only redirects live
+CachyOS-repository URLs for the remaining EAC artifacts; archived kernel and
+headers URLs are left intact. Both manual workflows download the same
+archived kernel/header packages, verify their detached CachyOS PGP signatures,
+and compare their SHA-256 hashes before publishing.
 Both manual workflows download the kernel and headers packages plus their
 detached signatures. They reject HTML, unexpected sizes, and invalid
 Zstandard magic; import the pinned CachyOS package-signing fingerprint

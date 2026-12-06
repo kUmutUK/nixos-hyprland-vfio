@@ -25,7 +25,7 @@ This guide walks through an AMD-oriented **NixOS + LUKS2 + Btrfs + Hyprland + VF
 
 **Gaming prerequisite:** If you plan to use LSFG-VK frame generation, install Lossless Scaling through Steam on the host. The Nix flake supplies the Vulkan layer, not the Lossless Scaling application. For a non-default Steam library, set the correct path in the LSFG-VK configuration.
 
-**LSFG-VK version:** The active configuration uses upstream v2, with `version = 2` and `[[profile]]` entries generated declaratively by Home Manager. The flake builds the layer/UI/CLI from the hash-pinned source expression `nixos/lsfg-vk-v2.nix`. It is a required part of the Nix source tree when deploying manually; do not copy only `configuration.nix`, `home.nix`, `flake.nix`, and `flake.lock`. The optional MAKO Renderer v4.6.0 package is defined in `nixos/mako-renderer.nix`; Helium Browser 0.22.4.1 is packaged from the official x86-64 AppImage in `nixos/helium.nix`. The native Qt 6 Kernel Manager UI is built from `nixos/kernel-manager.nix` and `nixos/kernel-manager.cpp`, and Home Manager exposes it as **NixOS Kernel Manager**. These package/source files must be deployed with the other flake-root Nix files. Follow the README's ten-file migration instructions. See [MAKO on NixOS](docs/MAKO.md) and [Btrfs and kernel management](docs/BTRFS-AND-KERNEL-MANAGEMENT.md) for application usage. Upstream LSFG-VK v2 is licensed CC BY-NC-ND 4.0; the package expression does not patch upstream source. When moving from an existing v1 setup, follow upstream's migration/validation guidance and check for stale v1 layer files before relying on the v2 install.
+**LSFG-VK version:** The active configuration uses upstream v2, with `version = 2` and `[[profile]]` entries generated declaratively by Home Manager. The flake builds the layer/UI/CLI from the hash-pinned source expression `nixos/lsfg-vk-v2.nix`. It is a required part of the Nix source tree when deploying manually; do not copy only `configuration.nix`, `home.nix`, `flake.nix`, and `flake.lock`. The optional MAKO Renderer v4.6.0 package is defined in `nixos/mako-renderer.nix`; Helium Browser 0.22.4.1 is packaged from the official x86-64 AppImage in `nixos/helium.nix`. The native Qt 6 Kernel Manager UI is built from `nixos/kernel-manager.nix` and `nixos/kernel-manager.cpp`, and Home Manager exposes it as **NixOS Kernel Manager**. These package/source files must be deployed with the other flake-root Nix files. Follow the README's twelve-file migration instructions. See [MAKO on NixOS](docs/MAKO.md) and [Btrfs and kernel management](docs/BTRFS-AND-KERNEL-MANAGEMENT.md) for application usage. Upstream LSFG-VK v2 is licensed CC BY-NC-ND 4.0; the package expression does not patch upstream source. When moving from an existing v1 setup, follow upstream's migration/validation guidance and check for stale v1 layer files before relying on the v2 install.
 
 ---
 
@@ -777,17 +777,17 @@ git -C /tmp/repo show "$SOURCE_REVISION:nixos/flake.lock" |
 
 > **Latest published release:** Use the live [GitHub latest-release page](https://github.com/kUmutUK/nixos-hyprland-vfio/releases/latest) as the version authority. Each immutable release records its exact tag, source commit, and source-archive digest; historical release provenance belongs in the corresponding `CHANGELOG.md` section.
 >
-> **Normal CI snapshot at the start of this documentation refresh (2 December 2026):** `main` was `a09f17c117a71cc82d0b1680ef6997f0f4b84681`; Normal CI #1886 [run](https://github.com/kUmutUK/nixos-hyprland-vfio/actions/runs/46921086552) passed on that exact commit. This is evaluation/static/regression CI, not a full-system build or physical-host validation. The documentation changes in this commit require their own Normal CI run.
+> **Normal CI snapshot before this audit-fix commit (5 December 2026):** parent `main` was `6448104daf23f12f02b582b44f882b450f3ae69d`; Normal CI #2144 [run](https://github.com/kUmutUK/nixos-hyprland-vfio/actions/runs/47570610581) passed on that exact commit. The run covered evaluation, static checks, and regressions; it is not a full-system build or physical-host test. This audit-fix commit requires its own Normal CI run.
 >
-> **Active Flake lock (3 December 2026, after weekly PR #63):** the current `nixos/flake.lock` resolves CachyOS source `241f3250c2a700c5b9deb0db559b3ddff73528f4`, its nested `nixos-unstable-small` Nixpkgs package set `106a27cc58e9502a6faeea413a0206a6d517c66b`, and root `nixos-unstable` Nixpkgs `c555305170f8bdcc9d420912c04cdf3d6d61d08c`. The nested CachyOS package set is reached through `cachyos-kernel.inputs.nixpkgs`; the root package set is reached through `root.inputs.nixpkgs`. These are distinct inputs and must not be interchanged. The CachyOS source metadata resolves the RT-Bore kernel package to 7.3.7 and upstream EAC kernel/headers metadata to `7.3.7-2`. The same lock snapshot pins Serpantinum at `1d0e845f4494d2641ea2844e47b1fc2f1e612f69`; the root Nixpkgs `proton-ge-bin` package remains GE-Proton11-15.
+> **Active Flake lock (5 December 2026, after weekly PR #75):** the current `nixos/flake.lock` resolves CachyOS source `51547019bd1763a699d58094eb390b00958a25a9`, its nested `nixos-unstable-small` Nixpkgs package set `0324824d391a4e41433870897588d2e97cd8b812`, and root `nixos-unstable` Nixpkgs `c555305170f8bdcc9d420912c04cdf3d6d61d08c`. The nested CachyOS package set is reached through `cachyos-kernel.inputs.nixpkgs`; the root package set is reached through `root.inputs.nixpkgs`. These are distinct input nodes and must not be interchanged. The same lock snapshot pins Serpantinum 2.7.2 source `b927648a4211f30e53e123984be1714be4a776c8`, its own nested Nixpkgs `c555305170f8bdcc9d420912c04cdf3d6d61d08c`, Ski `13cf910797e87808fd418999db91c0a1dbae99b0`, and shell wallpapers `6c9517d02470623fa98c742bfd9d3a305a24ecc1`; resolve those through the Serpantinum node and its inputs. The CachyOS source metadata resolves the RT-Bore kernel package to 7.3.7; its current upstream EAC kernel/headers metadata is `7.3.5-2`, which the local flake deliberately overrides to the tested `7.3.7-2` packages with fixed hashes from the official archive. The root Nixpkgs `proton-ge-bin` package remains GE-Proton11-15.
 >
-> **Latest successful full-system build:** Build #26 [run](https://github.com/kUmutUK/nixos-hyprland-vfio/actions/runs/46768639093) succeeded on exact source `9756540f7fc8f33915e4eb7df576ded7580514fb` (1 December 2026). It used the previous 24 November lock tuple: CachyOS `306480b9096055a06503167f975c027e244dd839`, nested Nixpkgs `616ae05a769a23c143b19746b6a3b06366a9a28f`, and root Nixpkgs `2786a2a72088ecf32aea5b3ec52099e6a7cff78f`. Build #26 predates the 2 December weekly PR #56 lock refresh and the EAC specialisation commit, so it does not validate the current lock or EAC profile. A fresh full-system build on current main is still required.
+> **Latest successful full-system build before this audit-fix commit:** Build #30 [run](https://github.com/kUmutUK/nixos-hyprland-vfio/actions/runs/47571443888) succeeded on exact parent source `6448104daf23f12f02b582b44f882b450f3ae69d` (5 December 2026). The current update adds a NixOS backup-source assertion and installer/runtime changes, so Build #30 does not validate this new source commit; a fresh full-system build is required before release.
 >
 > **Historical Release #74 attestation boundary:** the release workflow accepted `TARGET_HOST_VALIDATED=true` and `VM_XML_VALIDATED=true` for exact v1.6.5 source `4d8f2fad6a6a058a9afd2d67c465749e54b0424d`. These are maintainer attestations; the supporting target-host and guest transcripts are not committed and cannot be independently reproduced from this repository.
 >
 > **Historical CI records:** v1.6.0 exact-tag Normal CI #1663 and re-published-source Normal CI #1683 remain historical. Consult the live [main-branch workflow history](https://github.com/kUmutUK/nixos-hyprland-vfio/actions/workflows/check.yml) for the current SHA and result.
 >
-> **Current full-system build boundary:** Build #26 is the latest completed full-system run and passed on `9756540f7fc8f33915e4eb7df576ded7580514fb` with the 24 November lock tuple. It predates weekly PR #56 and the EAC specialisation; the refreshed 2 December lock, current `main`, and EAC kernel have not had their own full-system build. Normal CI #1886 passed on the pre-documentation-refresh SHA but is not a system build. Build success does not prove physical-host boot or guest lifecycle.
+> **Current full-system build boundary:** Build #30 passed on the parent source `6448104daf23f12f02b582b44f882b450f3ae69d`. It predates this audit-fix commit, including the new `vmBackupSourceDisk` assertion. Normal CI #2144 also passed on the parent commit only. Run Normal CI and a fresh Full NixOS System Build on the resulting current `main` commit; neither result substitutes for a target-host install/VM lifecycle test.
 >
 > **Reference-host EAC result (5 December 2026):** Fortnite launched successfully after the owner selected a generation-specific NixOS Type #1 entry for the official `7.3.7-2-cachyos-eac` kernel. The working command line contained both `iommu.passthrough=0` and `intel_iommu=on`. The old EAC UKI path reproduced the failure. This is a target-host observation, not an independent test or current-main full-system build; the stable `nixos-cachyos-eac.conf` entry and automatic legacy-UKI cleanup still require deployment/verification by a local rebuild. The daily SCX UKI intentionally remains the persistent default, so the EAC entry must be selected one-shot before each restart that should run Fortnite.
 >
@@ -1028,8 +1028,8 @@ you are about to modify. Keep the backups disconnected when not in use.
 ```bash
 sudo test -s /etc/cachyos-eac/cachyos-eac-ca.der
 sudo test -f /var/lib/sbctl/keys/custom/db/cachyos-eac-ca.der
-sudo openssl x509 -inform DER \\
-  -in /etc/cachyos-eac/cachyos-eac-ca.der \\
+sudo openssl x509 -inform DER \
+  -in /etc/cachyos-eac/cachyos-eac-ca.der \
   -noout -subject -fingerprint -sha256
 ```
 
@@ -1057,7 +1057,7 @@ mountpoint -q "$BACKUP_MOUNT" || {
   echo "ERROR: mount the external backup drive at $BACKUP_MOUNT first." >&2
   exit 1
 }
-sudo tar --numeric-owner -czf "$BACKUP_MOUNT/sbctl-keys.tar.gz" \\
+sudo tar --numeric-owner -czf "$BACKUP_MOUNT/sbctl-keys.tar.gz" \
   -C /var/lib/sbctl keys
 sudo chmod 0600 "$BACKUP_MOUNT/sbctl-keys.tar.gz"
 sudo test -s "$BACKUP_MOUNT/sbctl-keys.tar.gz"
@@ -1128,15 +1128,15 @@ First verify that the daily UKI chains to the local DB certificate, then
 verify the original EAC kernel chains to the CachyOS EAC CA:
 
 ```bash
-sudo sbverify --cert /var/lib/sbctl/keys/db/db.pem \\
+sudo sbverify --cert /var/lib/sbctl/keys/db/db.pem \
   /boot/EFI/Linux/nixos-cachyos-scx-test-*.efi
 
 CA_PEM="$(mktemp)"
 trap 'rm -f "$CA_PEM"' EXIT
-sudo openssl x509 -inform DER \\
+sudo openssl x509 -inform DER \
   -in /etc/cachyos-eac/cachyos-eac-ca.der -out "$CA_PEM"
 sudo sbverify --list /boot/EFI/Linux/nixos-cachyos-eac-7.3.7-2-vmlinuz
-sudo sbverify --cert "$CA_PEM" \\
+sudo sbverify --cert "$CA_PEM" \
   /boot/EFI/Linux/nixos-cachyos-eac-7.3.7-2-vmlinuz
 sudo sbverify --cert "$CA_PEM" /boot/EFI/systemd/systemd-bootx64.efi
 sudo sbverify --cert "$CA_PEM" /boot/EFI/BOOT/BOOTX64.EFI

@@ -36,13 +36,21 @@ trap on_exit EXIT
 
 TARGET="${BACKUP_TARGET:-}"
 EXPECTED_UUID="${BACKUP_TARGET_UUID:-}"
-SOURCE="${BACKUP_SOURCE_DISK:-/mnt/media/win10new.qcow2}"
+SOURCE="${BACKUP_SOURCE_DISK:-}"
 VM_NAME="${BACKUP_VM_NAME:-win10}"
 RETENTION="${BACKUP_RETENTION_COUNT:-4}"
 SCRIPT="${BACKUP_VM_SCRIPT_PATH:-$(cd "$(dirname "$0")" && pwd)/backup-vm.sh}"
 
 [[ -n "$TARGET" && -n "$EXPECTED_UUID" ]] || {
   echo "ERROR: configure both BACKUP_TARGET and BACKUP_TARGET_UUID" >&2
+  exit 1
+}
+[[ -n "$SOURCE" ]] || {
+  echo "ERROR: configure BACKUP_SOURCE_DISK explicitly; no reference-host disk fallback is used" >&2
+  exit 1
+}
+[[ "$SOURCE" = /* ]] || {
+  echo "ERROR: BACKUP_SOURCE_DISK must be an absolute path" >&2
   exit 1
 }
 [[ "$TARGET" = /* ]] || {

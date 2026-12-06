@@ -341,21 +341,21 @@ if ! grep -q '^validate_nixos_source_files() {' "$preflight_function"; then
   echo "FAIL: could not locate validate_nixos_source_files() for its regression test." >&2
   exit 1
 fi
-if ! grep -Fq 'REQUIRED_NIXOS_SOURCE_FILES=(hosts/nixos/configuration.nix hosts/nixos/home.nix hosts/nixos/host-settings.nix flake.nix flake.lock lsfg-vk-v2.nix mako-renderer.nix helium.nix kernel-manager.nix kernel-manager.cpp)' "$INSTALLER"; then
-  echo "FAIL: installer source preflight must declare ten deployed source files (including the Qt application) and a separate QEMU hook list." >&2
+if ! grep -Fq 'REQUIRED_NIXOS_SOURCE_FILES=(hosts/nixos/configuration.nix hosts/nixos/home.nix hosts/nixos/host-settings.nix flake.nix flake.lock lsfg-vk-v2.nix mako-renderer.nix helium.nix kernel-manager.nix kernel-manager.cpp easyanticheat-eos-module.nix easyanticheat-eos-package.nix)' "$INSTALLER"; then
+  echo "FAIL: installer source preflight must declare twelve deployed source files (including the Qt application) and a separate QEMU hook list." >&2
   exit 1
 fi
 cat > "$preflight_dir/harness.sh" <<'BASH'
 set -euo pipefail
 REPO_DIR="$1"
-REQUIRED_NIXOS_SOURCE_FILES=(hosts/nixos/configuration.nix hosts/nixos/home.nix hosts/nixos/host-settings.nix flake.nix flake.lock lsfg-vk-v2.nix mako-renderer.nix helium.nix kernel-manager.nix kernel-manager.cpp)
+REQUIRED_NIXOS_SOURCE_FILES=(hosts/nixos/configuration.nix hosts/nixos/home.nix hosts/nixos/host-settings.nix flake.nix flake.lock lsfg-vk-v2.nix mako-renderer.nix helium.nix kernel-manager.nix kernel-manager.cpp easyanticheat-eos-module.nix easyanticheat-eos-package.nix)
 REQUIRED_NIXOS_RUNTIME_FILES=(hosts/nixos/hooks/qemu)
 REQUIRED_REPOSITORY_SCRIPT_FILES=(host-profile.sh automated-vm-backup.sh backup-vm.sh waybar-amdgpu.sh)
 error() { printf '%s\\n' "$*" >&2; return 1; }
 source "$2"
 validate_nixos_source_files
 BASH
-for file in hosts/nixos/configuration.nix hosts/nixos/home.nix hosts/nixos/host-settings.nix flake.nix flake.lock lsfg-vk-v2.nix mako-renderer.nix helium.nix kernel-manager.nix kernel-manager.cpp hosts/nixos/hooks/qemu; do
+for file in hosts/nixos/configuration.nix hosts/nixos/home.nix hosts/nixos/host-settings.nix flake.nix flake.lock lsfg-vk-v2.nix mako-renderer.nix helium.nix kernel-manager.nix kernel-manager.cpp easyanticheat-eos-module.nix easyanticheat-eos-package.nix hosts/nixos/hooks/qemu; do
   printf 'valid %s\\n' "$file" > "$preflight_dir/repo/nixos/$file"
 done
 for file in host-profile.sh automated-vm-backup.sh backup-vm.sh waybar-amdgpu.sh; do
@@ -367,7 +367,7 @@ if ! bash "$preflight_dir/harness.sh" "$preflight_dir/repo" "$preflight_function
 fi
 
 # Every required Nix source and the QEMU hook must fail closed when missing or empty.
-for file in hosts/nixos/configuration.nix hosts/nixos/home.nix hosts/nixos/host-settings.nix flake.nix flake.lock lsfg-vk-v2.nix mako-renderer.nix helium.nix kernel-manager.nix kernel-manager.cpp hosts/nixos/hooks/qemu; do
+for file in hosts/nixos/configuration.nix hosts/nixos/home.nix hosts/nixos/host-settings.nix flake.nix flake.lock lsfg-vk-v2.nix mako-renderer.nix helium.nix kernel-manager.nix kernel-manager.cpp easyanticheat-eos-module.nix easyanticheat-eos-package.nix hosts/nixos/hooks/qemu; do
   source_file="$preflight_dir/repo/nixos/$file"
   mv "$source_file" "$source_file.saved"
   if bash "$preflight_dir/harness.sh" "$preflight_dir/repo" "$preflight_function" >/dev/null 2>&1; then
@@ -550,10 +550,10 @@ if [ ! -s "$ROOT/nixos/kernel-manager.nix" ] || [ ! -s "$ROOT/nixos/kernel-manag
   echo "FAIL: native Qt Kernel Manager sources are missing or empty." >&2
   exit 1
 fi
-if ! grep -Fq 'REQUIRED_NIXOS_SOURCE_FILES=(hosts/nixos/configuration.nix hosts/nixos/home.nix hosts/nixos/host-settings.nix flake.nix flake.lock lsfg-vk-v2.nix mako-renderer.nix helium.nix kernel-manager.nix kernel-manager.cpp)' "$INSTALLER" \
+if ! grep -Fq 'REQUIRED_NIXOS_SOURCE_FILES=(hosts/nixos/configuration.nix hosts/nixos/home.nix hosts/nixos/host-settings.nix flake.nix flake.lock lsfg-vk-v2.nix mako-renderer.nix helium.nix kernel-manager.nix kernel-manager.cpp easyanticheat-eos-module.nix easyanticheat-eos-package.nix)' "$INSTALLER" \
   || ! grep -Fq 'for file in "${REQUIRED_NIXOS_SOURCE_FILES[@]}" "${REQUIRED_NIXOS_RUNTIME_FILES[@]}"; do' "$INSTALLER" \
   || ! grep -Fq 'for f in "${REQUIRED_NIXOS_SOURCE_FILES[@]}"; do' "$INSTALLER"; then
-  echo "FAIL: installer preflight and deployment must require/copy the ten deployed source files (Nix configuration plus the Qt application)." >&2
+  echo "FAIL: installer preflight and deployment must require/copy the twelve deployed source files (Nix configuration plus the Qt application)." >&2
   exit 1
 fi
 transaction_block="$(sed -n '/^TRANSACTION_PATHS=(/,/^)/p' "$INSTALLER")"
@@ -589,8 +589,16 @@ for kernel_manager_source in kernel-manager.nix kernel-manager.cpp; do
     exit 1
   fi
 done
-if [ "$(grep -Fc 'for file in hosts/nixos/configuration.nix hosts/nixos/home.nix hosts/nixos/host-settings.nix flake.nix flake.lock lsfg-vk-v2.nix mako-renderer.nix helium.nix kernel-manager.nix kernel-manager.cpp; do' "$README")" -lt 2 ]; then
-  echo "FAIL: README manual migration loops must include all ten Nix configuration and Qt application sources." >&2
+for eac_source in easyanticheat-eos-module.nix easyanticheat-eos-package.nix; do
+  expected_eac_path='"$NIXOS_FLAKE_DIR/'"$eac_source"'"'
+  if ! grep -Fq "$expected_eac_path" <<< "$transaction_block" \
+    || ! grep -Fq "$expected_eac_path" <<< "$backup_block"; then
+    echo "FAIL: installer rollback transaction and backup list must include $eac_source." >&2
+    exit 1
+  fi
+done
+if [ "$(grep -Fc 'for file in hosts/nixos/configuration.nix hosts/nixos/home.nix hosts/nixos/host-settings.nix flake.nix flake.lock lsfg-vk-v2.nix mako-renderer.nix helium.nix kernel-manager.nix kernel-manager.cpp easyanticheat-eos-module.nix easyanticheat-eos-package.nix; do' "$README")" -lt 2 ]; then
+  echo "FAIL: README manual migration loops must include all twelve Nix configuration and Qt application sources." >&2
   exit 1
 fi
 if ! grep -Fq 'nixfmt --check' "$README" \
@@ -1085,9 +1093,8 @@ if 'fix_qemu_data_tree /var/lib/libvirt/qemu\n' in service_text or 'for d in /va
     raise SystemExit("FAIL: ownership service must not chown the qemu config/network directory broadly.")
 PY
 
-# Exercise apply_var against temporary Home Manager files. Missing optional
-# assignments remain a no-op, a unique assignment is updated, and duplicates
-# must fail without touching either ambiguous line.
+# Exercise apply_var against a real NixOS module option shape. The
+# selected default may change, but lib.mkOption/type/description must survive.
 apply_var_test_dir="$(mktemp -d)"
 awk '/^apply_var\(\) \{/ { capture=1 } capture { print } capture && /^}/ { exit }' "$INSTALLER" \
   > "$apply_var_test_dir/apply-var.sh"
@@ -1105,22 +1112,54 @@ sudo() { "$@"; }
 source "$1"
 apply_var "$3" "$4"
 BASH
-printf 'monitorOutput = "";\n' > "$apply_var_test_dir/unique.nix"
+cat > "$apply_var_test_dir/unique.nix" <<'NIX'
+{ lib, ... }:
+{
+  options.kumutuk.host = {
+    monitorOutput = lib.mkOption {
+      type = lib.types.str;
+      default = "";
+      description = "Exact Hyprland output name.";
+    };
+  };
+}
+NIX
 if ! bash "$apply_var_test_dir/harness.sh" "$apply_var_test_dir/apply-var.sh" \
   "$apply_var_test_dir/unique.nix" monitorOutput DP-3; then
-  echo "FAIL: apply_var rejected a unique variable assignment." >&2
+  echo "FAIL: apply_var rejected a valid mkOption default." >&2
   exit 1
 fi
-grep -Fxq 'monitorOutput = "DP-3";' "$apply_var_test_dir/unique.nix"
-printf 'monitorOutput = "";\nmonitorOutput = "DP-2";\n' > "$apply_var_test_dir/duplicate.nix"
+grep -Fxq '    monitorOutput = lib.mkOption {' "$apply_var_test_dir/unique.nix"
+grep -Fxq '      type = lib.types.str;' "$apply_var_test_dir/unique.nix"
+grep -Fxq '      default = "DP-3";' "$apply_var_test_dir/unique.nix"
+grep -Fq 'description = "Exact Hyprland output name.";' "$apply_var_test_dir/unique.nix"
+if ! nix-instantiate --parse "$apply_var_test_dir/unique.nix" >/dev/null; then
+  echo "FAIL: updated mkOption test fixture is not valid Nix syntax." >&2
+  exit 1
+fi
+cat > "$apply_var_test_dir/duplicate.nix" <<'NIX'
+{ lib, ... }:
+{
+  options.kumutuk.host = {
+    monitorOutput = lib.mkOption {
+      type = lib.types.str;
+      default = "";
+    };
+    monitorOutput = lib.mkOption {
+      type = lib.types.str;
+      default = "DP-2";
+    };
+  };
+}
+NIX
 cp "$apply_var_test_dir/duplicate.nix" "$apply_var_test_dir/duplicate-before.nix"
 if bash "$apply_var_test_dir/harness.sh" "$apply_var_test_dir/apply-var.sh" \
   "$apply_var_test_dir/duplicate.nix" monitorOutput DP-3 >/dev/null 2>&1; then
-  echo "FAIL: apply_var accepted duplicate variable assignments." >&2
+  echo "FAIL: apply_var accepted duplicate mkOption declarations." >&2
   exit 1
 fi
 if ! cmp -s "$apply_var_test_dir/duplicate.nix" "$apply_var_test_dir/duplicate-before.nix"; then
-  echo "FAIL: apply_var modified an ambiguous file containing duplicate assignments." >&2
+  echo "FAIL: apply_var modified an ambiguous file containing duplicate mkOption declarations." >&2
   exit 1
 fi
 printf 'otherSetting = true;\n' > "$apply_var_test_dir/missing.nix"
@@ -1135,8 +1174,7 @@ if ! cmp -s "$apply_var_test_dir/missing.nix" "$apply_var_test_dir/missing-befor
   exit 1
 fi
 rm -rf -- "$apply_var_test_dir"
-echo "OK: apply_var updates one assignment, skips a missing optional value, and rejects duplicate assignments without modifying the file."
-
+echo "OK: apply_var updates only one mkOption default, preserves its schema, and rejects ambiguous declarations."
 if grep -q 'tr_TR\.UTF-8' "$CONFIG" "$HOME_CONFIG"; then
   echo "FAIL: a Turkish locale override remains in the active system or desktop configuration." >&2
   exit 1
