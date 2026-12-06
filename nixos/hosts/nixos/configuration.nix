@@ -242,8 +242,7 @@ in
       message = "When automatic VM backups are enabled, kumutuk.host.vmBackupSourceDisk must be a non-empty absolute path.";
     }
     {
-      assertion =
-        config.kumutuk.host.vmBackupTarget == "" || config.kumutuk.host.vmBackupName == "win10";
+      assertion = config.kumutuk.host.vmBackupTarget == "" || config.kumutuk.host.vmBackupName == "win10";
       message = "The shared VFIO lifecycle lock currently protects the win10 domain; vmBackupName must remain win10 when automatic backups are enabled.";
     }
   ];
