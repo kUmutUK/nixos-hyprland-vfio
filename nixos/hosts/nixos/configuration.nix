@@ -243,7 +243,8 @@ in
     }
     {
       assertion =
-        config.kumutuk.host.vmBackupTarget == "" || config.kumutuk.host.vmBackupName == "win10";
+        config.kumutuk.host.vmBackupTarget == ""
+        || config.kumutuk.host.vmBackupName == "win10";
       message = "The shared VFIO lifecycle lock currently protects the win10 domain; vmBackupName must remain win10 when automatic backups are enabled.";
     }
   ];
