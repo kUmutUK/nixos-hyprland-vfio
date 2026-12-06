@@ -132,6 +132,9 @@ systemctl() {
   esac
 }
 
+# The concise lock-helper tests run before the full diagnostic logger is installed.
+log() { :; }
+
 # Verify that backup/VM startup share one fail-closed lifecycle lock.
 acquire_vm_domain_lock || fail 'VM prepare did not acquire the shared lifecycle lock'
 [[ "$VM_DOMAIN_LOCK_ACQUIRED" == "1" && "$MOCK_DOMAIN_LOCK_ACTIVE" == "1" ]] \
