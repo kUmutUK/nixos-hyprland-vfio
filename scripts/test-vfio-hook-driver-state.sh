@@ -215,6 +215,11 @@ mkdir -p "$DEVICES_ROOT/$DEVICE" "$DEVICES_ROOT/$AUDIO_DEVICE" \
   "$DRIVERS_ROOT/amdgpu" "$DRIVERS_ROOT/vfio-pci" "$DRIVERS_ROOT/pci-stub" \
   "$DRIVERS_ROOT/snd_hda_intel" "$DRIVERS_ROOT/unexpected-driver"
 
+# The release-path tests begin with both PCI functions owned by their normal
+# host drivers, matching the state after a healthy VM handback.
+bind_mock_expected_host_driver "$DEVICE"
+bind_mock_expected_host_driver "$AUDIO_DEVICE"
+
 # Keep the shell's sleep out of these pure state-machine tests.
 sleep() { :; }
 
