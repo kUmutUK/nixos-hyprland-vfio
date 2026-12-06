@@ -577,6 +577,8 @@ let
         hl.exec_cmd(${builtins.toJSON monitorValidationCommand})
     end)
   '';
+  # The lock-screen text field below uses the Nerd Font lock glyph U+F023.
+  # JetBrainsMono Nerd Font is installed by nixos/hosts/nixos/configuration.nix.
   hyprlockConf = ''
     # Fullscreen lock screen: blurred desktop, centered clock, and bottom password entry.
     general {
@@ -1853,6 +1855,10 @@ in
 
     bat = {
       enable = true;
+      themes."Catppuccin Mocha".src = pkgs.fetchurl {
+        url = "https://raw.githubusercontent.com/catppuccin/bat/6810349b28055dce54076712fc05fc68da4b8ec0/themes/Catppuccin%20Mocha.tmTheme";
+        hash = "sha256-OVVm8IzrMBuTa5HAd2kO+U9662UbEhVT8gHJnCvUqnc=";
+      };
       config = {
         theme = "Catppuccin Mocha";
         style = "numbers,changes,header";

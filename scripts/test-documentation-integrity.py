@@ -73,6 +73,7 @@ HOST_SETTINGS = (ROOT / "nixos/hosts/nixos/host-settings.nix").read_text(encodin
 HELIUM_PACKAGE = (ROOT / "nixos/helium.nix").read_text(encoding="utf-8")
 HOST_TEMPLATE = (ROOT / "nixos/hosts/.template/configuration.nix").read_text(encoding="utf-8")
 VM_XML_TEXT = (ROOT / "vm-xml/win10.xml").read_text(encoding="utf-8")
+WIN11_VM_XML_TEXT = (ROOT / "vm-xml/win11.xml").read_text(encoding="utf-8")
 UUID_DOC = (ROOT / "docs/UUID-AND-MACHINE-IDENTITY.md").read_text(encoding="utf-8")
 UUID_GUIDE = (ROOT / "docs/UUID-AND-MACHINE-IDENTITY.md").read_text(encoding="utf-8")
 OPTISCALER_DOC = (ROOT / "docs/OPTISCALER.md").read_text(encoding="utf-8")
@@ -593,6 +594,25 @@ require(
     and "Do not manually replace the UUID in an existing `win10` domain" in UUID_GUIDE,
     "UUID guide must distinguish fresh VM identity from preservation of an existing domain",
 )
+win10_template_root = ET.fromstring(VM_XML_TEXT)
+win11_template_root = ET.fromstring(WIN11_VM_XML_TEXT)
+
+
+def template_mac(root: ET.Element) -> str | None:
+    for interface in root.findall("./devices/interface"):
+        mac = interface.find("mac")
+        if mac is not None and mac.get("address"):
+            return mac.get("address")
+    return None
+
+
+require(
+    "The two templates use distinct UUID, NVRAM, and MAC seeds." in UUID_GUIDE
+    and template_mac(win10_template_root) is not None
+    and template_mac(win11_template_root) is not None
+    and template_mac(win10_template_root) != template_mac(win11_template_root),
+    "public VM identity guide must match the distinct MAC seeds in both templates without publishing their values",
+)
 require(
     "fresh UUID/MAC for a new XML" in INSTALLATION
     and "preserves the registered/on-disk identity" in INSTALLATION,
@@ -699,6 +719,29 @@ require(
     and "BACKUP_SOURCE_DISK must be an absolute path" in AUTOMATED_VM_BACKUP
     and "vmBackupSourceDisk must be a non-empty absolute path" in CONFIG,
     "automatic VM backup must reject an absent or relative source path without using a reference-host default",
+)
+host_backup_source = re.search(
+    r'vmBackupSourceDisk\s*=\s*lib\.mkOption\s*\{\s*type\s*=\s*lib\.types\.str;\s*default\s*=\s*"([^"]*)";',
+    HOST_SETTINGS,
+)
+require(
+    host_backup_source is not None and host_backup_source.group(1) == "",
+    "reference host must not silently default automatic VM backup to its private qcow2 source path",
+)
+require(
+    'themes."Catppuccin Mocha".src = pkgs.fetchurl {' in HOME_NIX
+    and "https://raw.githubusercontent.com/catppuccin/bat/6810349b28055dce54076712fc05fc68da4b8ec0/themes/Catppuccin%20Mocha.tmTheme" in HOME_NIX
+    and 'hash = "sha256-OVVm8IzrMBuTa5HAd2kO+U9662UbEhVT8gHJnCvUqnc=";' in HOME_NIX
+    and 'theme = "Catppuccin Mocha";' in HOME_NIX,
+    "bat must provide its configured Catppuccin Mocha theme from a commit- and hash-pinned upstream file",
+)
+require(
+    "U+F023" in HOME_NIX,
+    "hyprlock's Nerd Font private-use lock glyph must be documented in the source",
+)
+require(
+    "Hyprland 0.57 removed" in README and "repository therefore uses Lua" in README,
+    "README must distinguish the temporary hyprlang compatibility period from the 0.57 .conf removal",
 )
 require(
     "apply_var updates only one mkOption default" in INSTALLER_TEST

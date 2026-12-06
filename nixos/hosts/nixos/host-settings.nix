@@ -92,8 +92,8 @@
     };
     vmBackupSourceDisk = lib.mkOption {
       type = lib.types.str;
-      default = "/mnt/media/win10new.qcow2";
-      description = "Source qcow2 disk to back up after the VM has shut down.";
+      default = "";
+      description = "Explicit absolute source qcow2 path to back up after the VM has shut down. Set it only after verifying the disk path; empty keeps automatic backups opt-in.";
     };
     vmBackupName = lib.mkOption {
       type = lib.types.str;

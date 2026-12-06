@@ -4,6 +4,15 @@ This file summarizes notable changes in English. The separate Turkish release-by
 
 ## [Unreleased]
 
+### Reconcile audited machine identity and desktop defaults — 2026-12-06
+
+- Correct the Windows 11 template identity guide: Win10 and Win11 use distinct MAC seeds; keep the actual MAC values out of the public documentation.
+- Make the reference host's VM backup source empty by default, matching the fresh-host template. Automatic backups now require an explicitly configured and verified absolute qcow2 source path.
+- Supply the selected Catppuccin Mocha bat theme from an upstream commit-pinned file with a fixed content hash instead of relying on an undeclared theme name.
+- Clarify the Hyprland configuration migration history and document the Nerd Font source for the hyprlock lock glyph.
+- Preserve the Fortnite/EAC-only measured command-line contract unchanged: both `iommu.passthrough=0` and `intel_iommu=on` remain in the signed EAC specialisation and its installer validation.
+- Validation boundary: the parent `main` source had Normal CI #2164 pass. The resulting commit still requires its own Normal CI run and a fresh Full NixOS System Build; no host rebuild, VM redefinition, or new Fortnite runtime test is claimed.
+
 ### Align desktop notifications and profile descriptions — 2026-12-06
 
 - Replace Dunst-only notification dismissal in the Wuthering Waves and selected-text translators with the standard Freedesktop notification API; track actual IDs returned by `notify-send` and close them through `CloseNotification`.
