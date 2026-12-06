@@ -114,9 +114,10 @@ DOMAIN_LOCK_READY="$TMP_DIR/domain-lock-ready"
   sleep 2
 ) &
 DOMAIN_LOCK_PID=$!
-for attempt in {1..40}; do
-  [ -e "$DOMAIN_LOCK_READY" ] && break
+attempt=0
+while [ ! -e "$DOMAIN_LOCK_READY" ] && [ "$attempt" -lt 40 ]; do
   sleep 0.05
+  attempt=$((attempt + 1))
 done
 [ -e "$DOMAIN_LOCK_READY" ] || fail_test "could not acquire the simulated VM lifecycle lock"
 DOMSTATE_CALLS_BEFORE="$(grep -c '^domstate win10$' "$VIRSH_LOG" || true)"
