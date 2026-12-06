@@ -103,7 +103,7 @@ fi
 [ -z "$(ls -A "$RUNNING_DEST")" ] || fail_test "a running VM must not produce any destination files"
 unset VIRSH_STATE
 
-# 4. Refuse to start a backup while the VM lifecycle lock is held by the VFIO hook.
+# 4. Refuse an offline backup while the VFIO lifecycle lock is held.
 DOMAIN_LOCKED_DEST="$TMP_DIR/domain-locked-backups"
 mkdir -m 700 -- "$DOMAIN_LOCKED_DEST"
 DOMAIN_LOCK_READY="$TMP_DIR/domain-lock-ready"
@@ -120,6 +120,7 @@ for attempt in {1..40}; do
 done
 [ -e "$DOMAIN_LOCK_READY" ] || fail_test "could not acquire the simulated VM lifecycle lock"
 DOMSTATE_CALLS_BEFORE="$(grep -c '^domstate win10
+PART_DEST="$TMP_DIR/part-backups"
 mkdir -m 700 -- "$PART_DEST"
 printf 'interrupted\n' > "$PART_DEST/win10-$(date +%F).qcow2.part"
 if OUTPUT="$(run_script "$PART_DEST" "$SOURCE_DISK" 2>/dev/null)"; then
@@ -182,6 +183,7 @@ if OUTPUT="$(run_script "$DOMAIN_LOCKED_DEST" "$SOURCE_DISK" 2>/dev/null)"; then
   fail_test "a VM lifecycle lock held by VFIO must reject an offline backup"
 fi
 DOMSTATE_CALLS_AFTER="$(grep -c '^domstate win10
+PART_DEST="$TMP_DIR/part-backups"
 mkdir -m 700 -- "$PART_DEST"
 printf 'interrupted\n' > "$PART_DEST/win10-$(date +%F).qcow2.part"
 if OUTPUT="$(run_script "$PART_DEST" "$SOURCE_DISK" 2>/dev/null)"; then
