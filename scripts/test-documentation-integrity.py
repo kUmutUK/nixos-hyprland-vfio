@@ -683,7 +683,8 @@ require(
 )
 require(
     'MONITORED_CLASSES="brave-origin,helium"' in HOME_NIX
-    and "Helium's Linux `helium` window class" in README,
+    and "Helium's Linux `helium` window class" in README
+    and "Brave/Helium/GameMode watchdog" in SERPANTINUM_DOC,
     "the mpvpaper watchdog documentation and class filter must include Helium",
 )
 require(
@@ -1546,7 +1547,27 @@ require(
     re.search(r'"-l"\s+"bottom"', mpvpaper_service) is not None and '"-p"' in mpvpaper_service,
     "mpvpaper must use layer-shell bottom above Serpantinum's background wallpaper surface while retaining auto-pause",
 )
-require('Description = "Stop the live wallpaper while Brave windows or GameMode are active."' in HOME_NIX, "mpvpaper watchdog description must cover Brave and GameMode")
+require(
+    'Description = "Stop the live wallpaper while Brave, Helium, or GameMode is active."' in HOME_NIX
+    and 'Description = "Send GameMode state changes through the desktop notification service."' in HOME_NIX,
+    "mpvpaper and GameMode unit descriptions must match the active Brave/Helium and desktop-notification integrations",
+)
+wuwa_auto_script = (
+    HOME_NIX.partition('"hypr/scripts/wuwa-auto.sh" = {')[2]
+    .partition('"hypr/scripts/auto-translate.sh" = {')[0]
+)
+auto_translate_script = (
+    HOME_NIX.partition('"hypr/scripts/auto-translate.sh" = {')[2]
+    .partition('home.file.".local/bin/waybar-temperature.sh" = {')[0]
+)
+require(
+    'CloseNotification u "$notification_id"' in wuwa_auto_script
+    and 'NOTIF_MAIN_ID=$(notify-send --print-id --replace-id "$NOTIF_MAIN_ID"' in wuwa_auto_script
+    and 'NOTIF_CHOICE_ID=$(notify-send --print-id --replace-id "$NOTIF_CHOICE_ID"' in wuwa_auto_script
+    and "dunstctl close" not in wuwa_auto_script
+    and 'NOTIF_ID=$(notify-send --print-id --replace-id "$NOTIF_ID"' in auto_translate_script,
+    "desktop notification scripts must use server-returned Freedesktop IDs, not Dunst-only commands or hard-coded IDs",
+)
 gamemode_notify_script = (
     HOME_NIX.partition('gamemodeNotifyScript = pkgs.writeShellScriptBin "gamemode-notify"')[2]
     .partition("'';")[0]
@@ -1752,6 +1773,7 @@ require(
     and "scxctl switch --mode gaming" in HOST_PROFILE
     and "scxctl switch --mode lowlatency" in HOST_PROFILE
     and "scxctl switch --mode server" in HOST_PROFILE
+    and "both the PPD profile and sched_ext policy" in CONFIG
     and "game-start" in HOST_PROFILE_TEST
     and "game-end" in HOST_PROFILE_TEST,
     "GameMode must delegate to the tested shared PPD/scx-loader profile manager",

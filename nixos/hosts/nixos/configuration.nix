@@ -1021,9 +1021,9 @@ in
       # balanced afterwards — the desktop default this configuration keeps.
       # powerprofilesctl comes from power-profiles-daemon and authorizes
       # active local sessions, so no password prompt appears in practice.
-      # These scripts only touch the PPD profile: `mpvpaper-watchdog` remains
-      # the single authority for the live-wallpaper service. A failed switch
-      # is logged by gamemoded and never blocks the game itself.
+      # host-profile changes both the PPD profile and sched_ext policy;
+      # `mpvpaper-watchdog` remains the single authority for live wallpaper.
+      # A failed profile switch is logged by gamemoded and never blocks the game.
       custom = {
         # GameMode enters Gaming and restores the manually selected profile on exit.
         start = "${hostProfile}/bin/host-profile game-start";

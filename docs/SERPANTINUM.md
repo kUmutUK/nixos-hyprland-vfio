@@ -85,7 +85,11 @@ to get the previous stack back for comparison or recovery.
   automatically starts `hyprpolkitagent.service`; the Hyprland startup callback
   imports the live Wayland/D-Bus environment and restarts the agent to avoid
   an authentication-dialog startup race.
-- Wallpaper layer ordering: Serpantinum's `WallpaperEngine.qml` uses `WlrLayer.Background`; the live `mpvpaper` service is explicitly assigned layer-shell `bottom` (one level above `background`, still below normal windows). This avoids startup-order-dependent occlusion between the two wallpaper surfaces. The Brave/GameMode watchdog and mpvpaper auto-pause behavior are unchanged.
+- Serpantinum's `NotificationServer` owns the standard
+  `org.freedesktop.Notifications` D-Bus service. `notify-send` callers use that
+  protocol; scripts dismiss notifications with `CloseNotification` and the
+  actual server-returned ID instead of Dunst-only dismissal commands.
+- Wallpaper layer ordering: Serpantinum's `WallpaperEngine.qml` uses `WlrLayer.Background`; the live `mpvpaper` service is explicitly assigned layer-shell `bottom` (one level above `background`, still below normal windows). This avoids startup-order-dependent occlusion between the two wallpaper surfaces. The Brave/Helium/GameMode watchdog and mpvpaper auto-pause behavior are unchanged.
 - `hyprland.lua` (generated from `home.nix`): the autostart block no longer
   execs `waybar`, `dunst`, or `nm-applet`; the `wl-paste --watch cliphist store`
   watcher became the dual text/image watchers Serpantinum itself deploys.

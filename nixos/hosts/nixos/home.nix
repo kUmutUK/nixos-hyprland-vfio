@@ -1039,8 +1039,8 @@ in
       };
 
       notifications = {
-        # Dunst showed every notification by default; do not inherit the
-        # upstream template's do-not-disturb default.
+        # Keep notifications visible by default, as in the previous Dunst session;
+        # reject Serpantinum's upstream do-not-disturb default.
         dnd = false;
         position = "top right";
       };
@@ -1442,6 +1442,22 @@ in
 
         LAST_MAIN=""
         LAST_CHOICE=""
+        NOTIF_MAIN_ID=0
+        NOTIF_CHOICE_ID=0
+
+        # Serpantinum owns org.freedesktop.Notifications in the active session.
+        # Track server-returned IDs and use its standard close method.
+        close_notification() {
+            local notification_id="$1"
+            case "$notification_id" in
+                ""|*[!0-9]*) return 0 ;;
+            esac
+            ${pkgs.systemd}/bin/busctl --user call \
+                org.freedesktop.Notifications \
+                /org/freedesktop/Notifications \
+                org.freedesktop.Notifications \
+                CloseNotification u "$notification_id" >/dev/null 2>&1 || true
+        }
 
         # ─── Preferred Tesseract model directory ───
         TESSDATA_DIR="$HOME/.local/share/tessdata"
@@ -1546,10 +1562,12 @@ in
                     LAST_MAIN="$TEXT_MAIN"
                     CHANGED=1
                     TRANSLATION_MAIN=$(translate "$TEXT_MAIN")
-                    [ -n "$TRANSLATION_MAIN" ] && notify-send -r 9999 "💬 Wuwa AI (Captions)" "$TRANSLATION_MAIN"
+                    if [ -n "$TRANSLATION_MAIN" ]; then
+                        NOTIF_MAIN_ID=$(notify-send --print-id --replace-id "$NOTIF_MAIN_ID" "💬 Wuwa AI (Captions)" "$TRANSLATION_MAIN" 2>/dev/null) || NOTIF_MAIN_ID=0
+                    fi
                 fi
             else
-                [ -n "$LAST_MAIN" ] && { LAST_MAIN=""; dunstctl close 9999 2>/dev/null || true; }
+                [ -n "$LAST_MAIN" ] && { LAST_MAIN=""; close_notification "$NOTIF_MAIN_ID"; NOTIF_MAIN_ID=0; }
             fi
             rm -f "$IMAGE_MAIN" 2>/dev/null
 
@@ -1573,10 +1591,12 @@ in
                     LAST_CHOICE="$TEXT_CHOICE"
                     CHANGED=1
                     TRANSLATION_CHOICE=$(translate "$TEXT_CHOICE")
-                    [ -n "$TRANSLATION_CHOICE" ] && notify-send -r 9998 "💡 Wuwa AI (Choices)" "$TRANSLATION_CHOICE"
+                    if [ -n "$TRANSLATION_CHOICE" ]; then
+                        NOTIF_CHOICE_ID=$(notify-send --print-id --replace-id "$NOTIF_CHOICE_ID" "💡 Wuwa AI (Choices)" "$TRANSLATION_CHOICE" 2>/dev/null) || NOTIF_CHOICE_ID=0
+                    fi
                 fi
             else
-                [ -n "$LAST_CHOICE" ] && { LAST_CHOICE=""; dunstctl close 9998 2>/dev/null || true; }
+                [ -n "$LAST_CHOICE" ] && { LAST_CHOICE=""; close_notification "$NOTIF_CHOICE_ID"; NOTIF_CHOICE_ID=0; }
             fi
             rm -f "$IMAGE_CHOICE" 2>/dev/null
 
@@ -1600,6 +1620,7 @@ in
 
         # Remember the previous selection to avoid translating the same text repeatedly.
         LAST_SELECTION=""
+        NOTIF_ID=0
 
         echo "Live translation mode is active. Selected text will be translated automatically."
 
@@ -1617,10 +1638,10 @@ in
                 # only the translated output.
                 TRANSLATION=$(trans -b :tr "$CURRENT_SELECTION" 2>/dev/null)
 
-                # Display successful translations using Dunst.
+                # Display through the active notification server and retain its ID
+                # so later translations replace the same notification.
                 if [ -n "$TRANSLATION" ]; then
-                    # Reuse notification ID 9997 so the notification is updated instead of stacked.
-                    notify-send -r 9997 "Translation:" "$TRANSLATION"
+                    NOTIF_ID=$(notify-send --print-id --replace-id "$NOTIF_ID" "Translation:" "$TRANSLATION" 2>/dev/null) || NOTIF_ID=0
                 fi
             fi
             # Poll every half second to keep CPU usage low.
@@ -2038,7 +2059,7 @@ in
 
     mpvpaper-watchdog = lib.mkIf (monitorOutput != "") {
       Unit = {
-        Description = "Stop the live wallpaper while Brave windows or GameMode are active.";
+        Description = "Stop the live wallpaper while Brave, Helium, or GameMode is active.";
         After = [ "graphical-session.target" ];
         PartOf = [ "graphical-session.target" ];
       };
@@ -2062,7 +2083,7 @@ in
 
     gamemode-notify = {
       Unit = {
-        Description = "Notify about GameMode state changes through Dunst.";
+        Description = "Send GameMode state changes through the desktop notification service.";
         After = [ "graphical-session-pre.target" ];
         PartOf = [ "graphical-session.target" ];
       };

@@ -4,6 +4,13 @@ This file summarizes notable changes in English. The separate Turkish release-by
 
 ## [Unreleased]
 
+### Align desktop notifications and profile descriptions — 2026-12-06
+
+- Replace Dunst-only notification dismissal in the Wuthering Waves and selected-text translators with the standard Freedesktop notification API; track actual IDs returned by `notify-send` and close them through `CloseNotification`.
+- Update live-wallpaper and GameMode service descriptions to include Helium and the active desktop notification service; clarify that GameMode changes both the PPD profile and sched_ext policy.
+- Correct README and contributor guidance: Full NixOS System Build #30 is on a divergent commit and does not satisfy the current `main` release ancestor-build gate.
+- Validation boundary: the updated source still requires Normal CI and a fresh full-system build on the resulting commit; physical session/notification validation remains separate.
+
 ### Coordinate VM backup and VFIO lifecycle — 2026-12-06
 
 - Add a persistent systemd lock holder for the validated Windows 10 domain. The QEMU prepare hook acquires it before desktop/GPU handoff and release stops it only after host recovery.
