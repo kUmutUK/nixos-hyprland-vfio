@@ -186,13 +186,15 @@ bind_mock_expected_host_driver() {
   ln -s "$DRIVERS_ROOT/$expected" "$DEVICES_ROOT/$dev/driver"
 }
 release_host_driver() {
-  local dev="$1"
-  released_devices+=("$dev")
-  if [[ "$MOCK_RELEASE_FAIL_FOR" != "$dev" && "$MOCK_RELEASE_FAIL_FOR" != "both" ]]; then
-    bind_mock_expected_host_driver "$dev"
-  else
-    rm -f -- "$DEVICES_ROOT/$dev/driver"
-  fi
+  local dev
+  for dev in "$@"; do
+    released_devices+=("$dev")
+    if [[ "$MOCK_RELEASE_FAIL_FOR" != "$dev" && "$MOCK_RELEASE_FAIL_FOR" != "both" ]]; then
+      bind_mock_expected_host_driver "$dev"
+    else
+      rm -f -- "$DEVICES_ROOT/$dev/driver"
+    fi
+  done
 }
 suspend_rescan_recovery() {
   MOCK_FALLBACK_CALLS=$((MOCK_FALLBACK_CALLS + 1))
