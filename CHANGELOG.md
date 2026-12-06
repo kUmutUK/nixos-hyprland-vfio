@@ -4,6 +4,15 @@ This file summarizes notable changes in English. The separate Turkish release-by
 
 ## [Unreleased]
 
+### Weekly flake lock refresh — 2026-12-06
+
+- Merge weekly flake-update PR #77 at exact merge commit `337f6b6bbf7f4437026192b5950470f438395be6`; the PR changes only `nixos/flake.lock`.
+- The CachyOS kernel source advances to `478b9f7d63f69c4db8a502626db02bd6c457cfbc`; its nested `nixos-unstable-small` Nixpkgs advances to `d9de78928f73d383d88bf4a88ed919277fad33fb`. The root Nixpkgs revision is `c555305170f8bdcc9d420912c04cdf3d6d61d08c` and remains unchanged. Resolve the nested package set through `cachyos-kernel.inputs.nixpkgs` and the system package set through `root.inputs.nixpkgs`; they are separate nodes.
+- Serpantinum remains version 2.7.2 and advances to source `2ae7ec9600a9851877e368d35cdb145ec7a028f2`. Its nested Nixpkgs remains `c555305170f8bdcc9d420912c04cdf3d6d61d08c`, Ski remains `13cf910797e87808fd418999db91c0a1dbae99b0`, and shell wallpapers remain `6c9517d02470623fa98c742bfd9d3a305a24ecc1`.
+- Refresh the active lock references in README, CONTRIBUTING, INSTALLATION, and the Serpantinum guide while retaining prior lock tuples as historical provenance.
+- Normal CI #2170 initially failed only the documentation-integrity step because those active-lock notes still described the 5 December tuple. The failure did not report an installer, VM XML, Nix evaluation, or package regression.
+- Validation boundary: this is a lock-only upstream input refresh and documentation reconciliation; it does not claim a new full-system build or physical-host/VM runtime validation.
+
 ### Harden VM backup isolation and VFIO health discovery — 2026-12-06
 
 - Reject automatic VM backups when the configured destination filesystem UUID matches the filesystem containing the live Windows qcow2 source.
