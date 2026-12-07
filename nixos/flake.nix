@@ -359,7 +359,7 @@
               "${pkgs.coreutils}/bin/install" -d -m 0755 "$esp/loader/entries"
               eac_entry_tmp="$("${pkgs.coreutils}/bin/mktemp" "$esp/loader/entries/.nixos-cachyos-eac.conf.XXXXXX")"
               printf 'title NixOS CachyOS EAC (%s)\nlinux /EFI/Linux/%s\ninitrd /EFI/Linux/%s\noptions init=%s/init %s\n' \
-                "$cachyosEacVersion" "$eac_kernel_name" "$eac_initrd_name" "$eac_toplevel_store" "$eac_kernel_params" \
+                "${cachyosEacVersion}" "$eac_kernel_name" "$eac_initrd_name" "$eac_toplevel_store" "$eac_kernel_params" \
                 > "$eac_entry_tmp"
               if [[ ! -s "$eac_entry_tmp" ]] \
                 || ! "${pkgs.gnugrep}/bin/grep" -Fqx "linux /EFI/Linux/$eac_kernel_name" "$eac_entry_tmp" \
