@@ -1118,7 +1118,9 @@ in
   # libvirtd service PATH; the module has no dedicated option for it, so it is
   # added here. The share is deliberately read-only in the XML: a compromised
   # guest cannot write host files.
-  systemd.services.libvirtd.path = [ pkgs.virtiofsd ];
+  virtualisation.libvirtd.qemu.vhostUserPackages = [
+    pkgs.virtiofsd
+  ];
   systemd.tmpfiles.rules = [
     # Created at boot when missing so libvirt never fails on an absent share.
     "d /mnt/media/win-share 0755 root root -"

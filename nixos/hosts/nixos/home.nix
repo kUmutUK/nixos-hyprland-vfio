@@ -1966,7 +1966,7 @@ in
     longitude = "28.98";
     temperature.night = 4000;
   };
-
+/*
   services.hypridle = {
     enable = true;
     settings = {
@@ -2003,7 +2003,7 @@ in
       ];
     };
   };
-
+*/
   systemd.user.services = {
     # Start the authentication agent automatically with graphical-session.target.
     # Serpantinum is managed by systemd/uwsm, which brings this target up; the
