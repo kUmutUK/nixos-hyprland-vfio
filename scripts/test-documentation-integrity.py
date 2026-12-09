@@ -2570,7 +2570,7 @@ require(
 )
 require(
     "hidden app exits without showing the Kernel Manager window" in BTRFS_KERNEL_GUIDE
-    and "does not grant general sudo or passwordless root access" in GAMING_DOC,
+    and "does not grant general sudo or passwordless root access" in " ".join(GAMING_DOC.split()),
     "Kernel Manager and GameMode guides must document the authentication boundaries",
 )
 require(
