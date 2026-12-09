@@ -15,7 +15,7 @@ This file summarizes notable changes in English. The separate Turkish release-by
 
 - Remove the expensive `mesa-radv` and `mesa-radv-32` build from the ordinary push/PR workflow while retaining both derivation-path evaluations and the RADV configuration regression test.
 - Keep actual Mesa/RADV compilation in the separate manually dispatchable and weekly `full-system-build.yml` workflow, whose complete NixOS toplevel includes both selected graphics ABIs.
-- Preserve the other pinned gaming-package builds in normal CI; this change removes only the heavyweight Mesa/RADV compile from the fast gate.
+- Preserve derivation-path evaluation for the other pinned gaming packages in normal CI; their compilation, like Mesa/RADV, stays outside the fast push/PR gate.
 
 ### Promote the custom RADV PFP patch into the system Mesa packages — 2026-12-09
 
