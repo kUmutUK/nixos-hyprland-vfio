@@ -2745,8 +2745,8 @@ expected_release_records = {
 }
 
 recent_release_records = {
-    "v1.7.5": {"date": "2026-12-06", "release_run": "Release run #99", "release_id": "471423519", "asset_size": "539,342 bytes", "full_build": "Full-system Build #31"},
-    "v1.7.4": {"date": "2026-12-06", "release_run": "Release run #98", "release_id": "471070266", "asset_size": "528,345 bytes", "full_build": "Full-system Build #30"},
+    "v1.7.5": {"date": "2026-12-06", "release_run": "Release run #99", "release_id": "471423519", "asset_size": "539,342 bytes", "full_build": "Build #31"},
+    "v1.7.4": {"date": "2026-12-06", "release_run": "Release run #98", "release_id": "471070266", "asset_size": "528,345 bytes", "full_build": "Build #30"},
     "v1.7.3": {"date": "2026-12-05", "release_run": "Release run #97", "release_id": "470432324", "asset_size": "525,100 bytes", "full_build": ""},
 }
 
