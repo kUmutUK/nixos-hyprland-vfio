@@ -143,15 +143,18 @@ official update or confirmation is available, the publisher's signature
 verification proves only that the binaries match the CachyOS CA—not that Epic
 accepts that CA or that a protected game will pass EAC.
 
-The current `nixos/flake.lock` pins CachyOS source
-`478b9f7d63f69c4db8a502626db02bd6c457cfbc` and its nested Nixpkgs package
-set `d9de78928f73d383d88bf4a88ed919277fad33fb`. The root system/userland
-Nixpkgs is the separate revision
-`c555305170f8bdcc9d420912c04cdf3d6d61d08c`. Resolve each package set through
-the input that owns it. The local flake pins official EAC kernel `7.3.7-2`,
-signed systemd-boot `262.2_1-1`, and public CA package `1-2`; its explicit
-kernel/header overrides are intentional because the locked upstream metadata
-reports `7.3.5-2`.
+The 10 December 2026 `nixos/flake.lock` snapshot, after weekly PR #90, pins
+CachyOS source `b1a0c978e67b5f91f017e675e1c3a95745c439a0` and its nested Nixpkgs package set
+`76e5f03029dfcfad3daca73b0818d87b838c54f1`. The root system/userland Nixpkgs is the separate revision
+`f13cc2263db2091fb4650f8029eb334455cbde33`. Resolve each package set through the input that owns it:
+`cachyos-kernel.inputs.nixpkgs` for the nested CachyOS package set and
+`root.inputs.nixpkgs` for the system/userland package set. These are distinct
+lock nodes and must not be interchanged. The prior source pin
+`478b9f7d63f69c4db8a502626db02bd6c457cfbc` was the basis for the earlier
+`7.3.5-2` EAC metadata observation; that value is historical and has not been
+re-verified against the new source revision. The local flake continues to pin
+the tested official EAC kernel `7.3.7-2`, signed systemd-boot `262.2_1-1`,
+and public CA package `1-2` with explicit archive hashes.
 These are distinct from the boot-tested primary/default kernel: CachyOS 7.3.7
 `linux-cachyos-rt-bore-lto-scx-test` (`MAXSMP` disabled, `NR_CPUS=128`).
 The daily kernel remains the default and is not a target of this publisher.
