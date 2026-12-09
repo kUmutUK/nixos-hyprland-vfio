@@ -1500,8 +1500,8 @@ require(
 )
 
 require(
-    "Patched RADV-PFP source and package" in GAMING
-    and "sha256-Tk5Djqx7hAqTg5iMu3wI2tgEHaVEuTGfwm0xn6c0iWE=" in GAMING
+    "Patched RADV-PFP source and package" in GAMING_DOC
+    and "sha256-Tk5Djqx7hAqTg5iMu3wI2tgEHaVEuTGfwm0xn6c0iWE=" in GAMING_DOC
     and "nixos/mesa-radv-pfp.nix" in MIGRATION_GUIDE,
     "gaming and migration guides must document the pinned Mesa PFP package and exact source hash",
 )
