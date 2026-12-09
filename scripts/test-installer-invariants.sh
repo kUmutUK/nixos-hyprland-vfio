@@ -527,8 +527,15 @@ fi
 if ! grep -Fq 'LSFG-VK schema' "$README" \
   || ! grep -Fq 'v2 `[[profile]]` profile format' "$README" \
   || ! grep -Fq 'python3 scripts/test-lsfg-vk-v2.py' "$ROOT/.github/workflows/check.yml" \
-  || ! grep -Fq 'Build system Mesa/RADV ABIs and pinned gaming packages' "$ROOT/.github/workflows/check.yml"; then
-  echo "FAIL: the documented LSFG-VK v2 schema decision must match the CI test/build contract." >&2
+  || ! grep -Fq 'python3 scripts/test-radv-config.py' "$ROOT/.github/workflows/check.yml" \
+  || ! grep -Fq 'python3 scripts/test-mako-renderer.py' "$ROOT/.github/workflows/check.yml" \
+  || ! grep -Fq 'Evaluate pinned package derivations without compiling them' "$ROOT/.github/workflows/check.yml" \
+  || ! grep -Fq "'.#packages.x86_64-linux.mesa-radv.drvPath'" "$ROOT/.github/workflows/check.yml" \
+  || ! grep -Fq "'.#packages.x86_64-linux.mesa-radv-32.drvPath'" "$ROOT/.github/workflows/check.yml" \
+  || grep -Eq '^[[:space:]]*nix build ' "$ROOT/.github/workflows/check.yml" \
+  || ! grep -Fq 'nix build --no-link --show-trace --no-update-lock-file' "$ROOT/.github/workflows/full-system-build.yml" \
+  || ! grep -Fq '.#nixosConfigurations.nixos.config.system.build.toplevel' "$ROOT/.github/workflows/full-system-build.yml"; then
+  echo "FAIL: RADV and gaming regressions must remain in fast CI, while package compilation belongs to the separate full-system workflow." >&2
   exit 1
 fi
 
