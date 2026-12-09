@@ -17,8 +17,8 @@
 #
 # Usage: scripts/backup-vm.sh <destination-directory> [source-disk]
 #   <destination-directory>  required; must already exist and be writable.
-#   [source-disk]            defaults to /mnt/media/win10new.qcow2 (the
-#                            win10.xml vda path).
+#   [source-disk]            optional override; otherwise resolved from the
+#                            registered VM's inactive XML vda file source.
 # Environment overrides: BACKUP_VM_NAME (default: win10),
 #   BACKUP_RETENTION_COUNT (default: 4; allowed range: 1..52).
 set -euo pipefail
@@ -35,7 +35,7 @@ fail() {
 }
 
 DEST_DIR="${1-}"
-SOURCE_DISK="${2-/mnt/media/win10new.qcow2}"
+SOURCE_DISK="${2:-}"
 VM_NAME="${BACKUP_VM_NAME:-win10}"
 
 [ -n "$DEST_DIR" ] || usage
@@ -47,7 +47,6 @@ command -v sort >/dev/null 2>&1 || fail "sort not found in PATH"
 command -v rm >/dev/null 2>&1 || fail "rm not found in PATH"
 command -v flock >/dev/null 2>&1 || fail "flock not found in PATH"
 [[ "$VM_NAME" =~ ^[A-Za-z0-9._-]+$ ]] || fail "BACKUP_VM_NAME contains unsupported characters"
-[ -f "$SOURCE_DISK" ] || fail "source disk image not found: $SOURCE_DISK"
 [ -d "$DEST_DIR" ] || fail "destination directory not found: $DEST_DIR"
 [ -w "$DEST_DIR" ] || fail "destination directory not writable: $DEST_DIR"
 
@@ -68,6 +67,39 @@ STATE="$(virsh domstate "$VM_NAME" 2>/dev/null || true)"
 if [ "$STATE" != "shut off" ]; then
   fail "VM '$VM_NAME' is not shut off (state: ${STATE:-unknown}); refusing to back up a live disk"
 fi
+
+# Resolve the source from the registered VM definition unless the operator
+# supplied an explicit path. Do this only after the shared lifecycle lock and
+# shut-off check so the XML and disk cannot race with a VM start.
+if [ -z "$SOURCE_DISK" ]; then
+  command -v python3 >/dev/null 2>&1 || fail "python3 is required to resolve the Windows vda source from libvirt XML"
+  DOMAIN_XML="$(virsh dumpxml --inactive "$VM_NAME" 2>/dev/null)" \
+    || fail "could not read the inactive libvirt XML for VM '$VM_NAME'"
+  SOURCE_DISK="$(printf '%s' "$DOMAIN_XML" | python3 -c '
+import os
+import sys
+import xml.etree.ElementTree as ET
+
+try:
+    root = ET.fromstring(sys.stdin.read())
+    disks = []
+    for disk in root.findall("./devices/disk"):
+        target = disk.find("target")
+        if disk.get("device") == "disk" and target is not None and target.get("dev") == "vda":
+            disks.append(disk)
+    if root.tag != "domain" or len(disks) != 1:
+        raise ValueError("expected exactly one Windows disk at target vda")
+    source = disks[0].find("source")
+    path = source.get("file") if source is not None else None
+    if not path or not os.path.isabs(path):
+        raise ValueError("Windows vda does not have an absolute file-backed source")
+    sys.stdout.write(path)
+except (ET.ParseError, OSError, ValueError) as error:
+    print(error, file=sys.stderr)
+    raise SystemExit(1)
+')" || fail "could not resolve the Windows vda disk path from libvirt XML for VM '$VM_NAME'"
+fi
+[ -f "$SOURCE_DISK" ] || fail "source disk image not found: $SOURCE_DISK"
 
 # Serialize manual and timer-driven backups that target the same destination.
 LOCK_PATH="${BACKUP_LOCK_FILE:-$DEST_DIR/.${VM_NAME}.backup.lock}"

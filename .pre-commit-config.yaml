@@ -1,4 +1,4 @@
-# Pre-commit hooks mirroring the CI gates in .github/workflows/check.yml.
+# Pre-commit hooks covering selected local lint gates from .github/workflows/check.yml.
 # CI does not run pre-commit; this file is contributor convenience and must
 # stay aligned with the workflow's tool list. Run inside the flake dev shell
 # (it provides pre-commit, nixfmt, shellcheck, statix, and deadnix):

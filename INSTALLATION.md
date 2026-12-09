@@ -1166,7 +1166,7 @@ sudo bootctl set-oneshot nixos-cachyos-eac.conf
 sudo reboot
 ```
 
-Verify `uname -r` reports `7.3.7-2-cachyos-eac` and inspect `cat /proc/cmdline` for both `iommu.passthrough=0` and `intel_iommu=on`. The EAC entry loads the original CachyOS-signed kernel directly, not a locally signed UKI. These are one-shot selections; they do not replace the persistent daily default. The bootloader hook sets the daily SCX UKI as the persistent default on each successful rebuild.
+Verify `uname -r` reports `7.3.7-2-cachyos-eac` and inspect `cat /proc/cmdline` for both `iommu.passthrough=0` and `intel_iommu=on`. On the AMD reference host, `intel_iommu=on` is retained as an EAC command-line compatibility token; it does not enable AMD-Vi. Verify AMD-Vi independently through firmware settings, `dmesg`, and `/sys/kernel/iommu_groups`. The EAC entry loads the original CachyOS-signed kernel directly, not a locally signed UKI. These are one-shot selections; they do not replace the persistent daily default. The bootloader hook sets the daily SCX UKI as the persistent default on each successful rebuild.
 
 The generation-specific SCX and EAC Type #1 entries share the `nixos` systemd-boot sort key and generation version. The newest generation therefore keeps its SCX entry directly followed by its own EAC specialisation. The EAC specialisation must inherit the parent sort key; assigning it a separate key would split it away from the matching SCX generation.
 

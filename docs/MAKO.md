@@ -107,7 +107,7 @@ The host archive does not prepare Flatpak runtimes. Flatpak games need the match
 
 ## Update and validation
 
-Update the version, release URL, and SRI hash together in `nixos/mako-renderer.nix`. Obtain the SHA-256 from the official GitHub release metadata and do not accept an unverified repack. The normal CI checks the package integration and builds `.#mako-renderer`; a full NixOS system build is still required after this Home Manager/NixOS source change.
+Update the version, release URL, and SRI hash together in `nixos/mako-renderer.nix`. Obtain the SHA-256 from the official GitHub release metadata and do not accept an unverified repack. Normal CI checks the package integration and evaluates the `.#mako-renderer` derivation path; it does not compile the package. Actual package compilation belongs to the separate Full NixOS System Build workflow, which is still required after this Home Manager/NixOS source change.
 
 A successful package build proves that the pinned archive can be unpacked and packaged. It does not prove that MAKO works with every Proton title or that frame pacing, VRR, latency, or the RX 6700 XT runtime path has been hardware-tested.
 

@@ -14,13 +14,15 @@ systemd-boot UEFI NVRAM loader path (no second firmware boot entry) and adds a
 dedicated systemd-boot Type #1 menu entry at
 `loader/entries/nixos-cachyos-eac.conf`.
 
-The current source lock pin is CachyOS
-`51547019bd1763a699d58094eb390b00958a25a9`, with nested CachyOS Nixpkgs
-`0324824d391a4e41433870897588d2e97cd8b812`. At this source revision,
-upstream `eac/version.json` reports kernel and headers `7.3.5-2`. The local
-flake deliberately overrides those two entries to the tested `7.3.7-2`
-packages with explicit SHA-256 pins; it does not claim the current upstream
-metadata itself contains `7.3.7-2`.
+The current `nixos/flake.lock` pins CachyOS source
+`478b9f7d63f69c4db8a502626db02bd6c457cfbc`, with nested CachyOS Nixpkgs
+`d9de78928f73d383d88bf4a88ed919277fad33fb`. The root system/userland
+Nixpkgs is a separate lock input at
+`c555305170f8bdcc9d420912c04cdf3d6d61d08c`; do not confuse the two package
+sets. At the locked CachyOS source revision, upstream `eac/version.json`
+reports kernel and headers `7.3.5-2`. The local flake deliberately overrides
+those two entries to the tested `7.3.7-2` packages with explicit SHA-256
+pins; it does not claim the upstream metadata itself contains `7.3.7-2`.
 
 | Artifact | Active version |
 |---|---:|
@@ -172,8 +174,10 @@ exists:
    for Intel, CachyOS requires this exact token on both AMD and Intel hosts.
    On AMD, verify actual IOMMU activation independently through AMD-Vi kernel
    logs and `/sys/kernel/iommu_groups`; the command-line token is not evidence
-   that firmware AMD-Vi is enabled. Keep these EAC-specific parameters out of
-   the daily SCX profile.
+   that firmware AMD-Vi is enabled. The reference host's `configuration.nix`
+   deliberately leaves `amd_iommu=on` and `iommu=pt` unset: the EAC token
+   does not enable AMD-Vi or replace firmware configuration. Keep these
+   EAC-specific parameters out of the daily SCX profile.
 
 6. Signs only the daily SCX UKI with the local DB key. Once the direct EAC
    kernel, initrd, and entry are installed and verified, it removes the
