@@ -109,6 +109,14 @@ libvirt. The existing PPD and scx-loader services remain the only authorities:
 this adds no second GameMode daemon, no Ananicy-cpp, and no second sched_ext
 manager.
 
+The scx-loader D-Bus scheduler-management action is protected by Polkit.
+NixOS grants only `org.scx.loader.manage-schedulers` to the `localhost`
+account while its desktop session is both local and active. This lets
+GameMode's `game-start` / `game-end` hooks change and restore sched_ext
+without a password dialog. The same narrowly scoped grant also covers manual
+`scxctl` scheduler-management calls from that active session; it does not
+grant general sudo or passwordless root access.
+
 ## AMD GPU Waybar telemetry
 
 The `custom/amdgpu` Waybar module reads the kernel's AMDGPU sysfs interface
