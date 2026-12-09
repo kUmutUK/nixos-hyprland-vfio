@@ -69,11 +69,12 @@ jobs:
           python3 scripts/test-vm-diagnostic.py
           python3 scripts/test-vm-iso-paths.py
 
-      - name: Documentation, Mesa/RADV, and MAKO integration regression tests
+      - name: Documentation, Mesa/RADV, CachyOS storage, and MAKO regression tests
         run: |
           python3 scripts/test-documentation-integrity.py
           python3 scripts/test-release-workflow-python.py
           python3 scripts/test-radv-config.py
+          python3 scripts/test-cachyos-storage-tuning.py
           python3 scripts/test-mako-renderer.py
           archive_test_dir="$RUNNER_TEMP/source-archive-test"
           mkdir -p "$archive_test_dir"
