@@ -31,9 +31,12 @@ let
 
       # Run after Nixpkgs' own source patches. The helper validates the target
       # function is unique and refuses missing or already-patched source trees.
-      postPatch = (previousAttrs.postPatch or "") + "\n" + ''
-        ${pkgs.python3}/bin/python3 ${patchScript}
-      '';
+      postPatch =
+        (previousAttrs.postPatch or "")
+        + "\n"
+        + ''
+          ${pkgs.python3}/bin/python3 ${patchScript}
+        '';
     });
 in
 {
