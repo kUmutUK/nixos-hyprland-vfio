@@ -1499,7 +1499,7 @@ require(
     "CONTRIBUTING and CI must agree on the seven embedded Bash scripts",
 )
 
-require("copy all twelve required Nix/flake and native application source files" in README and "easyanticheat-eos-module.nix easyanticheat-eos-package.nix" in README and "copy all eight required Nix/flake files" not in README and "copy all seven required Nix/flake files" not in README and "copy all six required Nix/flake files" not in README and "copy all five required Nix/flake files" not in README and "four flake files" not in README, "README must describe the twelve-source migration accurately (hosts/ layout, Qt applications, and the two local EAC module sources)")
+require("copy all thirteen required Nix/flake and native application source files" in README and "mesa-radv-pfp.nix" in README and "easyanticheat-eos-module.nix easyanticheat-eos-package.nix" in README and "copy all twelve required Nix/flake and native application source files" not in README and "copy all eight required Nix/flake files" not in README and "copy all seven required Nix/flake files" not in README and "copy all six required Nix/flake files" not in README and "copy all five required Nix/flake files" not in README and "four flake files" not in README, "README must describe the thirteen-source migration accurately (hosts/ layout, Qt applications, RADV package, and the two local EAC module sources)")
 require("host-settings.nix" in INSTALLATION, "INSTALLATION must point to the host-settings.nix customization module")
 require(
     "scriptsDir =" in CONFIG
