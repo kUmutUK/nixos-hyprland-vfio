@@ -19,6 +19,7 @@ PATCH_SOURCE = (ROOT / "scripts/apply-radv-pfp.py").read_text(encoding="utf-8")
 PATCH_SCRIPT = ROOT / "scripts/apply-radv-pfp.py"
 CHECK_WORKFLOW = (ROOT / ".github/workflows/check.yml").read_text(encoding="utf-8")
 FULL_SYSTEM_BUILD = (ROOT / ".github/workflows/full-system-build.yml").read_text(encoding="utf-8")
+MESA_CACHE_WORKFLOW = (ROOT / ".github/workflows/cache-mesa-radv.yml").read_text(encoding="utf-8")
 
 
 def require(condition: bool, message: str) -> None:
@@ -222,9 +223,29 @@ require(
     and "'.#packages.x86_64-linux.helium.drvPath'" in CHECK_WORKFLOW
     and "'.#packages.x86_64-linux.kernel-manager.drvPath'" in CHECK_WORKFLOW
     and "easyanticheat-eos.package.drvPath" in CHECK_WORKFLOW
+    and "workflow_dispatch:" in MESA_CACHE_WORKFLOW
+    and "if: github.ref == 'refs/heads/main'" in MESA_CACHE_WORKFLOW
+    and "'.#mesa-radv^*'" in MESA_CACHE_WORKFLOW
+    and "'.#mesa-radv-32^*'" in MESA_CACHE_WORKFLOW
+    and "cache64_drv" in MESA_CACHE_WORKFLOW
+    and "selected64_drv" in MESA_CACHE_WORKFLOW
+    and "cache32_drv" in MESA_CACHE_WORKFLOW
+    and "selected32_drv" in MESA_CACHE_WORKFLOW
+    and "mesa64_outputs" in MESA_CACHE_WORKFLOW
+    and "mesa32_outputs" in MESA_CACHE_WORKFLOW
+    and "nix --accept-flake-config build --fallback" in MESA_CACHE_WORKFLOW
+    and "secrets.CACHIX_AUTH_TOKEN" in MESA_CACHE_WORKFLOW
+    and "cachix-action" in MESA_CACHE_WORKFLOW
+    and "pathsToPush:" in MESA_CACHE_WORKFLOW
+    and "verify-cache:" in MESA_CACHE_WORKFLOW
+    and "needs: push-mesa" in MESA_CACHE_WORKFLOW
+    and "nix path-info --store" in MESA_CACHE_WORKFLOW
+    and "config.system.build.toplevel" not in MESA_CACHE_WORKFLOW
     and "nix build --no-link --show-trace --no-update-lock-file" in FULL_SYSTEM_BUILD
-    and ".#nixosConfigurations.nixos.config.system.build.toplevel" in FULL_SYSTEM_BUILD,
-    "normal CI evaluates RADV and pinned application derivations without compiling packages; the separate full-system workflow retains the complete build",
+    and ".#nixosConfigurations.nixos.config.system.build.toplevel" in FULL_SYSTEM_BUILD
+    and "cache-mesa-radv.yml" in FULL_SYSTEM_BUILD
+    and "MESA caches (read-only)" in FULL_SYSTEM_BUILD,
+    "normal CI evaluates Mesa without compiling it; the dedicated publisher builds and verifies both selected ABI outputs, and the separate full-system workflow retains the complete build",
 )
 
 print("All Mesa/RADV configuration regression checks passed.")
