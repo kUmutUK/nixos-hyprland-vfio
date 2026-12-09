@@ -981,7 +981,8 @@ in
 
     settings = {
       general = {
-        # The full Turkish translation ships as assets/languages/tr.json.
+        # Keep the shell UI in Turkish using Serpantinum's upstream language asset.
+        # This does not change the repository's English-language documentation.
         language = "tr";
         weatherUnit = "metric";
         # Istanbul coordinates mirror services.wlsunset below.
