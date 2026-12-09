@@ -15,7 +15,8 @@ let
   };
 
   patchMesa =
-    mesa: mesa.overrideAttrs (previousAttrs: {
+    mesa:
+    mesa.overrideAttrs (previousAttrs: {
       version = "26.3.1-radv-pfp";
       src = mesaSource;
 
