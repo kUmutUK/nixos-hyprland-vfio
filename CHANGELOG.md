@@ -4,6 +4,12 @@ This file summarizes notable changes in English. The separate Turkish release-by
 
 ## [Unreleased]
 
+### Manage Fastfetch profile and artwork declaratively — 2026-12-09
+
+- Wire the existing red Kitty-direct Fastfetch configuration and `fastfetch-red-v8.png` into Home Manager under `~/.config/fastfetch/`; only the local artwork path changes, while the selected theme, modules, layout, and colors are retained.
+- Extend installer source preflight, copying, symlink checks, backups, and rollback for the two Fastfetch assets and their directory.
+- Add regression coverage for JSON settings, PNG dimensions, Home Manager links, installer staging, and rollback. The existing Fastfetch package remains unchanged.
+
 ### Gate Kernel Manager startup and make GameMode profile changes non-interactive — 2026-12-09
 
 - Keep the native Kernel Manager window hidden while its one restricted Polkit helper session is authenticating; show the GUI only after the helper emits its authenticated-session marker. Cancelling authentication exits without opening the manager.

@@ -69,6 +69,9 @@ cachyos_nixpkgs_revision = cachyos_nixpkgs_locked.get("rev")
 root_nixpkgs_ref = root_nixpkgs_node.get("original", {}).get("ref")
 cachyos_nixpkgs_ref = cachyos_nixpkgs_node.get("original", {}).get("ref")
 HOME_NIX = (ROOT / "nixos/hosts/nixos/home.nix").read_text(encoding="utf-8")
+FASTFETCH_CONFIG = json.loads((ROOT / "nixos/fastfetch/config.jsonc").read_text(encoding="utf-8"))
+FASTFETCH_LOGO = ROOT / "nixos/fastfetch/fastfetch-red-v8.png"
+FASTFETCH_LOGO_HEADER = FASTFETCH_LOGO.read_bytes()[:24] if FASTFETCH_LOGO.is_file() else b""
 HOST_SETTINGS = (ROOT / "nixos/hosts/nixos/host-settings.nix").read_text(encoding="utf-8")
 HELIUM_PACKAGE = (ROOT / "nixos/helium.nix").read_text(encoding="utf-8")
 HOST_TEMPLATE = (ROOT / "nixos/hosts/.template/configuration.nix").read_text(encoding="utf-8")
@@ -1520,7 +1523,7 @@ require(
     and "nixos/mesa-radv-pfp.nix" in MIGRATION_GUIDE,
     "gaming and migration guides must document the pinned Mesa PFP package and exact source hash",
 )
-require("copy all thirteen required Nix/flake and native application source files" in README and "mesa-radv-pfp.nix" in README and "easyanticheat-eos-module.nix easyanticheat-eos-package.nix" in README and "copy all twelve required Nix/flake and native application source files" not in README and "copy all eight required Nix/flake files" not in README and "copy all seven required Nix/flake files" not in README and "copy all six required Nix/flake files" not in README and "copy all five required Nix/flake files" not in README and "four flake files" not in README, "README must describe the thirteen-source migration accurately (hosts/ layout, Qt applications, RADV package, and the two local EAC module sources)")
+require("copy all fifteen required Nix/flake, Fastfetch, and native application source files" in README and "mesa-radv-pfp.nix" in README and "fastfetch/config.jsonc fastfetch/fastfetch-red-v8.png" in README and "easyanticheat-eos-module.nix easyanticheat-eos-package.nix" in README and "copy all thirteen required Nix/flake and native application source files" not in README and "copy all twelve required Nix/flake and native application source files" not in README and "copy all eight required Nix/flake files" not in README and "copy all seven required Nix/flake files" not in README and "copy all six required Nix/flake files" not in README and "copy all five required Nix/flake files" not in README and "four flake files" not in README, "README must describe the fifteen-source migration accurately (hosts/ layout, Qt application, RADV package, Fastfetch assets, and local EAC modules)")
 require("host-settings.nix" in INSTALLATION, "INSTALLATION must point to the host-settings.nix customization module")
 require(
     "scriptsDir =" in CONFIG
@@ -2552,6 +2555,22 @@ require(
     and 'allowed_flake="/etc/nixos/nixos"' in KERNEL_MANAGER_PACKAGE,
     "Kernel Manager GUI and privileged Polkit helper must inspect/update the same fixed deployed Flake",
 )
+require(
+    '"fastfetch/config.jsonc".source = ../../fastfetch/config.jsonc;' in HOME_NIX
+    and '"fastfetch/fastfetch-red-v8.png".source = ../../fastfetch/fastfetch-red-v8.png;' in HOME_NIX
+    and FASTFETCH_CONFIG.get("logo", {}).get("type") == "kitty-direct"
+    and FASTFETCH_CONFIG.get("logo", {}).get("source") == "~/.config/fastfetch/fastfetch-red-v8.png"
+    and FASTFETCH_CONFIG.get("logo", {}).get("width") == 52
+    and FASTFETCH_CONFIG.get("logo", {}).get("height") == 31
+    and FASTFETCH_LOGO_HEADER.startswith(b"\x89PNG\r\n\x1a\n")
+    and int.from_bytes(FASTFETCH_LOGO_HEADER[16:20], "big") == 468
+    and int.from_bytes(FASTFETCH_LOGO_HEADER[20:24], "big") == 620
+    and "fastfetch/config.jsonc" in INSTALLER
+    and "fastfetch/fastfetch-red-v8.png" in INSTALLER
+    and '"$NIXOS_FLAKE_DIR/fastfetch"' in INSTALLER,
+    "Fastfetch config/logo must be correctly linked by Home Manager and included in installer staging/rollback",
+)
+
 require(
     'if (line == QStringLiteral("__KM_SESSION_READY__"))' in KERNEL_MANAGER_GUI
     and "if (!isVisible()) {\n                show();\n                raise();\n                activateWindow();\n            }" in KERNEL_MANAGER_GUI

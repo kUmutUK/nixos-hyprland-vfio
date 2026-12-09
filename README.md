@@ -156,7 +156,7 @@ printf 'Backup saved to %s\n' "$BACKUP"
 
 ```bash
 REPO="$HOME/nixos-hyprland-vfio"   # same checkout path as above
-for file in hosts/nixos/configuration.nix hosts/nixos/home.nix hosts/nixos/host-settings.nix flake.nix flake.lock lsfg-vk-v2.nix mesa-radv-pfp.nix mako-renderer.nix helium.nix kernel-manager.nix kernel-manager.cpp easyanticheat-eos-module.nix easyanticheat-eos-package.nix; do
+for file in hosts/nixos/configuration.nix hosts/nixos/home.nix hosts/nixos/host-settings.nix flake.nix flake.lock lsfg-vk-v2.nix mesa-radv-pfp.nix mako-renderer.nix helium.nix kernel-manager.nix kernel-manager.cpp fastfetch/config.jsonc fastfetch/fastfetch-red-v8.png easyanticheat-eos-module.nix easyanticheat-eos-package.nix; do
   target="/etc/nixos/nixos/$file"
   if [ -f "$target" ]; then
     diff -u "$target" "$REPO/nixos/$file" || test "$?" -eq 1
@@ -171,7 +171,7 @@ grep -nE 'system\.stateVersion|home\.stateVersion' \
   /home/localhost/.config/home-manager/home.nix 2>/dev/null || true
 ```
 
-5. After reviewing that diff and the values above, copy all thirteen required Nix/flake and native application source files. This overwrites their corresponding target files, so do not run it before making and checking the backup:
+5. After reviewing that diff and the values above, copy all fifteen required Nix/flake, Fastfetch, and native application source files. This overwrites their corresponding target files, so do not run it before making and checking the backup:
 
 ```bash
 set -Eeuo pipefail
@@ -186,7 +186,7 @@ if [ -n "$(git -C "$REPO" status --porcelain --untracked-files=all)" ]; then
   exit 1
 fi
 sudo install -d -m 0755 /etc/nixos/nixos/hosts/nixos
-for file in hosts/nixos/configuration.nix hosts/nixos/home.nix hosts/nixos/host-settings.nix flake.nix flake.lock lsfg-vk-v2.nix mesa-radv-pfp.nix mako-renderer.nix helium.nix kernel-manager.nix kernel-manager.cpp easyanticheat-eos-module.nix easyanticheat-eos-package.nix; do
+for file in hosts/nixos/configuration.nix hosts/nixos/home.nix hosts/nixos/host-settings.nix flake.nix flake.lock lsfg-vk-v2.nix mesa-radv-pfp.nix mako-renderer.nix helium.nix kernel-manager.nix kernel-manager.cpp fastfetch/config.jsonc fastfetch/fastfetch-red-v8.png easyanticheat-eos-module.nix easyanticheat-eos-package.nix; do
   sudo install -D -m 0644 "$REPO/nixos/$file" "/etc/nixos/nixos/$file"
 done
 sudo install -d -m 0755 /etc/nixos/nixos/hosts/nixos/hooks
@@ -894,7 +894,7 @@ The repeated missing `.ko.BTF.1` failure across two different Rust modules shows
 
 ## Repository map (selected entry points; non-exhaustive)
 
-This is a curated map of selected entry points, not a complete inventory of the 98 tracked files. Use the repository file browser for the full source tree.
+This is a curated map of selected entry points, not a complete inventory of the 100 tracked files. Use the repository file browser for the full source tree.
 
 ```text
 .
@@ -915,6 +915,9 @@ This is a curated map of selected entry points, not a complete inventory of the 
 │   ├── kernel-manager.cpp
 │   ├── easyanticheat-eos-package.nix
 │   ├── easyanticheat-eos-module.nix
+│   ├── fastfetch/
+│   │   ├── config.jsonc
+│   │   └── fastfetch-red-v8.png
 │   ├── hosts/
 │   │   ├── .template/
 │   │   └── nixos/
@@ -951,6 +954,7 @@ The root files provide the project entry point, installation guidance, contribut
 - `nixos/hosts/nixos/configuration.nix`, `nixos/hosts/nixos/home.nix`, `nixos/flake.nix`, and `nixos/flake.lock`: NixOS modules, Home Manager configuration, flake outputs, and locked inputs.
 - `nixos/easyanticheat-eos-package.nix` and `nixos/easyanticheat-eos-module.nix`: pinned Epic EAC Linux v2 service package and socket-activated NixOS module, enabled only by the signed EAC specialisation.
 - `nixos/mesa-radv-pfp.nix`: SHA-256-pinned Mesa 26.3.1 package with the custom RADV PFP_SYNC_ME restoration for both 64-bit and 32-bit system graphics; `nixos/lsfg-vk-v2.nix`: pinned LSFG-VK v2 package; `nixos/mako-renderer.nix`: MAKO Renderer package; `nixos/helium.nix`: hash-pinned Helium AppImage package; `nixos/kernel-manager.nix` and `nixos/kernel-manager.cpp`: native Qt 6 Kernel Manager application.
+- `nixos/fastfetch/config.jsonc` and `nixos/fastfetch/fastfetch-red-v8.png`: the red Kitty-direct Fastfetch profile and its logo, linked into `~/.config/fastfetch/` by Home Manager and staged/backed up by the installer.
 - `scripts/apply-radv-pfp.py` is the shared Mesa source-transform helper used by the Nix derivation and `scripts/test-radv-config.py`; the regression suite verifies insertion and fail-closed behavior against temporary source fixtures.
 - `nixos/hosts/nixos/hooks/qemu` and `vm-xml/win10.xml`: VFIO handoff hook and Windows guest template.
 - `scripts/optiscaler_manager.py` and `scripts/test-optiscaler-manager.py`: optional per-game manager and its offline regression suite; see [the manager guide](docs/OPTISCALER-MANAGER.md).
