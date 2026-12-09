@@ -247,12 +247,32 @@ healthy.
 
 ## Host file share and the Windows 11 template
 
-Both VM templates mount the host directory `/mnt/media/win-share` in the guest
-as a read-only virtiofs share (`host-share`). This is the fast path for game
-installers, save files, and ISO handoffs: no 9p/SMB overhead, and the
-validator enforces the `<readonly/>` element so the guest can never write host
-files. Windows needs the virtio-fs driver from the VirtIO driver ISO once;
-after that the share appears as a read-only drive.
+The Win10 template exposes five separate VirtIOFS shares. Their
+read/write policy is per share; do not treat the whole Win10 export as
+read-only.
+
+### Windows 10 VirtIOFS share permissions
+
+| Guest tag | Host source | XML access |
+|---|---|---|
+| `host-share` | `/mnt/media/win-share` | Read/write |
+| `home-localhost` | `/home/localhost` | Read/write |
+| `etc-root` | `/etc` | Read-only |
+| `etc-nixos` | `/etc/nixos` | Read/write |
+| `nix-store` | `/nix/store` | Read-only |
+
+“Read/write” means the XML does not set `<readonly/>`; effective writes
+remain subject to host filesystem ownership and ACLs. The writable home and
+NixOS configuration shares expose host data to the guest, so use them only
+with a trusted Windows installation. Windows needs the virtio-fs driver from
+the VirtIO driver ISO before these shares appear in the guest.
+
+### Windows 11 VirtIOFS share permissions
+
+The experimental Win11 template is intentionally different: it exposes only
+`host-share` (`/mnt/media/win-share`) and declares `<readonly/>`. That
+share is read-only in the guest. The XML validator checks the tags, source
+paths, and access flags for both templates.
 
 `vm-xml/win11.xml` exists for the post-ESU Windows migration: the same
 GPU-passthrough topology with the MS-keys Secure Boot OVMF firmware, SMM, and

@@ -2030,9 +2030,43 @@ expected_win10_share_policy = {
     "etc-nixos": ("/etc/nixos", False),
     "nix-store": ("/nix/store", True),
 }
+
+
+def documented_virtiofs_policy(document: str, heading: str) -> list[tuple[str, str, bool]]:
+    """Read the guest tag/source/access rows from a named VirtIOFS Markdown table."""
+    if heading not in document:
+        return []
+    section = document.split(heading, 1)[1].split("\n### ", 1)[0]
+    rows = re.findall(
+        r"^\|\s*`([^`]+)`\s*\|\s*`([^`]+)`\s*\|\s*(Read/write|Read-only)\s*\|$",
+        section,
+        flags=re.IGNORECASE | re.MULTILINE,
+    )
+    return [
+        (tag, source, access.lower() == "read-only")
+        for tag, source, access in rows
+    ]
+
+
+gaming_win10_share_rows = documented_virtiofs_policy(
+    GAMING_DOC, "### Windows 10 VirtIOFS share permissions"
+)
+gaming_win11_share_rows = documented_virtiofs_policy(
+    GAMING_DOC, "### Windows 11 VirtIOFS share permissions"
+)
+gaming_win10_share_policy = {
+    tag: (source, read_only) for tag, source, read_only in gaming_win10_share_rows
+}
+gaming_win11_share_policy = {
+    tag: (source, read_only) for tag, source, read_only in gaming_win11_share_rows
+}
 require(
     win10_share_policy == expected_win10_share_policy
     and win11_share_policy == {"host-share": ("/mnt/media/win-share", True)}
+    and len(gaming_win10_share_rows) == len(gaming_win10_share_policy) == 5
+    and gaming_win10_share_policy == win10_share_policy
+    and len(gaming_win11_share_rows) == len(gaming_win11_share_policy) == 1
+    and gaming_win11_share_policy == win11_share_policy
     and "virtualisation.libvirtd.qemu.vhostUserPackages = [" in CONFIG
     and "pkgs.virtiofsd" in CONFIG
     and '"d /mnt/media/win-share 0755 root root -"' in CONFIG
@@ -2041,9 +2075,8 @@ require(
     and "nix-store" in README
     and "read-write" in README
     and "read-only" in README
-    and "virtualisation.libvirtd.qemu.vhostUserPackages" in README
-    and "/mnt/media/win-share" in GAMING_DOC,
-    "Win10 five-share and Win11 read-only VirtIOFS contracts must match the host daemon configuration and docs",
+    and "virtualisation.libvirtd.qemu.vhostUserPackages" in README,
+    "Win10/Win11 VirtIOFS documentation tables must exactly match both XML share policies and the host daemon configuration",
 )
 require(
     "services.usbguard = {" in CONFIG
