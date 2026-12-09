@@ -2624,7 +2624,7 @@ test_files_in_normal_ci = [
     if path.relative_to(ROOT).as_posix() in CHECK_WORKFLOW
 ]
 require(
-    len(test_files) == 26
+    len(test_files) == 27
     and len(test_files_in_normal_ci) == len(test_files)
     and "**64 matching unique literal paths**" in MIGRATION_GUIDE
     and f"the {len(test_files)} `scripts/test-*` files run by normal" in MIGRATION_GUIDE,
