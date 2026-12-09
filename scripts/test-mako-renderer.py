@@ -96,15 +96,18 @@ require("MAKO Renderer integration" in CHANGELOG,
         "Unreleased changelog must record the MAKO integration")
 
 require("python3 scripts/test-mako-renderer.py" in WORKFLOW
-        and "Build system Mesa/RADV ABIs and pinned gaming packages" in WORKFLOW
-        and ".#mesa-radv .#mesa-radv-32" in WORKFLOW
-        and ".#mako-renderer" in WORKFLOW
-        and ".#helium" in WORKFLOW
-        and ".#kernel-manager" in WORKFLOW,
-        "normal CI must run MAKO integration checks and build both Mesa/RADV ABIs plus the pinned gaming packages")
+        and "Evaluate pinned package derivations without compiling them" in WORKFLOW
+        and "'.#packages.x86_64-linux.mesa-radv.drvPath'" in WORKFLOW
+        and "'.#packages.x86_64-linux.mesa-radv-32.drvPath'" in WORKFLOW
+        and "'.#packages.x86_64-linux.mako-renderer.drvPath'" in WORKFLOW
+        and "'.#packages.x86_64-linux.helium.drvPath'" in WORKFLOW
+        and "'.#packages.x86_64-linux.kernel-manager.drvPath'" in WORKFLOW
+        and not any(line.lstrip().startswith("nix build ") for line in WORKFLOW.splitlines()),
+        "normal CI must run MAKO integration checks and evaluate both Mesa/RADV ABIs plus pinned gaming-package derivations without compiling them")
 require("python3 scripts/test-mako-renderer.py" in CONTRIBUTING
-        and ".#mako-renderer" in CONTRIBUTING,
-        "contributor validation instructions must include the MAKO test and build")
+        and ".#mako-renderer" in CONTRIBUTING
+        and "Targeted `nix build` commands remain optional" in CONTRIBUTING,
+        "contributor validation instructions must include the MAKO test and optional targeted build")
 require("mako-renderer.nix" in README and "helium.nix" in README and README.count("for file in hosts/nixos/configuration.nix hosts/nixos/home.nix hosts/nixos/host-settings.nix flake.nix flake.lock lsfg-vk-v2.nix mesa-radv-pfp.nix mako-renderer.nix helium.nix kernel-manager.nix kernel-manager.cpp easyanticheat-eos-module.nix easyanticheat-eos-package.nix; do") == 2,
         "README manual deployment loops must copy MAKO, Helium, and Qt Kernel Manager package sources")
 
