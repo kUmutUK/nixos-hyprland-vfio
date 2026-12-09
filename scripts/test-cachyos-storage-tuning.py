@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Regression checks for the CachyOS storage I/O policy port."""
+"""Regression checks for the CachyOS storage and memory policy port."""
 
 from __future__ import annotations
 
@@ -14,6 +14,21 @@ def require(condition: bool, message: str) -> None:
     if not condition:
         raise SystemExit(f"FAIL: {message}")
     print(f"PASS: {message}")
+
+
+for setting in (
+    '"vm.swappiness" = 100;',
+    '"vm.vfs_cache_pressure" = 50;',
+    '"vm.dirty_background_ratio" = 3;',
+    '"vm.dirty_ratio" = 10;',
+    '"vm.page-cluster" = 0;',
+):
+    require(setting in CONFIG, f"host memory policy includes {setting}")
+
+require(
+    "Leave vm.swappiness at the kernel/NixOS default" not in CONFIG,
+    "the old implicit swappiness policy is not left contradictory",
+)
 
 
 marker = "services.udev.extraRules = ''"
