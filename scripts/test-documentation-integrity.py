@@ -1666,7 +1666,8 @@ require(
     "GameMode D-Bus transitions must asynchronously refresh the live-wallpaper watchdog only when a monitor is configured",
 )
 hypridle_start = HOME_NIX.index("listener = [")
-hypridle_listeners = HOME_NIX[hypridle_start:HOME_NIX.index("\n      ];", hypridle_start)]
+hypridle_end = HOME_NIX.index("\n  */", hypridle_start)
+hypridle_listeners = HOME_NIX[hypridle_start:hypridle_end]
 
 
 def hypridle_listener_timeout(command: str) -> tuple[int, int] | None:
