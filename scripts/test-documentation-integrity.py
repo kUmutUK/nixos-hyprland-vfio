@@ -441,7 +441,7 @@ require(
     and "enableRootSlice = true;" in CONFIG
     and "enableUserSlices = true;" in CONFIG
     and '"zswap.enabled=0"' in CONFIG
-    and '"vm.swappiness" =' not in CONFIG
+    and '"vm.swappiness" = 100;' in CONFIG
     and "systemd.services.NetworkManager-wait-online.enable = false;" in CONFIG,
     "NixOS performance configuration must limit x86-64-v3 to the kernel while retaining BPF-Land, oomd, no-ZSwap, default-swappiness, and local-boot choices from the guide",
 )
@@ -2659,10 +2659,10 @@ test_files_in_normal_ci = [
     if path.relative_to(ROOT).as_posix() in CHECK_WORKFLOW
 ]
 require(
-    len(test_files) == 26
+    len(test_files) == 27
     and len(test_files_in_normal_ci) == len(test_files)
     and "**64 matching unique literal paths**" in MIGRATION_GUIDE
-    and f"the {len(test_files)} `scripts/test-*` files run by normal" in MIGRATION_GUIDE,
+    and f"the {len(test_files)} `scripts/test-*` files run by normal" in MIGRATION_GUIDE.lower(),
     "Migration guide must report the 64-path release allowlist and the complete normal-CI regression-test count",
 )
 

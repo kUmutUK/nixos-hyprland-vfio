@@ -148,7 +148,21 @@ cat /sys/block/nvme0n1/queue/scheduler
 ```
 
 Compare both schedulers using the same workload. Keep `none` unless repeated
-measurements on the MP600 CORE XT justify changing the default.
+measurements on the MP600 CORE XT justify changing the default. CachyOS
+Settings 1.4.9 also uses `none` for NVMe, `mq-deadline` for non-rotational
+SATA/eMMC, and `bfq` for rotational disks; the host udev rules follow that
+device-class policy.
+
+### Memory, ZRAM, and writeback policy
+
+The host follows the CachyOS sysctl baseline for its ZRAM-first swap layout:
+`vm.swappiness=100`, `vm.vfs_cache_pressure=50`,
+`vm.page-cluster=0`, `vm.dirty_background_ratio=3`, and
+`vm.dirty_ratio=10`. These tune reclaim and writeback behavior; they are not
+guaranteed FPS increases. ZRAM keeps priority 100 above encrypted disk swap
+(priority 10). Device-specific dirty-page caps apply only to removable media,
+HDDs, SD/eMMC, and USB storage; the internal MP600 NVMe is not capped by those
+rules. Re-test workload latency and memory pressure after changing this policy.
 
 BBRv3 is selected explicitly through the pinned CachyOS kernel derivation.
 This is TCP congestion control, not a CS2 FPS optimization or a change to the

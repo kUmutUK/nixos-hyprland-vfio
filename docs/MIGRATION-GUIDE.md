@@ -54,7 +54,8 @@ paths) with the two new workflows and this guide. Follow-up commit
 `05aa2333b3c004dda7f2b8c6d8e992da9aea94bd` then added five more explicit paths
 (56 → 61) in the November 19 snapshot. The current allowlist has **64 matching unique literal paths**, enforced by `scripts/test-documentation-integrity.py`;
 61 is a historical count, not the current size. The 53 → 56 figure is an earlier
-intermediate snapshot. All offline regression
+intermediate snapshot. The 27 `scripts/test-*` files run by normal push/PR CI are
+all covered by the workflow. All offline regression
 suites that reference repository paths were updated: installer invariants,
 documentation integrity, LSFG-VK v2, MAKO, VM XML (three suites), VM
 diagnostic, VM ISO paths, VFIO hook driver-state, embedded-script extraction,
