@@ -894,7 +894,7 @@ The repeated missing `.ko.BTF.1` failure across two different Rust modules shows
 
 ## Repository map (selected entry points; non-exhaustive)
 
-This is a curated map of selected entry points, not a complete inventory of the 100 tracked files. Use the repository file browser for the full source tree.
+This is a curated map of selected entry points, not a complete inventory of the 101 tracked files. Use the repository file browser for the full source tree.
 
 ```text
 .
@@ -1055,9 +1055,26 @@ Normal push/PR CI runs the archive, installer, VM, VFIO hook, generated Lua, She
 
 ### Maintainer binary cache (Cachix) activation
 
-The project has **two independent manual Cachix publishers**. They share the
+The project has **three independent manual Cachix publishers**. They share the
 same project cache and the GitHub Actions secret `CACHIX_AUTH_TOKEN`, but
 their build targets and publication scopes are deliberately separate.
+
+**System Mesa/RADV packages**
+
+The **Mesa RADV binary cache (manual)** workflow
+(`.github/workflows/cache-mesa-radv.yml`) builds and publishes every declared
+output of the exact 64-bit and 32-bit Mesa packages selected by
+`hardware.graphics.package` and `hardware.graphics.package32`. Before
+building, it verifies that both Flake aliases match the evaluated NixOS
+derivations. It tries the existing Cachix paths first, builds cache misses,
+and publishes both output sets plus runtime closures. A separate verification
+job checks the remote paths after the upload finishes. It is manual and
+restricted to `main`; it does not build or activate the full system.
+
+The Full NixOS System Build consumes the same Cachix endpoint read-only. A
+matching Mesa path can be substituted; a cache miss is still built as part
+of the complete system closure. The publisher does not replace the
+full-system build/release qualification or the target-host Vulkan checks.
 
 **Primary/default daily kernel**
 
