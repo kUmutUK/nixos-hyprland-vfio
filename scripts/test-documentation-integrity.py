@@ -2553,6 +2553,27 @@ require(
     "Kernel Manager GUI and privileged Polkit helper must inspect/update the same fixed deployed Flake",
 )
 require(
+    'if (line == QStringLiteral("__KM_SESSION_READY__"))' in KERNEL_MANAGER_GUI
+    and "if (!isVisible()) {\n                show();\n                raise();\n                activateWindow();\n            }" in KERNEL_MANAGER_GUI
+    and "window.show();" not in KERNEL_MANAGER_GUI
+    and "QCoreApplication::exit(1);" in KERNEL_MANAGER_GUI,
+    "Kernel Manager must stay hidden until Polkit authentication succeeds and exit if startup authorization is cancelled",
+)
+require(
+    'action.id == "org.scx.loader.manage-schedulers"' in CONFIG
+    and 'subject.user == "localhost"' in CONFIG
+    and "subject.local" in CONFIG
+    and "subject.active" in CONFIG
+    and "polkit.Result.YES" in CONFIG
+    and "GameMode's host-profile hooks call scxctl" in CONFIG,
+    "passwordless sched_ext management must be limited to localhost in an active local session",
+)
+require(
+    "hidden app exits without showing the Kernel Manager window" in BTRFS_KERNEL_GUIDE
+    and "does not grant general sudo or passwordless root access" in GAMING_DOC,
+    "Kernel Manager and GameMode guides must document the authentication boundaries",
+)
+require(
     'if [ "$GUEST" = "win11" ]; then' in VFIO_HOOK
     and "prepare|restore)" in VFIO_HOOK
     and "Refusing $ACTION for win11" in VFIO_HOOK
