@@ -81,5 +81,52 @@ class BenchmarkReportTests(unittest.TestCase):
             )
 
 
+    def test_capture_uses_distinct_directories_for_same_timestamp_and_label(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            output_root = root / "benchmarks"
+            bin_dir = root / "bin"
+            bin_dir.mkdir()
+            date_stub = bin_dir / "date"
+            date_stub.write_text(
+                "#!/bin/sh\n"
+                'case "${1:-}" in\n'
+                '  +%Y%m%d-%H%M%S) printf "%s\\n" "20261210-123456" ;;\n'
+                '  --iso-8601=seconds) printf "%s\\n" "2026-12-10T12:34:56+00:00" ;;\n'
+                "  *) exit 99 ;;\n"
+                "esac\n",
+                encoding="utf-8",
+            )
+            os.chmod(date_stub, 0o755)
+
+            env = os.environ.copy()
+            env["BENCHMARK_ROOT"] = str(output_root)
+            env["PATH"] = str(bin_dir) + os.pathsep + env["PATH"]
+            capture = Path(__file__).with_name("benchmark-capture.sh")
+
+            first = subprocess.run(
+                ["bash", str(capture), "same-second"],
+                check=True,
+                capture_output=True,
+                text=True,
+                env=env,
+            )
+            second = subprocess.run(
+                ["bash", str(capture), "same-second"],
+                check=True,
+                capture_output=True,
+                text=True,
+                env=env,
+            )
+
+            folders = sorted(path for path in output_root.iterdir() if path.is_dir())
+            self.assertEqual(len(folders), 2)
+            self.assertNotEqual(folders[0], folders[1])
+            self.assertTrue(all((folder / "system.txt").is_file() for folder in folders))
+            self.assertTrue(all(folder.name.startswith("20261210-123456-same-second.") for folder in folders))
+            self.assertIn("Benchmark captured:", first.stdout)
+            self.assertIn("Benchmark captured:", second.stdout)
+
+
 if __name__ == "__main__":
     unittest.main()

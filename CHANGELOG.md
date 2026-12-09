@@ -4,6 +4,15 @@ This file summarizes notable changes in English. The separate Turkish release-by
 
 ## [Unreleased]
 
+### Reconcile audit findings and current release provenance — 2026-12-10
+
+- Replace stale v1.7.3 publication metadata with the currently served tag/release record and add the published v1.7.4/v1.7.5 provenance, release run IDs, and matching full-system build results.
+- Make the documentation-integrity regression compare recent release source SHAs with the actual local annotated tag targets, so a stale commit/asset record cannot pass merely because an old version tag still exists.
+- Correct the migration guide's test count and CI description, and clarify that the Rofi theme is a manual fallback while Super+A opens Serpantinum.
+- Make benchmark captures allocate a unique output directory even when the same label is captured more than once during the same second; add a fixed-clock regression.
+- Remove the unused, stale `nixos/flake.nix.bak-eac-version` snapshot; it is not imported or referenced by the active Flake.
+- Validation boundary: exact-source Normal CI and target-host checks for this change remain separate. No current-HEAD full-system build or new physical-host VM/GPU result is claimed.
+
 ### Reconcile VM backup source, lock provenance, and CI documentation — 2026-12-09
 
 - Make manual VM backups resolve the unique file-backed Windows `vda` source from the registered inactive libvirt XML when no source path is supplied; keep explicit source overrides and the shared VM lifecycle lock.
@@ -177,7 +186,7 @@ This file summarizes notable changes in English. The separate Turkish release-by
 
 ### Apply the repository analysis reconciliation — 2026-12-04
 
-- Correct the v1.7.3 release record: earlier Release runs #88 (source `4b0cc752be53b688adf8a26bfd47860750a73fb6`) and #89 (source `e0064134560f98a402860afb85b17e7bac39ff3e`, Release ID `469219828`) were removed after duplicate publications. Manual Release run #90 later re-published v1.7.3 from exact tag/source commit `181404f16e11b8b742f7933bcd48bc4b01c18acd` as Release ID `469531435`. The current tag and release are live; GitHub reports its 517,282-byte source ZIP has SHA-256 `ce5af67b05905828580cd0320959b85683a7345344b5dc82daba985bdc3649c8` (not independently re-hashed). This is a documented single-use-policy exception and must not be repeated; future corrections use the next unused version.
+- Preserve the v1.7.3 publication incident as historical provenance: Release runs #88, #89, and #90 were subsequently removed. The currently served v1.7.3 tag/release is Release run #97, GitHub Release ID `470432324`, from tag/source commit `0700517d1f0f02911377513e35df35ba6822e068`; its ZIP metadata is recorded in the published v1.7.3 section below. The deleted publications remain documented single-use-policy exceptions, not precedent.
 - Stop hard-coding the current published release in RELEASING.md and CONTRIBUTING.md: the version-specific latest-release sentence is replaced by the v1.7.3 incident record, and CONTRIBUTING's 30 November snapshot is relabelled as a dated historical snapshot that points to the live GitHub Releases page, matching the existing INSTALLATION policy.
 - Align README's installer wording with the attestation record: no end-to-end run of `install.sh` is recorded for current `main`; the only target-host validation on record is the maintainer attestations for the re-published v1.6.0 source (Releases #52/#54) without committed transcripts.
 - Rename the white plus cursor derivation to `nixos-solid-white-plus-cursor` and correct its stale solid-black comment; the glyph has been `#FFFFFF` since the single-color white cursor change.
@@ -867,17 +876,46 @@ No VM, flake input, UUID, or installer change; this is a host-desktop (Home Mana
 - H1 is already corrected in the archived [1.2.2] entry and dated preface: pinned Nixpkgs defines Hyprland `0.56.2` / hyprlock `0.9.6`; `0.54.3 / 0.9.5` is marked as the incorrect earlier statement. H3 and H4 remain documented historical anomalies; no old release description is rewritten and no missing Build #14 event is inferred.
 - **Second reconciliation CI failure:** Nix Flake Check [#1383](https://github.com/kUmutUK/nixos-hyprland-vfio/actions/runs/42998196145) failed on `36c13be1558d70822edf9432fe6cca3507f6d8e5` at the documentation-integrity assertion `README must distinguish the immutable v1.5.0 release ZIP from later main-branch documentation`. Commit `edf78e8` restored `The v1.5.0 asset will not be rewritten`; [#1384](https://github.com/kUmutUK/nixos-hyprland-vfio/actions/runs/42998456098) then passed on exact commit `edf78e8559a289dda5da01467ce0082da2c38188`.
 
-## [v1.7.3] - 2026-12-04
+## [v1.7.5] - 2026-12-06
 
 ### Release and source provenance
 
-- **Published release:** Release run #90 on 4 December 2026 published v1.7.3 from exact tag/source commit `181404f16e11b8b742f7933bcd48bc4b01c18acd` as GitHub Release ID `469531435`. GitHub records the canonical source ZIP as 517,282 bytes with SHA-256 `ce5af67b05905828580cd0320959b85683a7345344b5dc82daba985bdc3649c8` (GitHub-reported; not independently downloaded and re-hashed).
-- **Publication history:** Release run #88 from `4b0cc752be53b688adf8a26bfd47860750a73fb6` and Release run #89 from `e0064134560f98a402860afb85b17e7bac39ff3e` (Release ID `469219828`) were earlier v1.7.3 publications that were removed. Run #90 subsequently re-published the same version; the currently served tag and release reflect run #90. This is a documented single-use-policy exception, not a precedent: do not recreate or re-publish this version again. Future corrections must use the next unused version.
+- **Published release:** Release run #99 on 6 December 2026 published v1.7.5 as GitHub Release ID `471423519` from exact tag/source commit `7366043c7a00c62893834b5e2192ac497a7c4cf4`.
+- **Full-system build:** Build #31 [run](https://github.com/kUmutUK/nixos-hyprland-vfio/actions/runs/47661158008) succeeded on that exact commit.
+- GitHub records the canonical source ZIP as 539,342 bytes with SHA-256 `6a5eba53b06a6c14b6fe282ec710b2282649ae0f67133254175dcdffb2dec315` (GitHub-reported; not independently downloaded and re-hashed).
 
 ### Highlights
 
-- Build the daily SCX and official EAC UKIs at bootloader-hook runtime to break the NixOS toplevel/UKI derivation cycle.
-- Evaluate both UKI derivations and the complete NixOS toplevel in the normal CI gate; retain matching kernel, initrd, command line, signatures, stable EFI names, and daily-default selection.
+- Harden VM backup isolation and coordinate backups with the VFIO VM lifecycle lock.
+- Improve VFIO health/disk discovery, preserve canonical executable modes, and align desktop profile/notification integrations.
+- Refine Hyprland window/workspace animations and the solid black cursor theme.
+
+## [v1.7.4] - 2026-12-06
+
+### Release and source provenance
+
+- **Published release:** Release run #98 on 6 December 2026 published v1.7.4 as GitHub Release ID `471070266` from exact tag/source commit `6448104daf23f12f02b582b44f882b450f3ae69d`.
+- **Full-system build:** Build #30 [run](https://github.com/kUmutUK/nixos-hyprland-vfio/actions/runs/47571443888) succeeded on that exact commit.
+- GitHub records the canonical source ZIP as 528,345 bytes with SHA-256 `601007559a229865b1b93027e3c77530614c2b8a117c15e22bd4713b479c5135` (GitHub-reported; not independently downloaded and re-hashed).
+
+### Highlights
+
+- Pin and verify the Serpantinum Gamma 2.7.2 vendor source.
+- Preserve generation-paired daily SCX and EAC boot paths while building UKI outputs at runtime to avoid the NixOS toplevel derivation cycle.
+- Reconcile release, installer, and desktop documentation with the active source.
+
+## [v1.7.3] - 2026-12-05
+
+### Release and source provenance
+
+- **Published release:** Release run #97 on 5 December 2026 published v1.7.3 as GitHub Release ID `470432324` from exact tag/source commit `0700517d1f0f02911377513e35df35ba6822e068`.
+- GitHub records the canonical source ZIP as 525,100 bytes with SHA-256 `96fa114fd795bf136acf179b068d786fb79fb25277c7185895a53344348e0d6b` (GitHub-reported; not independently downloaded and re-hashed).
+- **Publication history:** earlier v1.7.3 publications from Release runs #88, #89, and #90 were removed. The currently served tag/release is run #97 and Release ID `470432324`; the earlier Release #90 record is historical, not the active provenance. This duplicate-publication sequence remains a single-use-policy exception, not a precedent.
+
+### Highlights
+
+- Build the daily SCX and official EAC boot artifacts at bootloader-hook runtime to break the NixOS toplevel/UKI derivation cycle.
+- Evaluate the daily and EAC boot dependency paths in normal CI while preserving matching kernel, initrd, command line, signatures, stable EFI names, and daily-default selection.
 
 ## [v1.7.2] - 2026-12-04
 

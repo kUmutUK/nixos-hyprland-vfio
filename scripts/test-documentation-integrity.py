@@ -2730,7 +2730,9 @@ require(
 )
 
 expected_release_records = {
-    "v1.7.3": ("181404f16e11b8b742f7933bcd48bc4b01c18acd", "ce5af67b05905828580cd0320959b85683a7345344b5dc82daba985bdc3649c8"),
+    "v1.7.5": ("7366043c7a00c62893834b5e2192ac497a7c4cf4", "6a5eba53b06a6c14b6fe282ec710b2282649ae0f67133254175dcdffb2dec315"),
+    "v1.7.4": ("6448104daf23f12f02b582b44f882b450f3ae69d", "601007559a229865b1b93027e3c77530614c2b8a117c15e22bd4713b479c5135"),
+    "v1.7.3": ("0700517d1f0f02911377513e35df35ba6822e068", "96fa114fd795bf136acf179b068d786fb79fb25277c7185895a53344348e0d6b"),
     "v1.7.2": ("8894a8480044c28e331a1816e8589a2e95b076e4", "1993ae57680b3b338737e3e17ad3bc2bf2f959a084c9b2fc0f73c657ceba75c0"),
     "v1.7.1": ("8a3efc1aa5a56cb3f6c5875e2f4546a496f544b6", "06a45d40238c65029553cb85a813848a6afe4656376585f1c5eb8beafa404b86"),
     "v1.7.0": ("e2dd90d025312c4467728e40cb55a750b8dcb6db", "b1bfa96dfbecada0b2f992d96fe8f436fa33405a1ab9d3764a05f9b4a3bb21e6"),
@@ -2741,37 +2743,70 @@ expected_release_records = {
     "v1.6.5": ("4d8f2fad6a6a058a9afd2d67c465749e54b0424d", "ea49cc61f77ce4655aed9924096e3ea456d5d3fb6b5c5be06cd42c6ffa8f3ed1"),
     "v1.6.4": ("b0e33d963ce4996104e1414cdce60c57fdebeebf", "f3d634da6d8f53c1c8f74126764a7fe5bcc64292505140387e235bf168960719"),
 }
-# Runs #88 and #89 published and removed earlier v1.7.3 instances.
-# Release run #90 re-published the currently active tag/release; validate its
-# exact source commit and GitHub-reported source ZIP digest below.
-release_index = CHANGELOG.find("## [v1.7.3] - 2026-12-04")
-older_release_index = CHANGELOG.find("## [v1.6.3] - 2026-11-26")
-require(
-    release_index >= 0
-    and older_release_index > release_index
-    and all(f"## [{version}]" in CHANGELOG and source_sha in CHANGELOG and zip_sha in CHANGELOG
-            for version, (source_sha, zip_sha) in expected_release_records.items()),
-    "Changelog must include exact provenance for every published release from v1.6.4 through v1.7.3",
-)
 
-published_section = CHANGELOG[release_index:CHANGELOG.find("## [v1.7.2] - 2026-12-04")]
-require(
-    "Release run #90" in published_section
-    and "469531435" in published_section
-    and expected_release_records["v1.7.3"][0] in published_section
-    and expected_release_records["v1.7.3"][1] in published_section
-    and "517,282 bytes" in published_section,
-    "The active v1.7.3 section must record Release #90 and its exact source/ZIP provenance",
-)
+recent_release_records = {
+    "v1.7.5": {"date": "2026-12-06", "release_run": "Release run #99", "release_id": "471423519", "asset_size": "539,342 bytes", "full_build": "Build #31"},
+    "v1.7.4": {"date": "2026-12-06", "release_run": "Release run #98", "release_id": "471070266", "asset_size": "528,345 bytes", "full_build": "Build #30"},
+    "v1.7.3": {"date": "2026-12-05", "release_run": "Release run #97", "release_id": "470432324", "asset_size": "525,100 bytes", "full_build": ""},
+}
 
 require(
-    "The latest published release is" not in RELEASING
-    and "Release ID `469531435`" in RELEASING
-    and expected_release_records["v1.7.3"][0] in RELEASING
-    and expected_release_records["v1.7.3"][1] in RELEASING,
-    "RELEASING must use the dynamic latest-release link and document the active v1.7.3 provenance",
+    all(f"## [{version}]" in CHANGELOG and source_sha in CHANGELOG and zip_sha in CHANGELOG
+        for version, (source_sha, zip_sha) in expected_release_records.items()),
+    "Changelog must include exact source and ZIP provenance for every published release from v1.6.4 through v1.7.5",
 )
 
+def changelog_release_section(version: str) -> str:
+    start = CHANGELOG.find(f"## [{version}]")
+    if start < 0:
+        return ""
+    next_start = CHANGELOG.find("\n## [", start + 1)
+    return CHANGELOG[start:next_start] if next_start >= 0 else CHANGELOG[start:]
+
+
+recent_order = ["v1.7.5", "v1.7.4", "v1.7.3"]
+recent_positions = [CHANGELOG.find(f"## [{version}]") for version in recent_order]
+require(
+    all(position >= 0 for position in recent_positions)
+    and recent_positions == sorted(recent_positions)
+    and CHANGELOG.find("## [v1.7.2]") > recent_positions[-1],
+    "Changelog must list current published versions in descending semantic-version order",
+)
+
+for version, metadata in recent_release_records.items():
+    section = changelog_release_section(version)
+    source_sha, zip_sha = expected_release_records[version]
+    require(
+        f"] - {metadata['date']}" in section
+        and metadata["release_run"] in section
+        and metadata["release_id"] in section
+        and source_sha in section
+        and zip_sha in section
+        and metadata["asset_size"] in section
+        and (not metadata["full_build"] or metadata["full_build"] in section),
+        f"Changelog {version} section must match live tag/release source, ID, date, ZIP metadata, and recorded build",
+    )
+
+require(
+    "earlier v1.7.3 publications from Release runs #88, #89, and #90 were removed" in changelog_release_section("v1.7.3")
+    and "currently served tag/release is run #97" in changelog_release_section("v1.7.3"),
+    "Changelog must keep removed v1.7.3 publication history separate from the active run #97 release",
+)
+
+require(
+    "Release ID `471423519`" in RELEASING
+    and "Release ID `471070266`" in RELEASING
+    and "Release ID `470432324`" in RELEASING
+    and all(source_sha in RELEASING and zip_sha in RELEASING
+            for version, (source_sha, zip_sha) in expected_release_records.items()
+            if version in recent_release_records),
+    "RELEASING must record current published release IDs and exact source/ZIP digests",
+)
+
+recent_release_source_commits = {
+    version: expected_release_records[version][0]
+    for version in recent_release_records
+}
 
 # Guard against release records that reference tags the repository does not actually have.
 # Skipped in archive-only runs (for example the extracted source-ZIP regression), which
@@ -2794,6 +2829,20 @@ if (ROOT / ".git").exists():
         require(
             all(version in _tags for version in expected_release_records),
             "Every published-release changelog record must reference an existing local Git tag",
+        )
+    for version, expected_sha in recent_release_source_commits.items():
+        try:
+            tag_commit = subprocess.run(
+                ["git", "-C", str(ROOT), "rev-parse", "--verify", f"{version}^{{commit}}"],
+                capture_output=True,
+                text=True,
+                check=True,
+            ).stdout.strip()
+        except (OSError, subprocess.CalledProcessError):
+            tag_commit = ""
+        require(
+            tag_commit == expected_sha,
+            f"{version} changelog source SHA must equal the commit targeted by the annotated Git tag",
         )
 
 require(

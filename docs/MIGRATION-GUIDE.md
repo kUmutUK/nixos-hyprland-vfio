@@ -136,13 +136,14 @@ path is intentionally absent).
 
 ## Post-merge validation sequence
 
-1. Push to `main` and let **Normal CI** run on the exact merge commit. All 27
-   workflow-defined steps must pass. The Nix evaluation steps
-   (`nix flake check --no-build`, generated-Lua `luac -p`, LSFG-VK/MAKO
-   derivation-path evaluation, statix/deadnix, nixfmt) are the fast gate for the
-   moved files; Normal CI does not compile the LSFG-VK or MAKO package outputs.
-   Actual package and complete-system compilation belongs to the separate
-   Full NixOS System Build workflow.
+1. Push to `main` and let **Normal CI** pass on the exact merge commit.
+   The workflow runs the repository's 27 `scripts/test-*` regression files,
+   NixOS/EAC configuration evaluation, generated-Lua `luac -p`, selected
+   selected LSFG-VK/MAKO package derivation-path evaluation, ShellCheck,
+   Actionlint, nixfmt, statix, and deadnix. It does not compile package outputs
+   or the complete
+   system toplevel. Actual package and complete-system compilation belongs
+   to the separate Full NixOS System Build workflow.
 2. Trigger the **Full NixOS System Build** workflow on the merge commit. Every
    moved path is a pending-build path, so a release before this build requires
    the manual `target_host_validated` attestation; the normal path is to wait
@@ -159,7 +160,7 @@ path is intentionally absent).
 
 - The `nix develop`-based checks (nixfmt, statix, deadnix, Lua validation)
   could not run in the environment where this change was prepared (no Nix).
-  All offline regression suites (the 26 `scripts/test-*` files run by normal
+  All offline regression suites (the 27 `scripts/test-*` files run by normal
   CI) pass; the Nix-side gates run in CI.
 - `install.sh` remains experimental. Release #52 accepted a maintainer
   `TARGET_HOST_VALIDATED=true` declaration for exact v1.6.0 tag commit

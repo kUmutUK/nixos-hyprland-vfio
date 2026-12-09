@@ -11,8 +11,10 @@ fi
 
 ROOT="${BENCHMARK_ROOT:-$HOME/Documents/benchmarks}"
 STAMP="$(date +%Y%m%d-%H%M%S)"
-OUT="$ROOT/$STAMP-$LABEL"
-mkdir -p "$OUT"
+mkdir -p -- "$ROOT"
+# A timestamp and label are not unique: two captures can start in the same
+# second. mktemp atomically reserves a fresh directory instead of reusing one.
+OUT="$(mktemp -d -- "$ROOT/$STAMP-$LABEL.XXXXXX")"
 META="$OUT/system.txt"
 
 {
