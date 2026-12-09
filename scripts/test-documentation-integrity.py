@@ -2566,7 +2566,7 @@ require(
     and "GameMode's per-user daemon runs host-profile -> scxctl" in CONFIG
     and "subject.local" not in CONFIG
     and "subject.active" not in CONFIG,
-    "passwordless sched_ext management must be limited to localhost in an active local session",
+    "sched_ext management without authentication must be limited to localhost and its dedicated Polkit action",
 )
 require(
     "hidden app exits without showing the Kernel Manager window" in BTRFS_KERNEL_GUIDE
