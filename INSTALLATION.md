@@ -1221,22 +1221,8 @@ VM only after the first successful boot.
 > filter in `nixos/hosts/nixos/hooks/qemu` (`TARGET_VM="win10"`) never matches, so the GPU is **never**
 > bound to `vfio-pci`. In other words, the VFIO flow does not run at all.
 >
-> **USB keyboard/mouse IDs:** the default XML actively passes through USB devices `1532:0098`
-> and `05ac:024f`; the installer does not detect these IDs automatically. Verify with
-> `lsusb -nn` that both IDs belong to the devices you intend to pass through. If either is
-> wrong, edit the source template `$REPO/vm-xml/win10.xml` before creating a new deployed XML.
-> If `/var/lib/libvirt/win10.xml` already exists, edit the deployed file instead; editing only
-> the source template does not update an existing VM definition. Then re-define the active file
-> with `sudo virsh define /var/lib/libvirt/win10.xml`. The template declares four USB
-> `<hostdev>` entries in total: these two required devices (Razer mouse `1532:0098`, Apple
-> keyboard `05ac:024f`) plus two optional passthrough slots for `12d1:107d` (Huawei USB
-> composite device) and `18d1:d00d` (Google ADB/Fastboot device).
-> Both optional entries are active XML elements with `startupPolicy='optional'` on
-> their `<source>` elements. libvirt may skip an optional device when it is absent;
-> they are not commented out and do not need to be removed solely because a device
-> is disconnected. Check `lsusb -nn` to identify the device before using it, and keep
-> the two required keyboard/mouse passthrough entries unless intentionally changing
-> the host input design.
+> **USB keyboard/mouse passthrough:** the checked-in Win10 template has two required USB devices using source `bus/device` addresses. On the reference host, `bus=1 device=2` is the Razer mouse (`1532:0098`) and `bus=1 device=3` is the Apple keyboard (`05ac:024f`). These host addresses can change after re-enumeration and are not portable to other machines. Verify each device with `lsusb -d 1532:0098`, `lsusb -d 05ac:024f`, and `lsusb -nn`; compare the resulting `Bus` and `Device` columns with the `<source><address bus='...' device='...'/></source>` entries before defining the VM.
+> If either source address no longer points to the intended device, update the source template `$REPO/vm-xml/win10.xml` before creating a new deployed XML. If `/var/lib/libvirt/win10.xml` already exists, update the deployed definition instead; editing only the source template does not update an existing VM. Re-define the active file with `sudo virsh define /var/lib/libvirt/win10.xml` only while the VM is shut off. The current Win10 template has exactly two required USB hostdev entries and no optional entries. Any extra removable device must set `startupPolicy='optional'` on its `<source>` element so libvirt can skip it when absent. The experimental Win11 XML uses the two required VID/PID entries plus optional `12d1:107d` and `18d1:d00d` devices; it remains unbooted.
 >
 > **Other fixed VM parameters in the template:** the domain uses 6 vCPUs, 16,777,216 KiB
 > (16 GiB) of memory, an emulated TPM 2.0 (`tpm-crb`) with an `emulator` backend, UEFI/OVMF
@@ -1254,20 +1240,25 @@ VM only after the first successful boot.
 > **Check ISO prerequisites before defining or starting the VM.** The default XML expects
 > `Win10_22H2_English_x64v1.iso` and `virtio-win-0.1.285.iso` under
 > `/mnt/media/` in the checked-in reference-host template. The Windows primary disk (`vda`)
-> also points to `/mnt/media/win10new.qcow2`; all three paths are host-specific. Confirm that
-> the files exist at the exact paths shown by the deployed XML, or deliberately edit the XML
-> source paths before defining the VM. The fresh-VM bootstrap auto-creates only
-> `/var/lib/libvirt/images/win10new.qcow2`; it does not relocate the template's `/mnt/media`
-> disk or ISO paths automatically.
+> points to `/var/lib/libvirt/images/win10new.qcow2`, which is also the canonical path the
+> fresh-VM bootstrap creates for a genuinely new VM. Confirm that the disk path and both ISO
+> paths match the deployed XML before defining the VM. The bootstrap does not download or
+> copy the Windows/VirtIO ISO files into `/mnt/media`; place them there or deliberately edit
+> the deployed XML's CD-ROM source paths.
 > The Windows 11 template (`vm-xml/win11.xml`) follows the same rule with its own
 > host-specific paths: `/mnt/media/win11.qcow2` and `/mnt/media/Win11_24H2_English_x64.iso`
 > (create the disk with `qemu-img create` and download the ISO yourself; the bootstrap
 > helper only manages the win10 default). The current QEMU hook explicitly refuses
 > win11 prepare/restore, so do not define or start this template as a GPU-passthrough VM
 > until per-guest hook state and the host recovery lifecycle are implemented and tested.
-> Both templates also expect the virtiofs share
-> directory `/mnt/media/win-share` to exist; a tmpfiles rule creates it at boot when
-> missing.
+> The active Windows 10 XML defines five VirtIOFS tags: `host-share` (`/mnt/media/win-share`, read/write),
+> `home-localhost` (`/home/localhost`, read/write), `etc-root` (`/etc`, read-only),
+> `etc-nixos` (`/etc/nixos`, read/write), and `nix-store` (`/nix/store`, read-only).
+> Windows 11 currently has only the read-only `host-share` entry and remains an
+> unbooted template. The tmpfiles rule creates `/mnt/media/win-share` at boot when
+> it is missing; the other host paths must already exist. The two writable Windows 10
+> shares expose the home directory and NixOS checkout to the guest, so use them only
+> with a trusted guest.
 > A missing Windows or VirtIO ISO prevents the VM from starting or completing Windows setup. The third SATA CD-ROM (`sdd`) is intentionally an empty tray for optional NixOS installation media; it is not a required path until you insert an ISO. The command block below runs `scripts/check-vm-iso-paths.py` against the staged XML before creating a VM disk and before `virsh define`; it checks file-backed CD-ROM source paths and accepts the unused empty tray.
 >
 > Regression test: run `bash -n scripts/test-manual-vm-bootstrap.sh && bash scripts/test-manual-vm-bootstrap.sh` from the repository root. It exercises missing-ISO retry, failed/partial disk creation, orphan-disk refusal, safe rollback when another process creates the final XML path concurrently, and successful bootstrap using isolated temporary paths and mocked libvirt/qemu-img/mv commands.
@@ -1401,15 +1392,13 @@ if [ "$EXISTING_VM_XML" -eq 1 ]; then
   echo "Verify that the configured libvirt/QEMU service can read and write this file before starting the VM."
 else
   # Only auto-create the reviewed default disk for a genuinely new deployment.
-  # The checked-in template's vda path (/mnt/media/win10new.qcow2) is host-specific
-  # and intentionally NOT auto-created: /mnt/media must already hold the Windows
-  # disk on the reference host. For a genuinely new VM that keeps the template's
-  # /mnt/media path, create that directory tree and disk yourself BEFORE this
-  # step (e.g. sudo mkdir -p /mnt/media && sudo qemu-img create -f qcow2
-  # /mnt/media/win10new.qcow2 120G && sudo chown qemu-libvirtd:qemu-libvirtd
-  # /mnt/media/win10new.qcow2), or edit the template's <source file='...'> path in
-  # $REPO/vm-xml/win10.xml first so DISK_PATH equals the default below. The
-  # bootstrap refuses to guess the size or ownership of a non-default disk path.
+  # The checked-in template's vda path is the canonical default:
+  # /var/lib/libvirt/images/win10new.qcow2. For a genuinely new VM the
+  # bootstrap creates this path after validating the reviewed XML. For an
+  # existing VM it requires the original disk file and never replaces it.
+  # If you deliberately change vda to a non-default path, create and own that
+  # disk yourself, then verify DISK_PATH before running the bootstrap. The
+  # helper refuses to guess the size or ownership of custom disk paths.
   if [ "$DISK_PATH" != "/var/lib/libvirt/images/win10new.qcow2" ]; then
     echo "ERROR: New XML references a non-default disk path: $DISK_PATH" >&2
     echo "Create/configure that disk manually first (see the note above this gate), or edit the template's disk path; refusing to guess." >&2
@@ -1502,9 +1491,11 @@ only for startup troubleshooting; it is not a permanent gaming configuration.
 >   --allow-custom-usb-ids
 > ```
 >
-> `--allow-custom-usb-ids` permits local vendor/product IDs for the two required (non-optional)
-> USB passthrough entries. It still requires exactly two required entries, numeric and unique IDs,
-> and allows additional USB entries only when their `<source>` sets `startupPolicy='optional'`.
+> `--allow-custom-usb-ids` permits local vendor/product values when the XML uses VID/PID-based
+> source addressing. The checked-in Win10 template uses numeric host `bus/device` source addresses;
+> the experimental Win11 template uses VID/PID sources. Both templates require two USB hostdevs;
+> Win11 additionally contains two optional VID/PID entries. Extra devices are accepted only when
+> their `<source>` sets `startupPolicy='optional'`.
 > The test compares PCI addresses and other XML invariants; it cannot prove that a PCI address
 > identifies the correct physical device.
 > `/etc/nixos/nixos/hosts/nixos/hooks/qemu` is the source hook, not necessarily the currently active generated

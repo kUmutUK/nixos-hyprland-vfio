@@ -331,24 +331,25 @@ OpenSSH is enabled on TCP port 22 and the host firewall allows that port, but pa
 
 ## Preparing and starting the VM
 
-The VM domain is named `win10`. In the checked-in `vm-xml/win10.xml`, the Windows system disk is the machine-specific file `/mnt/media/win10new.qcow2`, exposed as VirtIO `vda` with boot priority 1. The optional NixOS test disk is `/var/lib/libvirt/images/nixos-test.qcow2`, exposed as VirtIO `vdb` with `startupPolicy="optional"` and boot priority 2; if it is absent, libvirt drops that optional disk rather than failing the Windows VM startup. The Windows installer and VirtIO driver CD-ROMs also use host-local paths under `/mnt/media`; verify or adapt all disk and ISO paths before defining the XML on another host. A third SATA CD-ROM target `sdd` (boot priority 5) starts as an empty tray for an optional NixOS installer ISO. The XML tests verify these roles and the empty tray; `scripts/check-vm-iso-paths.py` checks file-backed media paths and intentionally accepts the unused empty tray.
+The VM domain is named `win10`. In the checked-in `vm-xml/win10.xml`, the Windows system disk is `/var/lib/libvirt/images/win10new.qcow2`, exposed as VirtIO `vda` with boot priority 1. The optional NixOS test disk is `/var/lib/libvirt/images/nixos-test.qcow2`, exposed as VirtIO `vdb` with `startupPolicy="optional"` and boot priority 2; if it is absent, libvirt drops that optional disk rather than failing the Windows VM startup. The Windows installer and VirtIO driver CD-ROMs also use host-local paths under `/mnt/media`; verify or adapt all disk and ISO paths before defining the XML on another host. A third SATA CD-ROM target `sdd` (boot priority 5) starts as an empty tray for an optional NixOS installer ISO. The XML tests verify these roles and the empty tray; `scripts/check-vm-iso-paths.py` checks file-backed media paths and intentionally accepts the unused empty tray.
 
-The documented fresh-VM bootstrap only auto-creates the canonical Windows disk path `/var/lib/libvirt/images/win10new.qcow2`. It deliberately refuses to create a new disk at a different template path such as `/mnt/media/win10new.qcow2`. The checked-in `/mnt/media` path is therefore for an existing VM whose disk already exists and whose registered or deployed XML is being preserved; for a genuinely new VM, review and set the intended disk path before using the fresh-bootstrap procedure.
+The documented fresh-VM bootstrap auto-creates the canonical Windows disk path `/var/lib/libvirt/images/win10new.qcow2` when creating a genuinely new VM. This matches the checked-in `vda` source path. The bootstrap deliberately refuses to create a disk at a different custom path such as `/mnt/media/win10new.qcow2`; review any locally edited XML and create/manage a non-default disk explicitly rather than assuming the helper will guess its size or ownership.
 
 > **Automated VM test result — 16 November 2026:** The full Normal CI [#1599](https://github.com/kUmutUK/nixos-hyprland-vfio/actions/runs/43934512654) completed successfully on exact source commit `95930e6a41935f7c7fd64cf5bce2d3543f66891b`. Its VM XML/invariant and manual VM bootstrap retry steps passed, covering XML structure, USB IDs, GPU/audio PCI mapping and synchronization, custom XML paths, diagnostic/ISO checks, and bootstrap retry/cleanup behavior. This automated regression result is separate from the owner-reported live VM start/shutdown check above; it does not validate the NixOS `vdb` guest boot, guest networking, or saved-state restore.
 
 > **Windows 10 lifecycle:** Standard support for Windows 10 Home and Pro ended on October 14, 2025 ([Microsoft lifecycle policy](https://learn.microsoft.com/en-us/lifecycle/products/windows-10-home-and-pro)). Eligible, enrolled consumer devices may receive ESU protection through October 12, 2027; commercial ESU has separate licensing and coverage dates ([Microsoft ESU FAQ](https://learn.microsoft.com/en-us/lifecycle/faq/extended-security-updates)). This template does not enroll the guest, verify the license/edition, or install updates. Confirm the actual guest's ESU or other supported-lifecycle status before using it online; the ISO filename alone proves none of these conditions.
 
-> **USB passthrough preflight:** The VM XML keeps two required USB passthrough entries with the machine-specific IDs `1532:0098` and `05ac:024f`. Check both on the target host before defining or starting the VM:
+> **USB passthrough preflight:** the checked-in Win10 XML currently contains two required USB hostdevs identified by host bus/device addresses, not by `<vendor>/<product>` elements. On the reference host, `bus=1 device=2` maps to the Razer mouse (`1532:0098`) and `bus=1 device=3` maps to the Apple keyboard (`05ac:024f`). These numbers are per-host locators and can change after unplugging/replugging or reboot-time USB enumeration. Verify the mapping on the target host before defining or starting the VM:
 >
 > ```bash
 > lsusb -d 1532:0098
 > lsusb -d 05ac:024f
+> lsusb -nn
 > ```
 >
-> Both commands must identify the intended connected devices. If either ID is absent or identifies the wrong device, edit or remove its matching USB `<hostdev>` block in `vm-xml/win10.xml`; do not assume these IDs exist on another computer.
+> Read the `Bus` and `Device` columns on the matching `lsusb` lines and compare them with the `bus` and `device` attributes under each `<source><address .../></source>` in `vm-xml/win10.xml`. If they differ, update the source template before generating a new deployed XML, or update the deployed XML if the domain already exists. Do not copy the reference-host values to another computer without checking them. The guest-side `<address type='usb' .../>` assigns a guest port; it is not the host locator.
 >
-> The XML may also contain additional per-machine USB passthrough entries for removable devices such as phones. Every additional entry must set `startupPolicy='optional'` on its `<source>` element; libvirt can then skip that entry when the host device is absent. Additional entries do not replace the two required devices. All USB vendor/product IDs must be numeric and unique, and every optional device should be checked with `lsusb` before it is passed through.
+> The current Win10 template has exactly two required USB hostdev entries and no optional USB hostdevs. Additional removable devices are allowed only when their `<source>` sets `startupPolicy='optional'`; libvirt may then skip them when absent. Vendor/product-based optional entries must use numeric, unique IDs; host-address-based entries must use unique numeric bus/device pairs. Windows 11's experimental template instead keeps the two required VID/PID entries and two optional VID/PID entries (`12d1:107d` and `18d1:d00d`); it remains unbooted.
 >
 > **Emulated input devices:** The XML also declares an emulated PS/2 keyboard and mouse. These are separate from the USB `<hostdev>` entries. Removing USB passthrough entries leaves the PS/2 device definitions in the XML; that alone does not prove that host keyboard/mouse events are routed to the guest at runtime.
 >
@@ -474,15 +475,13 @@ if [ "$EXISTING_VM_XML" -eq 1 ]; then
   echo "Verify that the configured libvirt/QEMU service can read and write this file before starting the VM."
 else
   # Only auto-create the reviewed default disk for a genuinely new deployment.
-  # The checked-in template's vda path (/mnt/media/win10new.qcow2) is host-specific
-  # and intentionally NOT auto-created: /mnt/media must already hold the Windows
-  # disk on the reference host. For a genuinely new VM that keeps the template's
-  # /mnt/media path, create that directory tree and disk yourself BEFORE this
-  # step (e.g. sudo mkdir -p /mnt/media && sudo qemu-img create -f qcow2
-  # /mnt/media/win10new.qcow2 120G && sudo chown qemu-libvirtd:qemu-libvirtd
-  # /mnt/media/win10new.qcow2), or edit the template's <source file='...'> path in
-  # $REPO/vm-xml/win10.xml first so DISK_PATH equals the default below. The
-  # bootstrap refuses to guess the size or ownership of a non-default disk path.
+  # The checked-in template's vda path is the canonical default:
+  # /var/lib/libvirt/images/win10new.qcow2. For a genuinely new VM the
+  # bootstrap creates this path after validating the reviewed XML. For an
+  # existing VM it requires the original disk file and never replaces it.
+  # If you deliberately change vda to a non-default path, create and own that
+  # disk yourself, then verify DISK_PATH before running the bootstrap. The
+  # helper refuses to guess the size or ownership of custom disk paths.
   if [ "$DISK_PATH" != "/var/lib/libvirt/images/win10new.qcow2" ]; then
     echo "ERROR: New XML references a non-default disk path: $DISK_PATH" >&2
     echo "Create/configure that disk manually first (see the note above this gate), or edit the template's disk path; refusing to guess." >&2
@@ -576,7 +575,7 @@ On the next start, use OVMF **Boot Manager** to choose the NixOS boot entry or W
 
 The guest must use its own installer-generated `hardware-configuration.nix` and guest-specific NixOS configuration. **Do not copy this repository's physical-host `nixos/hosts/nixos/hardware-configuration.nix`, storage UUIDs, or VFIO host hook into the guest**: those describe the real machine, not the virtual disks. The VM's passed-through GPU is available to whichever guest OS is currently running.
 
-The default XML contains two required USB passthrough entries with fixed vendor/product IDs `1532:0098` and `05ac:024f`, plus two optional per-machine hostdev slots (`12d1:107d` and `18d1:d00d`); the required pair is not detected or substituted automatically by the installer. Confirm with `lsusb` that these IDs identify the devices you intend to pass through, and edit or remove the corresponding USB `<hostdev>` entries in `/var/lib/libvirt/win10.xml` before starting the VM if they do not. While the Razer mouse is attached to the host, its event nodes are also intercepted by the host `mouse-hardware-fix` udev filter (see `nixos/hosts/nixos/configuration.nix`); USB passthrough detaches it from host drivers for the VM session, and the filter re-arms automatically from the udev add event when the device returns. The XML intentionally has no emulated graphics console, so verify that the guest has a usable display and input path before handing it the only GPU.
+The current default XML contains two required USB passthrough entries, using host source addresses `bus=1 device=2` and `bus=1 device=3` on the reference host. The two entries map to the Razer mouse (`1532:0098`) and Apple keyboard (`05ac:024f`) on that host, but the installer does not discover or replace host bus/device addresses. Confirm with `lsusb -d 1532:0098`, `lsusb -d 05ac:024f`, and `lsusb -nn` before starting; if enumeration differs, update the source `<address bus='...' device='...'/>` in the deployed `/var/lib/libvirt/win10.xml` to match the intended devices. The checked-in Win10 template currently contains no optional USB slots. The separate Win11 template uses VID/PID addressing for its two required devices and contains optional `12d1:107d` and `18d1:d00d` slots. Any additional device must set `startupPolicy='optional'`. While the Razer mouse is attached to the host, its event nodes are also intercepted by the host `mouse-hardware-fix` udev filter (see `nixos/hosts/nixos/configuration.nix`); USB passthrough detaches it from host drivers for the VM session, and the filter re-arms automatically from the udev add event when the device returns. The XML intentionally has no emulated graphics console, so verify that the guest has a usable display and input path before handing it the only GPU.
 
 Start the VM outside the graphical login session because the hook may terminate that session:
 
@@ -609,7 +608,7 @@ The guest sees the qcow2 file as **/dev/vdb**. The physical host partition /dev/
 
 The test definition was generated as a separate derived XML under /mnt/media. The VM XML sync helper was used to create a fresh UUID/MAC and refresh the GPU/audio PCI source addresses; the derived NixOS-only XML then removed the missing Windows vda disk and the Windows/VirtIO sdb/sdc CD-ROMs, pointed vdb to /mnt/media/nixos-test.qcow2, inserted the NixOS ISO into SATA tray sdd as boot order 1, and used a separate NVRAM path at /var/lib/libvirt/qemu/nvram/nixos-test_VARS.fd. The original Windows source template remained unchanged. The final host-local test file was /mnt/media/win10-nixos-install-usb.xml; the intermediate win10-nixos-base.xml and final derived XML are not repository templates and must not be committed or used as a replacement for the normal production XML.
 
-**USB host-device addresses are per-host and can change.** The template's USB hostdev entries identify the Razer mouse (1532:0098) and Apple keyboard (05ac:024f). During this test, virsh domxml-to-native qemu-argv initially failed with “USB host device is missing bus/device information” while the generated hostdev entries had vendor/product IDs only. The devices were inspected with lsusb and virsh nodedev-dumpxml, then the temporary XML used the current host addresses (Razer bus 1/device 2; Apple keyboard bus 1/device 3). QEMU conversion then succeeded. Re-check the IDs and bus/device addresses on every host and after USB re-enumeration; do not copy these numeric addresses as universal values. The Ventoy USB was used as the ISO source and was not passed through to the guest.
+**USB host-device addresses are per-host and can change.** On the reference host, the checked-in Win10 template's source addresses `bus=1 device=2` and `bus=1 device=3` map to the Razer mouse (`1532:0098`) and Apple keyboard (`05ac:024f`). The temporary NixOS-only definition used those same current host addresses after the devices were inspected with `lsusb` and `virsh nodedev-dumpxml`; QEMU conversion then succeeded. Re-check the device IDs and host bus/device addresses on every host and after USB re-enumeration; do not copy these numeric addresses as universal values. The Ventoy USB was used as the ISO source and was not passed through to the guest.
 
 The libvirt default NAT network was started for the test. Its bridge showed NO-CARRIER before a guest interface attached; guest internet connectivity was not yet verified. The XML was checked with the repository ISO-path checker, converted using the commands below, and registered with virsh define --validate. Both operations succeeded.
 
@@ -651,7 +650,7 @@ sudo virsh define /var/lib/libvirt/win10.xml
 
 VNC listens only on `127.0.0.1`. Use an SSH tunnel for remote viewing; do not expose VNC on all interfaces.
 
-### Windows 11 template and the read-only host file share
+### Windows 11 template and Windows VirtIOFS shares
 
 `vm-xml/win11.xml` is an experimental, unbooted Windows 11 template for
 post-ESU migration. It describes the planned GPU/USB topology, TPM 2.0
@@ -665,15 +664,33 @@ per-guest VFIO state, host desktop/GPU handoff, rollback and a real Windows 11
 boot are implemented and tested. It remains outside the release allowlist and
 under the changed-XML attestation gate.
 
-Both templates now carry a read-only virtiofs share: the host directory
-`/mnt/media/win-share` (created at boot by a tmpfiles rule when missing)
-appears in the guest as the `host-share` tag. On Windows, install the
-virtio-fs driver from the VirtIO driver ISO; the share mounts as a read-only
-network drive. libvirt spawns the Rust `virtiofsd` from the libvirtd service
-PATH (`systemd.services.libvirtd.path`), so no extra daemon configuration is
-needed. The `<readonly/>` element is enforced by the validator: the guest can
-read host files but cannot write them. Removing read-only mode is an owner
-decision and requires a new `vm_xml_validated` attestation before release.
+The active Windows 10 template has five VirtIOFS shares. Windows 11 retains
+only the read-only `host-share` entry:
+
+| Guest tag | Host source | Access from Windows 10 |
+|---|---|---|
+| `host-share` | `/mnt/media/win-share` | Read-write |
+| `home-localhost` | `/home/localhost` | Read-write |
+| `etc-root` | `/etc` | Read-only |
+| `etc-nixos` | `/etc/nixos` | Read-write |
+| `nix-store` | `/nix/store` | Read-only |
+
+The host-share directory is created at boot by a tmpfiles rule when missing.
+On Windows, install the virtio-fs driver from the VirtIO driver ISO and mount
+each tag from the guest. Drive-letter assignment is guest-side configuration;
+the host XML defines the tags and access modes.
+
+**Trust boundary:** `home-localhost` grants read-write access to the host user's
+home directory, and `etc-nixos` grants read-write access to the host NixOS checkout.
+Use these writable shares only with a trusted Windows guest; a compromised
+guest can change files in those host directories. The `/etc` and `/nix/store`
+shares are explicitly read-only.
+
+NixOS supplies the Rust `virtiofsd` through
+`virtualisation.libvirtd.qemu.vhostUserPackages = [ pkgs.virtiofsd ];`.
+The validator enforces the exact per-guest tag/source/read-only map rather than
+assuming every share is read-only. The current VM XML change remains subject
+to the repository's changed-XML attestation and real guest validation.
 
 ## Keyboard shortcuts
 
@@ -830,9 +847,9 @@ For this reference configuration, ZRAM should have priority 100 ahead of encrypt
 - **2026-11-15 performance-profile build and hardware boundary:** the selected RT-Bore-LTO 7.3.4 kernel alone is overridden to x86-64-v3; NixOS userland remains on generic `x86_64-linux`. Full-system Build #20 [run](https://github.com/kUmutUK/nixos-hyprland-vfio/actions/runs/43653123079) successfully built the complete system and selected kernel on exact commit `46d2b809e4fe9530dde58c85450b3544cf5d1ed0`, using the then-current CachyOS/root/nested Nixpkgs inputs (`c9620070e884d55c5b5566e3fd46611ee24c4d3b` / `d4f25a3e562008648d45bcf2d70bcc7422cad84e` / `82566dfe91ca5e12bc10b36272280628142f651d`, now historical after the 19 November lock refresh). This closes the previous compile/build gate. **Historical Build #18** completed on ancestor source commit `c6f4b955475de2ea16bc2b34c59a95dad3a1ae78`; it does not validate the current locked revision or the derived x86-64-v3 kernel. Physical-host activation, booting that exact kernel, and post-boot verification of graphics, scheduler, ZRAM, and the full VM lifecycle remain unverified; the exact kernel SHA booted for that test was not recorded in the retained record. No performance gain is claimed.
 - **Main RT-Bore-LTO kernel, official CachyOS EAC binary selection, and active Flake lock (6 December 2026, after weekly PR #77):** the latest `nixos/flake.lock` pins CachyOS source `478b9f7d63f69c4db8a502626db02bd6c457cfbc`, its nested `nixos-unstable-small` Nixpkgs `d9de78928f73d383d88bf4a88ed919277fad33fb`, and root `nixos-unstable` Nixpkgs `c555305170f8bdcc9d420912c04cdf3d6d61d08c`. These are separate lock nodes resolved through `cachyos-kernel.inputs.nixpkgs` and `root.inputs.nixpkgs`; the weekly refresh advances the CachyOS source and nested package set while the root revision remains unchanged. The same lock snapshot pins Serpantinum 2.7.2 source `2ae7ec9600a9851877e368d35cdb145ec7a028f2`, its own nested Nixpkgs `c555305170f8bdcc9d420912c04cdf3d6d61d08c`, Ski `13cf910797e87808fd418999db91c0a1dbae99b0`, and shell wallpapers `6c9517d02470623fa98c742bfd9d3a305a24ecc1`; these are resolved through the Serpantinum node and its inputs, not inferred from the CachyOS node. The local flake explicitly overrides the locked upstream EAC metadata (`7.3.5-2`) to retain the tested official kernel and headers at `7.3.7-2`; the pinned RT-Bore-LTO package is 7.3.7. The previously diagnostic `linux-cachyos-rt-bore-lto-scx-test` derivation (`MAXSMP` disabled, `NR_CPUS=128`) remains the primary/default kernel and booted successfully on the reference host on 3 December: `systemctl --failed` reported zero failed units, required storage/VFIO/KVM modules loaded, AMD graphics used `amdgpu`, and the USB keyboard/mouse were detected. Bpfland 1.1.5's first `ops.init()` attempt returned `-12`; SCX Loader retried and then reported the scheduler attached. This is a boot/runtime smoke test, not a benchmark or proven allocator root-cause fix. The EAC specialisation selects the official upstream prebuilt `linux-cachyos-eac` binary plus the matching CachyOS-signed systemd-boot; it does not derive a local RT-Bore kernel or substitute local SHA-512 module signing for the official signatures. The active EAC artifacts are kernel `7.3.7-2`, signed systemd-boot `262.2_1-1`, and public EAC CA `1-2`. Manual Actions verify both EFI signatures and publish only those official EAC outputs; the daily 7.3.7 kernel remains untouched. The reference host reported Secure Boot enabled, TPM `Measured UKI: yes` and `Measured OS: yes`, and a successful Fortnite launch on 2026-12-05 after selecting a generation-specific Type #1 EAC entry with both required IOMMU tokens. The fixed-name `nixos-cachyos-eac.conf` entry from current `main` and its automatic legacy-UKI cleanup still need to be deployed and verified by a local rebuild. Secure Boot key enrollment remains a manual host-side procedure for fresh installations. Full-system Build #30 (run #47571443888) succeeded on `6448104daf23f12f02b582b44f882b450f3ae69d` on 5 December 2026, but that commit is not an ancestor of the 6 December `main` audit baseline (`c4c9af43d48fe907b0c1b97e33a7a48e08e4dfcc`). It therefore does not satisfy the release workflow's ancestor-build gate for current `main`; run a fresh Full NixOS System Build on the current branch before release. Retain the primary kernel as the recovery path.
 
-- **Checked-in VM XML compatibility boundary:** `vm-xml/win10.xml` uses the TPM 2.0 emulator profile `default-v1`, which requires libvirt 10.10.0 or newer on the host ([libvirt domain XML documentation](https://libvirt.org/formatdomain.html)). The current XML has four USB `hostdev` entries: two required devices and two optional devices. Each has an explicit guest-side USB port assignment (`address type='usb' ...`). The `<source>` sections identify host devices by vendor/product ID and do not pin host bus/device numbers, which may change after USB re-enumeration. The owner-reported 11 November smoke test used a temporary XML file and host bus/device values; those host locators are not part of this checked-in template and must not be copied into the source. The unmodified dual-guest XML remains outside the release allowlist pending libvirt/QEMU semantic validation and real Windows plus installed-NixOS guest boot tests.
+- **Checked-in VM XML compatibility boundary:** `vm-xml/win10.xml` uses the TPM 2.0 emulator profile `default-v1`, which requires libvirt 10.10.0 or newer on the host ([libvirt domain XML documentation](https://libvirt.org/formatdomain.html)). The current Win10 XML has two required USB `hostdev` entries, each with both a guest-side USB port assignment and a host-side source bus/device address. The reference-host values are not portable and can change after USB re-enumeration; verify the Razer (`1532:0098`) and Apple keyboard (`05ac:024f`) mappings with `lsusb` before use. The experimental Win11 XML uses two required VID/PID entries plus two optional VID/PID entries and has never been booted. The unmodified dual-guest XML remains outside the release allowlist pending libvirt/QEMU semantic validation and real Windows plus installed-NixOS guest boot tests.
 - **USBGuard runs audit-safe, not enforcing:** the daemon allows unmatched devices and logs verdicts (`implicitPolicyTarget = "allow"`) and keeps already-connected devices in their current state (`presentDevicePolicy = "keep"`), so activation cannot lock out the keyboard or the VM-passed-through mouse. Enforcement is a deliberate owner step: generate an allowlist with `usbguard generate-policy`, review it, switch `implicitPolicyTarget` to `"block"`, and rebuild.
-- **virtiofs share is read-only by design:** both templates share `/mnt/media/win-share` through `virtiofsd` with the `<readonly/>` element enforced by the XML validator. The guest can read host files but never write them; changing that requires a new VM XML validation attestation.
+- **VirtIOFS access is per-share:** Win10 shares `/mnt/media/win-share`, `/home/localhost`, and `/etc/nixos` read/write, while `/etc` and `/nix/store` are read-only. The experimental Win11 template keeps only a read-only `/mnt/media/win-share` share. Use Win10's writable home and NixOS configuration shares only with a trusted guest; the XML validator checks each source path and access mode.
 
 ### Rust/BTF build failure — diagnosis and workaround (2026-11-09)
 
@@ -877,7 +894,7 @@ The repeated missing `.ko.BTF.1` failure across two different Rust modules shows
 
 ## Repository map (selected entry points; non-exhaustive)
 
-This is a curated map of selected entry points, not a complete inventory of the 94 tracked files. Use the repository file browser for the full source tree.
+This is a curated map of selected entry points, not a complete inventory of the 96 tracked files. Use the repository file browser for the full source tree.
 
 ```text
 .

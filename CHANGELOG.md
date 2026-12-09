@@ -4,6 +4,33 @@ This file summarizes notable changes in English. The separate Turkish release-by
 
 ## [Unreleased]
 
+### Make Mesa/RADV package selection explicit and system-wide — 2026-12-09
+
+- Select the root-lock Mesa package explicitly for both `hardware.graphics.package` and `hardware.graphics.package32`, keeping RADV/OpenGL/Vulkan consumers on one declarative 64-bit/32-bit package set.
+- Expose the exact selected host packages as `.#mesa-radv` and `.#mesa-radv-32` build outputs; add static regression coverage and CI evaluation for the graphics-package contract.
+- Retain `AMD_VULKAN_ICD=RADV`, `RADV_PERFTEST=gpl`, and the 12 GiB per-user Mesa shader-cache limit. Do not restore the ineffective `nggc` flag or enable Reflex globally.
+- Record the local `~/radv-pfp/install` output as an isolated experiment, not a system package. Its source revision, patch series, Meson configuration, and 32-bit counterpart must be captured before it can safely replace the pinned Nixpkgs Mesa packages.
+- Validation boundary: Normal CI now builds both host-selected Mesa/RADV ABI outputs (`.#mesa-radv` and `.#mesa-radv-32`) as well as evaluating the full NixOS toplevel dependency graph. This does not claim a full system toplevel build, target-host activation, or live Vulkan-loader qualification; those remain required before treating the driver change as deployed.
+
+### Align USB passthrough validation with the current VM templates — 2026-12-09
+
+- Update the VM XML validator to accept either numeric vendor/product IDs or explicit host bus/device source addresses, with uniqueness and range checks.
+- Match the checked-in templates: Win10 has two required host-address USB devices; the unbooted Win11 template has two required VID/PID devices and two optional VID/PID entries. Any additional USB hostdev must be marked `startupPolicy='optional'`.
+- Refresh README and INSTALLATION guidance to map the reference-host Razer/Apple devices to their current bus/device values while warning that these locators change on other hosts and after USB re-enumeration.
+- Preserve both VM XML payloads unchanged; this is validation and documentation reconciliation only.
+
+### Reconcile VM disk-path, repository inventory, and regression-test documentation — 2026-12-09
+
+- Align the checked-in Win10 `vda` path in README and INSTALLATION with the actual `/var/lib/libvirt/images/win10new.qcow2` source in `vm-xml/win10.xml`; keep `/mnt/media` for the Windows/VirtIO installer media and host share.
+- Refresh the README source-tree inventory to 96 tracked files and the normal-CI suite count to 26; retain the independent release allowlist at 63 literal paths.
+
+### Align VM VirtIOFS validation with the current multi-share templates — 2026-12-09
+
+- Update the Windows 10 VirtIOFS validator and regression suite for the five checked-in tags (`host-share`, `home-localhost`, `etc-root`, `etc-nixos`, `nix-store`) and their explicit read/write modes; retain the separate single read-only `host-share` policy for the unbooted Windows 11 template.
+- Update the documentation-integrity gate, README, installation guide, and NixOS host comments to match the committed XML and the existing `virtualisation.libvirtd.qemu.vhostUserPackages` daemon declaration.
+- Preserve `vm-xml/win10.xml` and `vm-xml/win11.xml` unchanged in this PR; this is test/documentation reconciliation, not a new VM identity, disk, PCI, USB, or firmware change.
+
+
 ### Weekly flake lock refresh — 2026-12-06
 
 - Merge weekly flake-update PR #77 at exact merge commit `337f6b6bbf7f4437026192b5950470f438395be6`; the PR changes only `nixos/flake.lock`.

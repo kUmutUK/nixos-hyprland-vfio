@@ -509,8 +509,18 @@ in
     allowPing = true;
   };
 
-  hardware.graphics.enable = true;
-  hardware.graphics.enable32Bit = true;
+  # Keep both architecture variants on the Mesa package from this flake's
+  # locked root Nixpkgs revision. NixOS exposes these driver sets system-wide
+  # through /run/opengl-driver and /run/opengl-driver-32, so Vulkan/OpenGL
+  # applications (including Proton) do not depend on a user-local ICD install.
+  # A custom RADV/Mesa source override must replace both packages together and
+  # pass a full-system build before it becomes the host default.
+  hardware.graphics = {
+    enable = true;
+    enable32Bit = true;
+    package = pkgs.mesa;
+    package32 = pkgs.pkgsi686Linux.mesa;
+  };
   environment.variables = {
     AMD_VULKAN_ICD = "RADV";
     # The `nggc` flag was removed because NGG culling is already enabled by default
@@ -1113,11 +1123,9 @@ in
     hooks.qemu.vfio = vfioHook;
   };
 
-  # The Windows templates carry a read-only virtiofs share of /mnt/media/win-share
-  # (guest tag `host-share`). libvirt spawns the Rust virtiofsd from the
-  # libvirtd service PATH; the module has no dedicated option for it, so it is
-  # added here. The share is deliberately read-only in the XML: a compromised
-  # guest cannot write host files.
+  # The active win10 XML uses five VirtIOFS shares with per-share read/write
+  # policies; the experimental win11 XML keeps only the read-only host-share.
+  # The dedicated vhostUserPackages option supplies the Rust virtiofsd daemon.
   virtualisation.libvirtd.qemu.vhostUserPackages = [
     pkgs.virtiofsd
   ];

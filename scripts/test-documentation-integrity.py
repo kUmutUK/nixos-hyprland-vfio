@@ -447,16 +447,17 @@ usb_hostdevs = [
     node for node in vm_xml_root.findall("./devices/hostdev")
     if node.get("type") == "usb"
 ]
+usb_source_addresses = [node.find("./source/address") for node in usb_hostdevs]
 require(
     ('profile name="default-v1"' in VM_XML_TEXT or "profile name='default-v1'" in VM_XML_TEXT)
     and "libvirt 10.10.0 or newer" in README
-    and len(usb_hostdevs) == 4
+    and len(usb_hostdevs) == 2
     and all(node.find("address") is not None for node in usb_hostdevs)
-    and all(node.find("./source/address") is None for node in usb_hostdevs)
-    and "four USB `hostdev` entries" in README
+    and all(address is not None and address.get("bus", "").isdigit() and address.get("device", "").isdigit() for address in usb_source_addresses)
+    and "two required USB `hostdev` entries" in README
     and "guest-side USB port assignment" in README
-    and "host bus/device numbers" in README,
-    "README must document the checked-in TPM profile floor and distinguish guest USB ports from host USB identifiers",
+    and "host bus/device" in README and "per-host" in README,
+    "README must document the TPM profile floor and distinguish guest-side USB ports from per-host USB source addresses",
 )
 mpris_players = re.search(
     r"(?ms)^\s*mpris\s*=\s*\{\s*player\s*=\s*\[(?P<players>.*?)\]\s*;",
@@ -497,14 +498,13 @@ require(
     "installer must fail closed when the CPU/OS cannot run the selected x86-64-v3 kernel",
 )
 require(
-    "/mnt/media/win10new.qcow2" in VM_XML_TEXT
+    "/var/lib/libvirt/images/win10new.qcow2" in VM_XML_TEXT
     and "/mnt/media/Win10_22H2_English_x64v1.iso" in VM_XML_TEXT
     and "/mnt/media/virtio-win-0.1.285.iso" in VM_XML_TEXT
-    and "/mnt/media/win10new.qcow2" in INSTALLATION
-    and "/mnt/media/" in INSTALLATION
     and "/var/lib/libvirt/images/win10new.qcow2" in INSTALLATION
-    and "/mnt/media/" in INSTALLER
-    and "/var/lib/libvirt/images/win10new.qcow2" in INSTALLER,
+    and "/mnt/media/" in INSTALLATION
+    and "/var/lib/libvirt/images/win10new.qcow2" in INSTALLER
+    and "/mnt/media/" in INSTALLER,
     "installation and installer guidance must distinguish host-specific VM template paths from the fresh-VM bootstrap disk path",
 )
 require(
@@ -1340,45 +1340,86 @@ require(
 require(watchdog is not None and watchdog.get("model", "").lower() == "itco" and watchdog.get("action") == "reset", "VM XML watchdog no longer matches the README")
 require(network_model is not None and network_model.get("type") == "e1000e", "VM XML network model no longer matches the README")
 usb_hostdevs = vm.findall("./devices/hostdev[@type='usb']")
-required_usb_ids = []
-optional_usb_ids = []
-all_usb_ids = []
-usb_ids_are_numeric = True
+usb_required_sources = []
+usb_optional_sources = []
+usb_source_identities = []
+usb_sources_are_numeric = True
 usb_policies_are_supported = True
 for hostdev in usb_hostdevs:
     source = hostdev.find("./source")
+    source_address = source.find("address") if source is not None else None
     vendor_node = source.find("vendor") if source is not None else None
     product_node = source.find("product") if source is not None else None
-    if vendor_node is None or product_node is None:
-        usb_ids_are_numeric = False
+    try:
+        if source_address is not None:
+            bus = int(source_address.get("bus", ""), 10)
+            device = int(source_address.get("device", ""), 10)
+            if not (1 <= bus <= 255 and 1 <= device <= 127) or vendor_node is not None or product_node is not None:
+                usb_sources_are_numeric = False
+                continue
+            identity = ("address", bus, device)
+        elif vendor_node is not None and product_node is not None:
+            vendor = int(vendor_node.get("id", ""), 0)
+            product = int(product_node.get("id", ""), 0)
+            if not (0 <= vendor <= 0xFFFF and 0 <= product <= 0xFFFF):
+                usb_sources_are_numeric = False
+                continue
+            identity = ("id", vendor, product)
+        else:
+            usb_sources_are_numeric = False
+            continue
+    except ValueError:
+        usb_sources_are_numeric = False
+        continue
+    usb_source_identities.append(identity)
+    if source.get("startupPolicy") == "optional":
+        usb_optional_sources.append(identity)
+    elif source.get("startupPolicy") is None:
+        usb_required_sources.append(identity)
+    else:
+        usb_policies_are_supported = False
+require(usb_sources_are_numeric, "every USB hostdev must declare a numeric vendor/product pair or host bus/device address")
+require(usb_policies_are_supported, "USB hostdev startupPolicy must be omitted or set to optional")
+require(
+    len(usb_required_sources) == 2 and all(identity[0] == "address" for identity in usb_required_sources),
+    "Win10 XML must retain exactly two required USB hostdevs using host bus/device source addresses",
+)
+require(len(usb_source_identities) == len(set(usb_source_identities)), "VM XML USB hostdev source identities must be unique")
+win11_usb_hostdevs = ET.parse(ROOT / "vm-xml/win11.xml").getroot().findall("./devices/hostdev[@type='usb']")
+win11_required_usb_ids = []
+win11_optional_usb_ids = []
+win11_usb_sources_valid = True
+for hostdev in win11_usb_hostdevs:
+    source = hostdev.find("./source")
+    vendor_node = source.find("vendor") if source is not None else None
+    product_node = source.find("product") if source is not None else None
+    if source is None or source.find("address") is not None or vendor_node is None or product_node is None:
+        win11_usb_sources_valid = False
         continue
     try:
         pair = (int(vendor_node.get("id", ""), 0), int(product_node.get("id", ""), 0))
     except ValueError:
-        usb_ids_are_numeric = False
+        win11_usb_sources_valid = False
         continue
-    all_usb_ids.append(pair)
     if source.get("startupPolicy") == "optional":
-        optional_usb_ids.append(pair)
+        win11_optional_usb_ids.append(pair)
     elif source.get("startupPolicy") is None:
-        required_usb_ids.append(pair)
+        win11_required_usb_ids.append(pair)
     else:
-        usb_policies_are_supported = False
-require(usb_ids_are_numeric, "every USB hostdev must declare numeric vendor/product IDs")
-require(usb_policies_are_supported, "USB hostdev startupPolicy must be omitted or set to optional")
+        win11_usb_sources_valid = False
 require(
-    len(required_usb_ids) == 2 and set(required_usb_ids) == {(0x1532, 0x0098), (0x05AC, 0x024F)},
-    "VM XML must retain exactly the two documented required USB passthrough IDs",
-)
-require(len(all_usb_ids) == len(set(all_usb_ids)), "VM XML USB hostdev ID pairs must be unique")
-require(
-    len(usb_hostdevs) == len(required_usb_ids) + len(optional_usb_ids),
-    "every USB hostdev beyond the two required entries must use startupPolicy='optional'",
+    len(win11_usb_hostdevs) == 4
+    and win11_usb_sources_valid
+    and set(win11_required_usb_ids) == {(0x1532, 0x0098), (0x05AC, 0x024F)}
+    and set(win11_optional_usb_ids) == {(0x12D1, 0x107D), (0x18D1, 0xD00D)}
+    and len(win11_required_usb_ids) == 2
+    and len(win11_optional_usb_ids) == 2,
+    "Win11 XML must keep two required and two optional numeric VID/PID USB hostdev entries",
 )
 require(
     "lsusb -d 1532:0098" in README and "lsusb -d 05ac:024f" in README
-    and "intended connected devices" in README,
-    "README must require verification of both machine-specific USB passthrough IDs",
+    and "reference host" in README and "<source><address" in README,
+    "README must map the reference USB IDs to current source bus/device addresses and require target-host verification",
 )
 require(
     "two required USB passthrough entries" in README and "startupPolicy='optional'" in README,
@@ -1624,7 +1665,8 @@ require(
     "GameMode D-Bus transitions must asynchronously refresh the live-wallpaper watchdog only when a monitor is configured",
 )
 hypridle_start = HOME_NIX.index("listener = [")
-hypridle_listeners = HOME_NIX[hypridle_start:HOME_NIX.index("\n      ];", hypridle_start)]
+hypridle_end = HOME_NIX.index("\n  */", hypridle_start)
+hypridle_listeners = HOME_NIX[hypridle_start:hypridle_end]
 
 
 def hypridle_listener_timeout(command: str) -> tuple[int, int] | None:
@@ -1934,18 +1976,42 @@ require(
     and "win10.xml" not in WIN11_XML_TEXT.replace("win11", ""),
     "the Windows 11 template must keep its distinct identity, Secure Boot firmware, SMM, and its own disk/ISO paths",
 )
+win10_xml_root = ET.fromstring(VM_XML_TEXT)
+win10_share_policy = {
+    filesystem.find("target").get("dir"): (
+        filesystem.find("source").get("dir"),
+        filesystem.find("readonly") is not None,
+    )
+    for filesystem in win10_xml_root.findall("./devices/filesystem[@type='mount']")
+}
+win11_share_policy = {
+    filesystem.find("target").get("dir"): (
+        filesystem.find("source").get("dir"),
+        filesystem.find("readonly") is not None,
+    )
+    for filesystem in win11_root.findall("./devices/filesystem[@type='mount']")
+}
+expected_win10_share_policy = {
+    "host-share": ("/mnt/media/win-share", False),
+    "home-localhost": ("/home/localhost", False),
+    "etc-root": ("/etc", True),
+    "etc-nixos": ("/etc/nixos", False),
+    "nix-store": ("/nix/store", True),
+}
 require(
-    "type='virtiofs'" in VM_XML_TEXT
-    and "type='virtiofs'" in WIN11_XML_TEXT
-    and "/mnt/media/win-share" in VM_XML_TEXT
-    and "dir='host-share'" in VM_XML_TEXT
-    and "<readonly/>" in VM_XML_TEXT
-    and "systemd.services.libvirtd.path = [ pkgs.virtiofsd ];" in CONFIG
+    win10_share_policy == expected_win10_share_policy
+    and win11_share_policy == {"host-share": ("/mnt/media/win-share", True)}
+    and "virtualisation.libvirtd.qemu.vhostUserPackages = [" in CONFIG
+    and "pkgs.virtiofsd" in CONFIG
     and '"d /mnt/media/win-share 0755 root root -"' in CONFIG
-    and "/mnt/media/win-share" in README
-    and "read-only virtiofs" in README
+    and "home-localhost" in README
+    and "etc-nixos" in README
+    and "nix-store" in README
+    and "read-write" in README
+    and "read-only" in README
+    and "virtualisation.libvirtd.qemu.vhostUserPackages" in README
     and "/mnt/media/win-share" in GAMING_DOC,
-    "both VM templates and the host must keep the read-only virtiofs share wiring",
+    "Win10 five-share and Win11 read-only VirtIOFS contracts must match the host daemon configuration and docs",
 )
 require(
     "services.usbguard = {" in CONFIG
@@ -2102,7 +2168,7 @@ require(
     "README kernel summary and current validation note must identify the boot-tested primary kernel and distinguish its host smoke test from the still-pending EAC build/cache",
 )
 require(
-    "### Windows 11 template and the read-only host file share" in README
+    "### Windows 11 template and Windows VirtIOFS shares" in README
     and "Windows 11 template" in INSTALLATION
     and "win11.qcow2" in INSTALLATION
     and "Windows 11 template" in GAMING_DOC
@@ -2480,7 +2546,7 @@ test_files_in_normal_ci = [
     if path.relative_to(ROOT).as_posix() in CHECK_WORKFLOW
 ]
 require(
-    len(test_files) == 25
+    len(test_files) == 26
     and len(test_files_in_normal_ci) == len(test_files)
     and "**63 matching unique literal paths**" in MIGRATION_GUIDE
     and f"the {len(test_files)} `scripts/test-*` files run by normal" in MIGRATION_GUIDE,
