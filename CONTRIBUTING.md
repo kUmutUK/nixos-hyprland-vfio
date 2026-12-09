@@ -79,6 +79,16 @@ nix develop ./nixos --command bash -euo pipefail -c '
 '
 ```
 
+Optional focused package builds are useful when changing an individual package expression, but they are not part of routine CI validation:
+
+```bash
+cd nixos
+nix build --no-link --no-update-lock-file .#mako-renderer
+nix build --no-link --no-update-lock-file .#lsfg-vk-v2
+nix build --no-link --no-update-lock-file .#helium
+nix build --no-link --no-update-lock-file .#kernel-manager
+```
+
 The `scripts/test-release-workflow-python.py` helper extracts and syntax-compiles every embedded Python heredoc in `.github/workflows/release.yml`; this covers workflow code that Actionlint does not parse. The `scripts/pci-address.sh` helper is included in ShellCheck because the installer sources it. The local checks mirror CI's pinned Actionlint command, ShellCheck of the source VFIO hook (`nixos/hosts/nixos/hooks/qemu`), and `luac -p` validation of the generated Hyprland Lua configuration. The normal CI workflow does not build the Nix-generated VFIO wrapper solely to lint it, and it does not compile Nix package outputs; it resolves package derivation paths and runs the source-hook/VFIO driver-state regressions instead. Targeted `nix build` commands remain optional when changing a package expression; the separate Full NixOS System Build remains the compile-time gate for the active default system closure. `statix check .` and `deadnix .` are required CI gates; `statix.toml` disables only the style-only repeated-key lint, not actionable static-analysis findings.
 
 ## Target-host GameMode GPU index
