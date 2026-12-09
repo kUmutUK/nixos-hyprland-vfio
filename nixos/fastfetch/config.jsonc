@@ -1,0 +1,38 @@
+{
+  "$schema": "https://github.com/fastfetch-cli/fastfetch/raw/dev/doc/json_schema.json",
+  "logo": {"type": "kitty-direct", "source": "~/Pictures/fastfetch/fastfetch-red-v8.png", "width": 52, "height": 31, "padding": {"top": 1, "left": 1, "right": 3}},
+  "display": {
+    "separator": " ➜  ",
+    "color": {"keys": "#ff4f55", "title": "#ff4f55", "output": "#f0d9da", "separator": "#8f2a33"},
+    "key": {"width": 17},
+    "bar": {"width": 12, "char": {"elapsed": "■", "total": "-"}, "border": {"left": "[", "right": "]"}, "color": {"elapsed": "#ff4f55", "total": "#8f2a33", "border": "#8f2a33"}},
+    "percent": {"type": ["num", "bar"]}
+  },
+  "modules": [
+    {"type": "custom", "format": "{#38;2;143;42;51}╭──────────────────{#38;2;120;235;240} ✦ Every rebuild is a new life. ✦ {#38;2;143;42;51}──────────────────╮"},
+    {"type": "title", "key": "\uf007 Aberrant", "format": "{#1}{#38;2;120;235;240}{user-name}{#38;2;143;42;51}@{#38;2;255;79;85}{host-name}"},
+    {"type": "os", "key": "\uf313 Division"},
+    {"type": "kernel", "key": "\uf17c Kernel"},
+    {"type": "uptime", "key": "\uf017 Deployment"},
+    {"type": "packages", "key": "\uf1b2 Arsenal", "format": "{all}"},
+    {"type": "custom", "format": "{#38;2;143;42;51}├───────────────────────────{#38;2;232;138;141} Aberrant Corps {#38;2;143;42;51}───────────────────────────┤"},
+    {"type": "wm", "key": "\uf2d2 Command"},
+    {"type": "shell", "key": "\uf120 Shell"},
+    {"type": "terminal", "key": "\uf489 Terminal"},
+    {"type": "terminalfont", "key": "\uf031 Font"},
+    {"type": "custom", "format": "{#38;2;143;42;51}├────────────────────────────{#38;2;232;138;141} Essence Core {#38;2;143;42;51}────────────────────────────┤"},
+    {"type": "cpu", "key": "\uf4bc CPU", "temp": true},
+    {"type": "gpu", "key": "\udb82\udcae GPU", "temp": true},
+    {"type": "vulkan", "key": "\uf0e7 Vulkan"},
+    {"type": "memory", "key": "\uf2db Essence", "format": "{percentage-bar} {used} / {total} ({percentage})"},
+    {"type": "swap", "key": "\uf0ec Rewind", "format": "{percentage-bar} {used} / {total} ({percentage})"},
+    {"type": "disk", "key": "\uf0a0 Archive", "folders": "/", "format": "{size-percentage-bar} {size-used} / {size-total} ({size-percentage}) - {filesystem}"},
+    {"type": "custom", "format": "{#38;2;143;42;51}├──────────────────────────{#38;2;232;138;141} Field Equipment {#38;2;143;42;51}───────────────────────────┤"},
+    {"type": "display", "key": "\uf108 Vision", "format": "{width}x{height} @ {refresh-rate} Hz"},
+    {"type": "sound", "key": "\uf028 Comms"},
+    {"type": "localip", "key": "\uf0ac Signal"},
+    {"type": "custom", "format": "{#38;2;143;42;51}╰───────────────────────────────────{#38;2;143;42;51}{#38;2;143;42;51}───────────────────────────────────╯"},
+    "break",
+    {"type": "custom", "format": "                          {#38;2;74;26;32}●  {#38;2;143;42;51}●  {#38;2;194;58;66}●  {#38;2;255;79;85}●  {#38;2;232;138;141}●  {#38;2;240;217;218}●  {#38;2;120;235;240}●  "}
+  ]
+}
