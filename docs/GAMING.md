@@ -34,7 +34,7 @@ nix build --no-link .#mesa-radv .#mesa-radv-32
 nix build --no-link .#nixosConfigurations.nixos.config.system.build.toplevel
 ```
 
-The second command builds the complete system closure. The normal CI builds both Mesa/RADV ABIs and evaluates the NixOS toplevel dependency graph; it does not activate the host configuration or prove live Vulkan-loader selection.
+The second command builds the complete system closure. Normal push/PR CI evaluates the exact host-selected Mesa/RADV derivations and runs the configuration regression checks, but deliberately does not compile the two Mesa packages. Their long-running compilation belongs to `.github/workflows/full-system-build.yml`: its complete NixOS toplevel includes both enabled graphics ABIs. That workflow is manually dispatchable and also runs weekly on `main`; it does not activate the host configuration or prove live Vulkan-loader selection.
 
 After deploying the repository change and successfully rebuilding the host, inspect the system-managed driver directories and Vulkan loader choice:
 
