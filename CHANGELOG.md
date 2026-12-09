@@ -4,6 +4,10 @@ This file summarizes notable changes in English. The separate Turkish release-by
 
 ## [Unreleased]
 
+### Reconcile repository-map inventory after adding the RADV helper — 2026-12-09
+
+- Update the README's curated source-tree map from 97 to 98 tracked files after adding `scripts/apply-radv-pfp.py`. The documentation-integrity test derives the actual tracked count from the checkout and canonical source ZIP; this keeps the map synchronized without changing the independent 63-path release allowlist.
+
 ### Move remaining package compilation out of normal push/PR CI — 2026-12-09
 
 - Replace normal-CI builds of the EAC userspace package, LSFG-VK v2, MAKO Renderer, Helium, and Kernel Manager with derivation-path-only `nix eval` checks. Package factories and flake outputs remain evaluated on every push/PR without compiling their outputs.
