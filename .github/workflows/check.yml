@@ -263,18 +263,26 @@ jobs:
           nix develop . --no-update-lock-file --command luac -p "$lua_file"
           echo "  generated Hyprland Lua syntax OK"
 
-      - name: Build pinned non-Mesa packages
+      - name: Evaluate pinned package derivations without compiling them
         working-directory: nixos
         run: |
-          # Mesa/RADV 64-bit and 32-bit drvPaths are evaluated above. Their actual
-          # compilation stays in full-system-build.yml, whose complete NixOS toplevel
-          # includes both packages through hardware.graphics.
-          nix build --no-link --no-update-lock-file '.#nixosConfigurations.nixos.config.specialisation."eac-cachyos-signed".configuration.services.easyanticheat-eos.package'
-          nix build --no-link --no-update-lock-file .#lsfg-vk-v2
-          # Build the pinned MAKO Renderer, Helium AppImage wrapper, and native Qt desktop app.
-          nix build --no-link --no-update-lock-file .#mako-renderer
-          nix build --no-link --no-update-lock-file .#helium
-          nix build --no-link --no-update-lock-file .#kernel-manager
+          set -euo pipefail
+
+          # Resolve package derivations without realizing their outputs. This keeps
+          # package factories and flake paths checked on every PR while reserving
+          # long-running compilation for the separate full-system workflow.
+          nix eval --raw --no-update-lock-file --show-trace '.#packages.x86_64-linux.lsfg-vk-v2.drvPath' > /dev/null
+          nix eval --raw --no-update-lock-file --show-trace '.#packages.x86_64-linux.mako-renderer.drvPath' > /dev/null
+          nix eval --raw --no-update-lock-file --show-trace '.#packages.x86_64-linux.helium.drvPath' > /dev/null
+          nix eval --raw --no-update-lock-file --show-trace '.#packages.x86_64-linux.kernel-manager.drvPath' > /dev/null
+
+          # The EAC userspace package belongs only to the signed specialisation.
+          # Evaluate its derivation here; the separate manual EAC workflow remains
+          # responsible for verifying the official signed kernel artifacts.
+          nix eval --raw --no-update-lock-file --show-trace \
+            '.#nixosConfigurations.nixos.config.specialisation."eac-cachyos-signed".configuration.services.easyanticheat-eos.package.drvPath' \
+            > /dev/null
+          echo "  pinned package derivations evaluate successfully (no package builds)"
 
       # These are required gates. statix.toml disables only the style-only
       # repeated_keys lint because this repository intentionally uses flat dotted
