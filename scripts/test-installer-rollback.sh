@@ -45,6 +45,7 @@ printf 'original configuration\n' > "$NIXOS_FLAKE_DIR/hosts/nixos/configuration.
 printf 'original host settings\n' > "$NIXOS_FLAKE_DIR/hosts/nixos/host-settings.nix"
 printf 'original machine hardware configuration\n' > "$NIXOS_FLAKE_DIR/hosts/nixos/hardware-configuration.nix"
 printf 'original LSFG package expression\n' > "$NIXOS_FLAKE_DIR/lsfg-vk-v2.nix"
+printf 'original RADV Mesa package expression\n' > "$NIXOS_FLAKE_DIR/mesa-radv-pfp.nix"
 printf 'original MAKO renderer expression\n' > "$NIXOS_FLAKE_DIR/mako-renderer.nix"
 printf 'original Helium package expression\n' > "$NIXOS_FLAKE_DIR/helium.nix"
 printf 'original Kernel Manager package expression\n' > "$NIXOS_FLAKE_DIR/kernel-manager.nix"
@@ -87,7 +88,7 @@ ln -s "$NIXOS_FLAKE_DIR" "$SYMLINK_DIRECTORY"
 run_preflight_check 1 "$SYMLINK_DIRECTORY" "$NIXOS_FLAKE_DIR/normal-config.nix"
 
 # Use the same flattened backup naming convention as install.sh and preserve links.
-for target in "$NIXOS_FLAKE_DIR/hosts/nixos/configuration.nix" "$NIXOS_FLAKE_DIR/hosts/nixos/host-settings.nix" "$NIXOS_FLAKE_DIR/hosts/nixos/hardware-configuration.nix" "$NIXOS_FLAKE_DIR/lsfg-vk-v2.nix" "$NIXOS_FLAKE_DIR/mako-renderer.nix" "$NIXOS_FLAKE_DIR/helium.nix" "$NIXOS_FLAKE_DIR/kernel-manager.nix" "$NIXOS_FLAKE_DIR/kernel-manager.cpp" "$NIXOS_FLAKE_DIR/scripts" "$NIXOS_FLAKE_DIR/hosts/nixos/hooks" "$SOURCE_REVISION_FILE" "$PATCHED_XML" "$SYMLINK_TARGET" "$DANGLING_TARGET"; do
+for target in "$NIXOS_FLAKE_DIR/hosts/nixos/configuration.nix" "$NIXOS_FLAKE_DIR/hosts/nixos/host-settings.nix" "$NIXOS_FLAKE_DIR/hosts/nixos/hardware-configuration.nix" "$NIXOS_FLAKE_DIR/lsfg-vk-v2.nix" "$NIXOS_FLAKE_DIR/mesa-radv-pfp.nix" "$NIXOS_FLAKE_DIR/mako-renderer.nix" "$NIXOS_FLAKE_DIR/helium.nix" "$NIXOS_FLAKE_DIR/kernel-manager.nix" "$NIXOS_FLAKE_DIR/kernel-manager.cpp" "$NIXOS_FLAKE_DIR/scripts" "$NIXOS_FLAKE_DIR/hosts/nixos/hooks" "$SOURCE_REVISION_FILE" "$PATCHED_XML" "$SYMLINK_TARGET" "$DANGLING_TARGET"; do
   backup_name="$(printf '%s' "$target" | tr '/' '_')"
   cp -a -- "$target" "$BACKUP_DIR/$backup_name"
 done
@@ -98,6 +99,7 @@ printf 'partially deployed configuration\n' > "$NIXOS_FLAKE_DIR/hosts/nixos/conf
 printf 'partially deployed host settings\n' > "$NIXOS_FLAKE_DIR/hosts/nixos/host-settings.nix"
 printf 'partially deployed hardware configuration\n' > "$NIXOS_FLAKE_DIR/hosts/nixos/hardware-configuration.nix"
 printf 'partially deployed LSFG package expression\n' > "$NIXOS_FLAKE_DIR/lsfg-vk-v2.nix"
+printf 'partially deployed RADV Mesa package expression\n' > "$NIXOS_FLAKE_DIR/mesa-radv-pfp.nix"
 printf 'partially deployed MAKO renderer expression\n' > "$NIXOS_FLAKE_DIR/mako-renderer.nix"
 printf 'partially deployed Helium package expression\n' > "$NIXOS_FLAKE_DIR/helium.nix"
 printf 'partially deployed Kernel Manager package expression\n' > "$NIXOS_FLAKE_DIR/kernel-manager.nix"
@@ -125,6 +127,7 @@ set +e
     "$NIXOS_FLAKE_DIR/flake.nix"
     "$NIXOS_FLAKE_DIR/flake.lock"
     "$NIXOS_FLAKE_DIR/lsfg-vk-v2.nix"
+    "$NIXOS_FLAKE_DIR/mesa-radv-pfp.nix"
     "$NIXOS_FLAKE_DIR/mako-renderer.nix"
     "$NIXOS_FLAKE_DIR/helium.nix"
     "$NIXOS_FLAKE_DIR/kernel-manager.nix"
@@ -139,7 +142,7 @@ set +e
   declare -A TRANSACTION_EXISTED=()
   for target in "${TRANSACTION_PATHS[@]}"; do
     case "$target" in
-      "$NIXOS_FLAKE_DIR/hosts/nixos/configuration.nix"|"$NIXOS_FLAKE_DIR/hosts/nixos/host-settings.nix"|"$NIXOS_FLAKE_DIR/hosts/nixos/hardware-configuration.nix"|"$NIXOS_FLAKE_DIR/lsfg-vk-v2.nix"|"$NIXOS_FLAKE_DIR/mako-renderer.nix"|"$NIXOS_FLAKE_DIR/helium.nix"|"$NIXOS_FLAKE_DIR/kernel-manager.nix"|"$NIXOS_FLAKE_DIR/kernel-manager.cpp"|"$NIXOS_FLAKE_DIR/scripts"|"$NIXOS_FLAKE_DIR/hosts/nixos/hooks"|"$SOURCE_REVISION_FILE"|"$PATCHED_XML"|"$SYMLINK_TARGET"|"$DANGLING_TARGET") TRANSACTION_EXISTED["$target"]=1 ;;
+      "$NIXOS_FLAKE_DIR/hosts/nixos/configuration.nix"|"$NIXOS_FLAKE_DIR/hosts/nixos/host-settings.nix"|"$NIXOS_FLAKE_DIR/hosts/nixos/hardware-configuration.nix"|"$NIXOS_FLAKE_DIR/lsfg-vk-v2.nix"|"$NIXOS_FLAKE_DIR/mesa-radv-pfp.nix"|"$NIXOS_FLAKE_DIR/mako-renderer.nix"|"$NIXOS_FLAKE_DIR/helium.nix"|"$NIXOS_FLAKE_DIR/kernel-manager.nix"|"$NIXOS_FLAKE_DIR/kernel-manager.cpp"|"$NIXOS_FLAKE_DIR/scripts"|"$NIXOS_FLAKE_DIR/hosts/nixos/hooks"|"$SOURCE_REVISION_FILE"|"$PATCHED_XML"|"$SYMLINK_TARGET"|"$DANGLING_TARGET") TRANSACTION_EXISTED["$target"]=1 ;;
       *)
         # shellcheck disable=SC2034 # consumed by sourced installer helpers
         TRANSACTION_EXISTED["$target"]=0
@@ -167,6 +170,8 @@ set -e
   || fail 'existing hosts/nixos/host-settings.nix was not restored from backup'
 [[ "$(cat "$NIXOS_FLAKE_DIR/hosts/nixos/hardware-configuration.nix")" == 'original machine hardware configuration' ]] \
   || fail 'existing hosts/nixos/hardware-configuration.nix was not restored from backup'
+[[ "$(cat "$NIXOS_FLAKE_DIR/mesa-radv-pfp.nix")" == 'original RADV Mesa package expression' ]] \
+  || fail 'existing mesa-radv-pfp.nix was not restored from backup'
 [[ "$(cat "$NIXOS_FLAKE_DIR/lsfg-vk-v2.nix")" == 'original LSFG package expression' ]] \
   || fail 'existing lsfg-vk-v2.nix was not restored from backup'
 [[ "$(cat "$NIXOS_FLAKE_DIR/mako-renderer.nix")" == 'original MAKO renderer expression' ]] \
@@ -218,6 +223,7 @@ TRANSACTION_PATHS=(
   "$NIXOS_FLAKE_DIR/flake.nix"
   "$NIXOS_FLAKE_DIR/flake.lock"
   "$NIXOS_FLAKE_DIR/lsfg-vk-v2.nix"
+  "$NIXOS_FLAKE_DIR/mesa-radv-pfp.nix"
   "$NIXOS_FLAKE_DIR/mako-renderer.nix"
   "$NIXOS_FLAKE_DIR/helium.nix"
   "$NIXOS_FLAKE_DIR/kernel-manager.nix"
@@ -237,6 +243,7 @@ printf 'created by failed installer\n' > "$NIXOS_FLAKE_DIR/hosts/nixos/configura
 printf 'new host settings\n' > "$NIXOS_FLAKE_DIR/hosts/nixos/host-settings.nix"
 printf 'new hardware configuration\n' > "$NIXOS_FLAKE_DIR/hosts/nixos/hardware-configuration.nix"
 printf 'new LSFG package expression\n' > "$NIXOS_FLAKE_DIR/lsfg-vk-v2.nix"
+printf 'new RADV Mesa package expression\n' > "$NIXOS_FLAKE_DIR/mesa-radv-pfp.nix"
 printf 'new MAKO renderer expression\n' > "$NIXOS_FLAKE_DIR/mako-renderer.nix"
 printf 'new Helium package expression\n' > "$NIXOS_FLAKE_DIR/helium.nix"
 printf 'new Kernel Manager package expression\n' > "$NIXOS_FLAKE_DIR/kernel-manager.nix"

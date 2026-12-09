@@ -146,7 +146,7 @@ PATCHED_XML="/var/lib/libvirt/win10.xml"
 SNAPSHOT_SUBVOL="/home/.snapshots"
 SNAPSHOT_SUBVOL_CREATED=0
 
-REQUIRED_NIXOS_SOURCE_FILES=(hosts/nixos/configuration.nix hosts/nixos/home.nix hosts/nixos/host-settings.nix flake.nix flake.lock lsfg-vk-v2.nix mako-renderer.nix helium.nix kernel-manager.nix kernel-manager.cpp easyanticheat-eos-module.nix easyanticheat-eos-package.nix)
+REQUIRED_NIXOS_SOURCE_FILES=(hosts/nixos/configuration.nix hosts/nixos/home.nix hosts/nixos/host-settings.nix flake.nix flake.lock lsfg-vk-v2.nix mesa-radv-pfp.nix mako-renderer.nix helium.nix kernel-manager.nix kernel-manager.cpp easyanticheat-eos-module.nix easyanticheat-eos-package.nix)
 REQUIRED_NIXOS_RUNTIME_FILES=(hosts/nixos/hooks/qemu)
 REQUIRED_REPOSITORY_SCRIPT_FILES=(host-profile.sh automated-vm-backup.sh backup-vm.sh waybar-amdgpu.sh)
 
@@ -666,6 +666,7 @@ TRANSACTION_PATHS=(
   "$NIXOS_FLAKE_DIR/flake.nix"
   "$NIXOS_FLAKE_DIR/flake.lock"
   "$NIXOS_FLAKE_DIR/lsfg-vk-v2.nix"
+  "$NIXOS_FLAKE_DIR/mesa-radv-pfp.nix"
   "$NIXOS_FLAKE_DIR/mako-renderer.nix"
   "$NIXOS_FLAKE_DIR/helium.nix"
   "$NIXOS_FLAKE_DIR/kernel-manager.nix"
@@ -718,6 +719,7 @@ for src in "$TARGET_HOME/.config/hypr" "$TARGET_HOME/.config/waybar" "$TARGET_HO
             "$NIXOS_FLAKE_DIR/hosts/nixos/host-settings.nix" \
             "$NIXOS_FLAKE_DIR/flake.nix" "$NIXOS_FLAKE_DIR/flake.lock" \
            "$NIXOS_FLAKE_DIR/lsfg-vk-v2.nix" \
+            "$NIXOS_FLAKE_DIR/mesa-radv-pfp.nix" \
             "$NIXOS_FLAKE_DIR/mako-renderer.nix" \
             "$NIXOS_FLAKE_DIR/helium.nix" \
             "$NIXOS_FLAKE_DIR/kernel-manager.nix" \

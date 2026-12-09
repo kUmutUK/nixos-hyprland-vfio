@@ -43,6 +43,10 @@ let
   # Official Helium AppImage wrapped through Nixpkgs appimageTools.
   heliumBrowser = pkgs.callPackage ../../helium.nix { };
 
+  # Mesa 26.3.1 with the host-specific RADV PFP_SYNC_ME restoration, shared
+  # by the 64-bit and 32-bit graphics package selections below.
+  mesaRadvPfp = import ../../mesa-radv-pfp.nix { inherit pkgs; };
+
   # Pin the tested upstream scroll-bounce filter. Build its C++ daemon and
   # platform-independent filter tests directly; runtime needs only evdev/uinput.
   mouseHardwareFix = pkgs.stdenv.mkDerivation {
@@ -509,17 +513,14 @@ in
     allowPing = true;
   };
 
-  # Keep both architecture variants on the Mesa package from this flake's
-  # locked root Nixpkgs revision. NixOS exposes these driver sets system-wide
-  # through /run/opengl-driver and /run/opengl-driver-32, so Vulkan/OpenGL
-  # applications (including Proton) do not depend on a user-local ICD install.
-  # A custom RADV/Mesa source override must replace both packages together and
-  # pass a full-system build before it becomes the host default.
+  # Use the same pinned RADV PFP patch in the complete 64-bit and 32-bit
+  # Mesa driver sets. The package expression preserves Nixpkgs' OpenGL,
+  # Gallium, EGL, GBM, and other system graphics features.
   hardware.graphics = {
     enable = true;
     enable32Bit = true;
-    package = pkgs.mesa;
-    package32 = pkgs.pkgsi686Linux.mesa;
+    package = mesaRadvPfp.mesa64;
+    package32 = mesaRadvPfp.mesa32;
   };
   environment.variables = {
     AMD_VULKAN_ICD = "RADV";
