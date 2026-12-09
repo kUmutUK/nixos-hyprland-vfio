@@ -1111,8 +1111,8 @@ in
     "fastfetch/config.jsonc".source = ../../fastfetch/config.jsonc;
     "fastfetch/fastfetch-red-v8.png".source = ../../fastfetch/fastfetch-red-v8.png;
 
-    # A compact Rofi theme inspired by the public dotfiles. The Super+A binding
-    # uses this managed theme rather than forcibly selecting Rofi's stock `arthur`.
+    # Keep a compact Rofi theme as a manual fallback. Super+A opens the
+    # Serpantinum launcher; this Rofi configuration is not bound to that shortcut.
     "rofi/config.rasi".text = ''
       configuration {
         modi: "drun,run,window";
