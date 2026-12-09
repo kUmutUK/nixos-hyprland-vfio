@@ -456,7 +456,7 @@ require(
     and all(address is not None and address.get("bus", "").isdigit() and address.get("device", "").isdigit() for address in usb_source_addresses)
     and "two USB `hostdev` entries" in README
     and "guest-side USB port assignment" in README
-    and "host bus/device numbers" in README,
+    and "host bus/device" in README and "per-host" in README,
     "README must document the TPM profile floor and distinguish guest-side USB ports from per-host USB source addresses",
 )
 mpris_players = re.search(
@@ -1396,7 +1396,7 @@ require(
 )
 require(
     "lsusb -d 1532:0098" in README and "lsusb -d 05ac:024f" in README
-    and "reference-host" in README and "source/address" in README,
+    and "reference host" in README and "<source><address" in README,
     "README must map the reference USB IDs to current source bus/device addresses and require target-host verification",
 )
 require(
