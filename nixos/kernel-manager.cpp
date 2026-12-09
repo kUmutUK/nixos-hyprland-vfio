@@ -1,4 +1,5 @@
 #include <QApplication>
+#include <QCoreApplication>
 #include <QCloseEvent>
 #include <QDialog>
 #include <QAbstractItemView>
@@ -112,7 +113,7 @@ public:
         buildWindow();
         statusBar()->showMessage(QStringLiteral("NixOS declarative kernel management"));
         QTimer::singleShot(0, this, [this]() { refreshState(); });
-        // Show the desktop window before the graphical Polkit agent asks for authentication.
+        // Keep the manager hidden until the graphical Polkit agent confirms authentication.
         QTimer::singleShot(150, this, [this]() { startPolkitSession(); });
     }
 
@@ -503,8 +504,10 @@ private:
     {
         if (polkitSessionProcess && polkitSessionProcess->state() != QProcess::NotRunning)
             return;
-        if (!requirePolkitHelper())
+        if (!requirePolkitHelper()) {
+            QCoreApplication::exit(1);
             return;
+        }
 
         auto *process = new QProcess(this);
         polkitSessionProcess = process;
@@ -545,6 +548,7 @@ private:
                 process->deleteLater();
                 return;
             }
+            const bool startupAuthorizationFailed = !isVisible();
             polkitSessionProcess = nullptr;
             polkitSessionReady = false;
             privilegedRequestPending = false;
@@ -556,6 +560,8 @@ private:
                     QStringLiteral("Authorization ended. Press Refresh to authenticate again."));
                 statusBar()->showMessage(
                     QStringLiteral("Polkit session ended; privileged actions are unavailable"), 7000);
+                if (startupAuthorizationFailed)
+                    QCoreApplication::exit(1);
             } else if (!currentPrivilegedAction.isEmpty()) {
                 authorizationStatus->setText(
                     QStringLiteral("The privileged session ended during an operation."));
@@ -576,6 +582,10 @@ private:
                 QStringLiteral("Could not start the Polkit session: %1").arg(process->errorString());
             authorizationStatus->setText(failure);
             statusBar()->showMessage(failure, 7000);
+            if (!isVisible()) {
+                QMessageBox::critical(nullptr, QStringLiteral("Polkit could not start"), failure);
+                QCoreApplication::exit(1);
+            }
             process->deleteLater();
         });
 
@@ -610,6 +620,11 @@ private:
     {
         if (line == QStringLiteral("__KM_SESSION_READY__")) {
             polkitSessionReady = true;
+            if (!isVisible()) {
+                show();
+                raise();
+                activateWindow();
+            }
             authorizationStatus->setText(
                 QStringLiteral("Administrator authorization active · no more password prompts while this window stays open."));
             statusBar()->showMessage(QStringLiteral("Authorized for this application session"), 5000);
@@ -963,6 +978,5 @@ int main(int argc, char *argv[])
     QApplication::setOrganizationName(QStringLiteral("kUmutUK"));
     QApplication::setApplicationDisplayName(kAppName);
     KernelManagerWindow window;
-    window.show();
     return application.exec();
 }
