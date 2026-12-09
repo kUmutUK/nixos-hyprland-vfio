@@ -4,6 +4,12 @@ This file summarizes notable changes in English. The separate Turkish release-by
 
 ## [Unreleased]
 
+### Keep Mesa/RADV compilation out of normal CI — 2026-12-09
+
+- Remove the expensive `mesa-radv` and `mesa-radv-32` build from the ordinary push/PR workflow while retaining both derivation-path evaluations and the RADV configuration regression test.
+- Keep actual Mesa/RADV compilation in the separate manually dispatchable and weekly `full-system-build.yml` workflow, whose complete NixOS toplevel includes both selected graphics ABIs.
+- Preserve the other pinned gaming-package builds in normal CI; this change removes only the heavyweight Mesa/RADV compile from the fast gate.
+
 ### Promote the custom RADV PFP patch into the system Mesa packages — 2026-12-09
 
 - Add `nixos/mesa-radv-pfp.nix`, using the exact Mesa 26.3.1 source archive from the local build, pinned by SHA-256 `sha256-Tk5Djqx7hAqTg5iMu3wI2tgEHaVEuTGfwm0xn6c0iWE=`.
@@ -11,7 +17,7 @@ This file summarizes notable changes in English. The separate Turkish release-by
 - Preserve the full Nixpkgs Mesa build configuration and feature set; do not copy the minimal local test's disabled OpenGL, Gallium, EGL, GLX, or GBM options into the desktop's system Mesa packages.
 - Keep `AMD_VULKAN_ICD=RADV`, `RADV_PERFTEST=gpl`, and the 12 GiB per-user Mesa shader-cache limit. Do not restore the ineffective `nggc` flag or enable Reflex globally.
 - Extend installer source preflight, deployment backup/rollback, documentation, and regression checks for the new flake-root package expression.
-- Validation boundary: repository changes now describe the intended patched system package and CI builds both host-selected Mesa/RADV ABI outputs (`.#mesa-radv` and `.#mesa-radv-32`) while evaluating the NixOS dependency graph. This entry does not claim CI success, a completed full-system toplevel build, target-host activation, or live Vulkan-loader qualification.
+- Validation boundary: normal CI evaluates both host-selected Mesa/RADV derivation paths and runs the configuration regression tests, but does not compile Mesa. The separate full-system build remains required for compile-time qualification. This entry does not claim a completed full-system toplevel build, target-host activation, or live Vulkan-loader qualification.
 
 ### Align USB passthrough validation with the current VM templates — 2026-12-09
 
