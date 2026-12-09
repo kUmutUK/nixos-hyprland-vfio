@@ -24,6 +24,7 @@ This file summarizes notable changes in English. The separate Turkish release-by
 - Preserve the full Nixpkgs Mesa build configuration and feature set; do not copy the minimal local test's disabled OpenGL, Gallium, EGL, GLX, or GBM options into the desktop's system Mesa packages.
 - Keep `AMD_VULKAN_ICD=RADV`, `RADV_PERFTEST=gpl`, and the 12 GiB per-user Mesa shader-cache limit. Do not restore the ineffective `nggc` flag or enable Reflex globally.
 - Extend installer source preflight, deployment backup/rollback, documentation, and regression checks for the new flake-root package expression.
+- Extract the source transformation into `scripts/apply-radv-pfp.py` and exercise that exact helper from the existing RADV regression suite. Temporary fixtures cover successful insertion, already-patched input, missing function, and ambiguous duplicate definitions; the helper fails closed without modifying rejected inputs.
 - Validation boundary: normal CI evaluates both host-selected Mesa/RADV derivation paths and runs the configuration regression tests, but does not compile Mesa. The separate full-system build remains required for compile-time qualification. This entry does not claim a completed full-system toplevel build, target-host activation, or live Vulkan-loader qualification.
 
 ### Align USB passthrough validation with the current VM templates — 2026-12-09
