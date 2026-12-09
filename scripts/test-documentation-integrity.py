@@ -2760,7 +2760,7 @@ def changelog_release_section(version: str) -> str:
     start = CHANGELOG.find(f"## [{version}]")
     if start < 0:
         return ""
-    next_start = CHANGELOG.find("\\n## [", start + 1)
+    next_start = CHANGELOG.find("\n## [", start + 1)
     return CHANGELOG[start:next_start] if next_start >= 0 else CHANGELOG[start:]
 
 
