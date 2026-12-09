@@ -53,15 +53,17 @@ require('makoRendererPackage = pkgs.callPackage ./mako-renderer.nix { };' in FLA
         and 'mako-renderer = makoRendererPackage;' in FLAKE,
         "flake must expose a direct build target for the MAKO package")
 
-required_sources = "hosts/nixos/configuration.nix hosts/nixos/home.nix hosts/nixos/host-settings.nix flake.nix flake.lock lsfg-vk-v2.nix mako-renderer.nix helium.nix kernel-manager.nix kernel-manager.cpp easyanticheat-eos-module.nix easyanticheat-eos-package.nix"
+required_sources = "hosts/nixos/configuration.nix hosts/nixos/home.nix hosts/nixos/host-settings.nix flake.nix flake.lock lsfg-vk-v2.nix mesa-radv-pfp.nix mako-renderer.nix helium.nix kernel-manager.nix kernel-manager.cpp easyanticheat-eos-module.nix easyanticheat-eos-package.nix"
 require(f"REQUIRED_NIXOS_SOURCE_FILES=({required_sources})" in INSTALLER
         and "REQUIRED_NIXOS_RUNTIME_FILES=(hosts/nixos/hooks/qemu)" in INSTALLER,
-        "installer preflight must require all twelve deployed Nix/flake, application, and EAC source files plus a separate QEMU runtime hook")
+        "installer preflight must require all thirteen deployed Nix/flake, Mesa/RADV, application, and EAC source files plus a separate QEMU runtime hook")
 require('"$NIXOS_FLAKE_DIR/mako-renderer.nix"' in INSTALLER,
         "installer rollback/backup transaction must include the MAKO package expression")
+require('"$NIXOS_FLAKE_DIR/mesa-radv-pfp.nix"' in INSTALLER,
+        "installer rollback/backup transaction must include the pinned system RADV-PFP Mesa expression")
 require(f"REQUIRED_NIXOS_SOURCE_FILES=({required_sources})" in INSTALLER_TEST
         and "REQUIRED_NIXOS_RUNTIME_FILES=(hosts/nixos/hooks/qemu)" in INSTALLER_TEST,
-        "installer regression harness must cover all twelve deployed Nix/flake, application, and EAC source files plus the QEMU runtime hook")
+        "installer regression harness must cover all thirteen deployed Nix/flake, Mesa/RADV, application, and EAC source files plus the QEMU runtime hook")
 
 require("### MAKO Renderer for Proton games" in README and "docs/MAKO.md" in README,
         "README must describe and link the optional MAKO integration")
@@ -103,7 +105,7 @@ require("python3 scripts/test-mako-renderer.py" in WORKFLOW
 require("python3 scripts/test-mako-renderer.py" in CONTRIBUTING
         and ".#mako-renderer" in CONTRIBUTING,
         "contributor validation instructions must include the MAKO test and build")
-require("mako-renderer.nix" in README and "helium.nix" in README and README.count("for file in hosts/nixos/configuration.nix hosts/nixos/home.nix hosts/nixos/host-settings.nix flake.nix flake.lock lsfg-vk-v2.nix mako-renderer.nix helium.nix kernel-manager.nix kernel-manager.cpp easyanticheat-eos-module.nix easyanticheat-eos-package.nix; do") == 2,
+require("mako-renderer.nix" in README and "helium.nix" in README and README.count("for file in hosts/nixos/configuration.nix hosts/nixos/home.nix hosts/nixos/host-settings.nix flake.nix flake.lock lsfg-vk-v2.nix mesa-radv-pfp.nix mako-renderer.nix helium.nix kernel-manager.nix kernel-manager.cpp easyanticheat-eos-module.nix easyanticheat-eos-package.nix; do") == 2,
         "README manual deployment loops must copy MAKO, Helium, and Qt Kernel Manager package sources")
 
 if errors:
