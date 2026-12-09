@@ -337,8 +337,8 @@ require(
     and len(documented_release_path_list) == len(documented_release_paths)
     and len(workflow_release_path_list) == len(workflow_release_paths)
     and documented_release_paths == workflow_release_paths
-    and len(workflow_release_paths) == 63,
-    "RELEASING.md and release.yml must contain the same unique exhaustive 63-path editable allowlist",
+    and len(workflow_release_paths) == 64,
+    "RELEASING.md and release.yml must contain the same unique exhaustive 64-path editable allowlist",
 )
 require(
     "no wildcard rules or blanket exemptions" in RELEASING
