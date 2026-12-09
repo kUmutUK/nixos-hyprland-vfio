@@ -6,6 +6,8 @@ This file summarizes notable changes in English. The separate Turkish release-by
 
 ### Reconcile audit findings and current release provenance — 2026-12-10
 
+- Clarify that Serpantinum's `general.language = "tr"` controls the shell UI only; repository documentation remains English.
+
 - Replace stale v1.7.3 publication metadata with the currently served tag/release record and add the published v1.7.4/v1.7.5 provenance, release run IDs, and matching full-system build results.
 - Make the documentation-integrity regression compare recent release source SHAs with the actual local annotated tag targets, so a stale commit/asset record cannot pass merely because an old version tag still exists.
 - Correct the migration guide's test count and CI description, and clarify that the Rofi theme is a manual fallback while Super+A opens Serpantinum.
