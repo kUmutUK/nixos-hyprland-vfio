@@ -4,6 +4,10 @@ This file summarizes notable changes in English. The separate Turkish release-by
 
 ## [Unreleased]
 
+### Reconcile repository-map inventory after adding the RADV helper — 2026-12-09
+
+- Update the README's curated source-tree map from 97 to 98 tracked files after adding `scripts/apply-radv-pfp.py`. The documentation-integrity test derives the actual tracked count from the checkout and canonical source ZIP; this keeps the map synchronized without changing the independent 63-path release allowlist.
+
 ### Move remaining package compilation out of normal push/PR CI — 2026-12-09
 
 - Replace normal-CI builds of the EAC userspace package, LSFG-VK v2, MAKO Renderer, Helium, and Kernel Manager with derivation-path-only `nix eval` checks. Package factories and flake outputs remain evaluated on every push/PR without compiling their outputs.
@@ -24,6 +28,7 @@ This file summarizes notable changes in English. The separate Turkish release-by
 - Preserve the full Nixpkgs Mesa build configuration and feature set; do not copy the minimal local test's disabled OpenGL, Gallium, EGL, GLX, or GBM options into the desktop's system Mesa packages.
 - Keep `AMD_VULKAN_ICD=RADV`, `RADV_PERFTEST=gpl`, and the 12 GiB per-user Mesa shader-cache limit. Do not restore the ineffective `nggc` flag or enable Reflex globally.
 - Extend installer source preflight, deployment backup/rollback, documentation, and regression checks for the new flake-root package expression.
+- Extract the source transformation into `scripts/apply-radv-pfp.py` and exercise that exact helper from the existing RADV regression suite. Temporary fixtures cover successful insertion, already-patched input, missing function, and ambiguous duplicate definitions; the helper fails closed without modifying rejected inputs.
 - Validation boundary: normal CI evaluates both host-selected Mesa/RADV derivation paths and runs the configuration regression tests, but does not compile Mesa. The separate full-system build remains required for compile-time qualification. This entry does not claim a completed full-system toplevel build, target-host activation, or live Vulkan-loader qualification.
 
 ### Align USB passthrough validation with the current VM templates — 2026-12-09

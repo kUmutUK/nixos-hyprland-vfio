@@ -4,6 +4,9 @@
 from __future__ import annotations
 
 import re
+import subprocess
+import sys
+import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -12,6 +15,8 @@ HOME = (ROOT / "nixos/hosts/nixos/home.nix").read_text(encoding="utf-8")
 FLAKE = (ROOT / "nixos/flake.nix").read_text(encoding="utf-8")
 GAMING = (ROOT / "docs/GAMING.md").read_text(encoding="utf-8")
 PFP_PACKAGE = (ROOT / "nixos/mesa-radv-pfp.nix").read_text(encoding="utf-8")
+PATCH_SOURCE = (ROOT / "scripts/apply-radv-pfp.py").read_text(encoding="utf-8")
+PATCH_SCRIPT = ROOT / "scripts/apply-radv-pfp.py"
 CHECK_WORKFLOW = (ROOT / ".github/workflows/check.yml").read_text(encoding="utf-8")
 FULL_SYSTEM_BUILD = (ROOT / ".github/workflows/full-system-build.yml").read_text(encoding="utf-8")
 
@@ -56,10 +61,75 @@ require(
     "the same PFP patch function supplies both system graphics ABIs",
 )
 require(
-    'Path("src/amd/vulkan/radv_cs.c")' in PFP_PACKAGE
-    and "AC_BARRIER_PFP_SYNC_ME" in PFP_PACKAGE
-    and "AMD_IP_GFX" in PFP_PACKAGE,
-    "the RDNA2 PFP_SYNC_ME restoration is applied in RADV cache flush",
+    'patchScript =' in PFP_PACKAGE
+    and 'builtins.pathExists ./scripts/apply-radv-pfp.py' in PFP_PACKAGE
+    and '../scripts/apply-radv-pfp.py' in PFP_PACKAGE
+    and '${pkgs.python3}/bin/python3 ${patchScript}' in PFP_PACKAGE,
+    "the Nix Mesa derivation resolves the patch helper in both checkout and deployed Flake layouts",
+)
+require(
+    PATCH_SCRIPT.is_file()
+    and 'SOURCE_PATH = Path("src/amd/vulkan/radv_cs.c")' in PATCH_SOURCE
+    and "AC_BARRIER_PFP_SYNC_ME" in PATCH_SOURCE
+    and "AMD_IP_GFX" in PATCH_SOURCE,
+    "the tested helper contains the RDNA2 PFP_SYNC_ME RADV cache-flush patch",
+)
+
+def run_patch_fixture(source: str) -> tuple[int, str, str]:
+    """Run the real Nix build helper against an isolated Mesa-like source tree."""
+    with tempfile.TemporaryDirectory(prefix="radv-pfp-regression-") as temporary:
+        workdir = Path(temporary)
+        source_path = workdir / "src/amd/vulkan/radv_cs.c"
+        source_path.parent.mkdir(parents=True)
+        source_path.write_text(source, encoding="utf-8")
+        result = subprocess.run(
+            [sys.executable, str(PATCH_SCRIPT)],
+            cwd=workdir,
+            text=True,
+            capture_output=True,
+            check=False,
+        )
+        return result.returncode, source_path.read_text(encoding="utf-8"), result.stdout + result.stderr
+
+
+sample_function = """void radv_cs_emit_cache_flush(struct radv_cmd_buffer *cs, unsigned flush_bits)
+{
+   (void)cs;
+   (void)flush_bits;
+}
+"""
+sample_source = "#include <stdint.h>\n\nvoid unrelated(void) {}\n\n" + sample_function
+patch_status, patched_source, patch_output = run_patch_fixture(sample_source)
+require(
+    patch_status == 0
+    and "RADV PFP_SYNC_ME patch applied." in patch_output
+    and patched_source.count("Restore PFP_SYNC_ME") == 1
+    and "if (cs->hw_ip == AMD_IP_GFX &&" in patched_source
+    and "flush_bits |= AC_BARRIER_PFP_SYNC_ME;" in patched_source,
+    "the helper inserts the PFP_SYNC_ME restoration into the unique cache-flush function",
+)
+second_status, second_source, second_output = run_patch_fixture(patched_source)
+require(
+    second_status != 0
+    and second_source == patched_source
+    and "already present" in second_output,
+    "the helper fails closed without rewriting an already-patched source tree",
+)
+missing_source = "void unrelated(void) {}\n"
+missing_status, missing_after, missing_output = run_patch_fixture(missing_source)
+require(
+    missing_status != 0
+    and missing_after == missing_source
+    and "found 0" in missing_output,
+    "the helper rejects a missing RADV cache-flush function without modifying source",
+)
+duplicate_source = sample_function + "\n" + sample_function
+duplicate_status, duplicate_after, duplicate_output = run_patch_fixture(duplicate_source)
+require(
+    duplicate_status != 0
+    and duplicate_after == duplicate_source
+    and "found 2" in duplicate_output,
+    "the helper rejects ambiguous duplicate RADV function definitions without modifying source",
 )
 require(
     "/home/localhost/radv-pfp" not in PFP_PACKAGE
