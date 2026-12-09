@@ -2569,7 +2569,7 @@ require(
     "sched_ext management without authentication must be limited to localhost and its dedicated Polkit action",
 )
 require(
-    "hidden app exits without showing the Kernel Manager window" in BTRFS_KERNEL_GUIDE
+    "cancelling the prompt closes the hidden app without showing the manager" in BTRFS_KERNEL_GUIDE
     and "does not grant general sudo or passwordless root access" in " ".join(GAMING_DOC.split()),
     "Kernel Manager and GameMode guides must document the authentication boundaries",
 )
