@@ -17,7 +17,7 @@ concurrency:
 jobs:
   push-mesa:
     name: Build and publish both system-selected Mesa/RADV ABIs
-    if: github.ref == 'refs/heads/main'
+    if: ${{ github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 360
     outputs:
@@ -93,8 +93,10 @@ jobs:
           mesa32_raw="$(nix --accept-flake-config build --fallback --no-link --print-out-paths --show-trace \
             --no-update-lock-file '.#mesa-radv-32^*')"
 
-          mapfile -t mesa64_paths < <(printf '%s\n' "$mesa64_raw" | awk 'NF')
-          mapfile -t mesa32_paths < <(printf '%s\n' "$mesa32_raw" | awk 'NF')
+          mesa64_output_list="$(printf '%s\n' "$mesa64_raw" | awk 'NF' | paste -sd ' ' -)"
+          mesa32_output_list="$(printf '%s\n' "$mesa32_raw" | awk 'NF' | paste -sd ' ' -)"
+          read -r -a mesa64_paths <<< "$mesa64_output_list"
+          read -r -a mesa32_paths <<< "$mesa32_output_list"
           if [[ "${#mesa64_paths[@]}" -eq 0 || "${#mesa32_paths[@]}" -eq 0 ]]; then
             echo "::error::Nix did not return every declared output for both Mesa ABIs."
             exit 1
@@ -114,19 +116,14 @@ jobs:
             fi
           done
 
-          mesa_outputs="$(printf '%s\n' "${mesa64_paths[@]}" "${mesa32_paths[@]}" | awk 'NF && !seen[$0]++' | paste -sd ' ' -)"
-          join_paths() {
-            local joined
-            joined="$(printf '%s ' "$@")"
-            printf '%s' "${joined% }"
-          }
+          mesa_outputs="$(printf '%s\n' "$mesa64_output_list" "$mesa32_output_list" | tr ' ' '\n' | awk 'NF && !seen[$0]++' | paste -sd ' ' -)"
 
           echo "Mesa version: $mesa64_version"
-          echo "64-bit declared outputs: $(join_paths "${mesa64_paths[@]}")"
-          echo "32-bit declared outputs: $(join_paths "${mesa32_paths[@]}")"
+          echo "64-bit declared outputs: $mesa64_output_list"
+          echo "32-bit declared outputs: $mesa32_output_list"
           {
-            printf 'mesa64_outputs=%s\n' "$(join_paths "${mesa64_paths[@]}")"
-            printf 'mesa32_outputs=%s\n' "$(join_paths "${mesa32_paths[@]}")"
+            printf 'mesa64_outputs=%s\n' "$mesa64_output_list"
+            printf 'mesa32_outputs=%s\n' "$mesa32_output_list"
             printf 'mesa_outputs=%s\n' "$mesa_outputs"
             printf 'mesa_version=%s\n' "$mesa64_version"
           } >> "$GITHUB_OUTPUT"
