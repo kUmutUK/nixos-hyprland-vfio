@@ -4,6 +4,13 @@ This file summarizes notable changes in English. The separate Turkish release-by
 
 ## [Unreleased]
 
+### Move remaining package compilation out of normal push/PR CI — 2026-12-09
+
+- Replace normal-CI builds of the EAC userspace package, LSFG-VK v2, MAKO Renderer, Helium, and Kernel Manager with derivation-path-only `nix eval` checks. Package factories and flake outputs remain evaluated on every push/PR without compiling their outputs.
+- Keep full default NixOS toplevel compilation, including the system-selected 64-bit and 32-bit Mesa/RADV packages, in the separate manually dispatchable and weekly `full-system-build.yml` workflow.
+- Preserve the normal CI's configuration evaluation, formatting, static analysis, workflow validation, and regression tests. The dedicated manual EAC workflow remains independent for official signed kernel artifacts.
+- Validation boundary: this change removes package compilation from the fast push/PR gate; it does not claim a new full-system build or target-host validation.
+
 ### Keep Mesa/RADV compilation out of normal CI — 2026-12-09
 
 - Remove the expensive `mesa-radv` and `mesa-radv-32` build from the ordinary push/PR workflow while retaining both derivation-path evaluations and the RADV configuration regression test.
