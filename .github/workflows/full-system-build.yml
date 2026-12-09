@@ -29,14 +29,13 @@ jobs:
       - name: Install Nix
         uses: DeterminateSystems/nix-installer-action@3138316df39ed29be04236d7ffc686fa525866aa
 
-      - name: Consume the project's Cachix main-kernel cache (read-only)
-        # The dedicated manual `cache-main-kernel.yml` workflow builds and
-        # publishes only the primary/default RT-Bore-LTO kernel outputs.
-        # A cache hit proves that exact derivation was built previously;
-        # a kernel configuration or input change creates a different store
-        # path, misses this cache, and is compiled as part of this full build.
-        # The EAC publisher is independent and never supplies the daily kernel.
-        # Pin the cache key here so the CI trust root remains reviewable.
+      - name: Consume the project's Cachix kernel and Mesa caches (read-only)
+        # The manual `cache-main-kernel.yml` publisher supplies the selected
+        # primary kernel outputs; `cache-mesa-radv.yml` supplies both exact
+        # host-selected Mesa/RADV ABIs. A changed derivation has a new store
+        # path, misses the cache, and is built as part of this full system build.
+        # The EAC publisher remains independent and supplies only official EAC
+        # artifacts. Pin the project cache key here as the CI trust root.
         run: |
           sudo mkdir -p /etc/nix
           {

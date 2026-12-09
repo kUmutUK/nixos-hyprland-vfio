@@ -1,0 +1,195 @@
+name: Mesa RADV binary cache (manual)
+
+# Compile and publish only the exact 64-bit and 32-bit Mesa packages selected
+# by the NixOS host configuration. This is separate from the full-system build.
+# Cachix signatures authenticate Nix store paths; they are not EFI signatures.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cache-push-mesa-radv-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  push-mesa:
+    name: Build and publish both system-selected Mesa/RADV ABIs
+    if: ${{ github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    outputs:
+      mesa64_outputs: ${{ steps.mesa.outputs.mesa64_outputs }}
+      mesa32_outputs: ${{ steps.mesa.outputs.mesa32_outputs }}
+      mesa_outputs: ${{ steps.mesa.outputs.mesa_outputs }}
+      mesa_version: ${{ steps.mesa.outputs.mesa_version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install Nix
+        uses: DeterminateSystems/nix-installer-action@3138316df39ed29be04236d7ffc686fa525866aa
+
+      - name: Verify Cachix write token is configured
+        env:
+          CACHIX_AUTH_TOKEN: ${{ secrets.CACHIX_AUTH_TOKEN }}
+        run: |
+          set -euo pipefail
+          if [[ -z "${CACHIX_AUTH_TOKEN}" ]]; then
+            echo "::error::Add a Cachix write token as the CACHIX_AUTH_TOKEN GitHub Actions secret."
+            exit 1
+          fi
+          echo "Cachix write token is present."
+
+      - name: Consume existing project Cachix paths (read-only)
+        run: |
+          set -euo pipefail
+          sudo mkdir -p /etc/nix
+          {
+            echo 'extra-substituters = https://kumutuk-nixos-hyprland-vfio.cachix.org'
+            echo 'extra-trusted-public-keys = kumutuk-nixos-hyprland-vfio.cachix.org-1:wgWsd619A9+2Mj+iEDABPbnIB1YqJnVJWt2D7Bv9JTQ='
+          } | sudo tee -a /etc/nix/nix.conf
+          sudo systemctl restart nix-daemon
+
+      - name: Report available disk space
+        run: df -h "$GITHUB_WORKSPACE" "$RUNNER_TEMP"
+
+      - name: Build and validate the exact 64-bit and 32-bit host Mesa outputs
+        id: mesa
+        working-directory: nixos
+        run: |
+          set -euo pipefail
+
+          mesa64_version="$(nix --accept-flake-config eval --raw --no-update-lock-file '.#mesa-radv.version')"
+          mesa32_version="$(nix --accept-flake-config eval --raw --no-update-lock-file '.#mesa-radv-32.version')"
+          if [[ "$mesa64_version" != "$mesa32_version" ]]; then
+            echo "::error::The 64-bit and 32-bit Mesa package versions do not match."
+            echo "64-bit version: $mesa64_version"
+            echo "32-bit version: $mesa32_version"
+            exit 1
+          fi
+          if [[ "$mesa64_version" != "26.3.1-radv-pfp" ]]; then
+            echo "::error::Unexpected pinned Mesa version: $mesa64_version"
+            exit 1
+          fi
+
+          cache64_drv="$(nix --accept-flake-config eval --raw --no-update-lock-file '.#packages.x86_64-linux.mesa-radv.drvPath')"
+          selected64_drv="$(nix --accept-flake-config eval --raw --no-update-lock-file '.#nixosConfigurations.nixos.config.hardware.graphics.package.drvPath')"
+          cache32_drv="$(nix --accept-flake-config eval --raw --no-update-lock-file '.#packages.x86_64-linux.mesa-radv-32.drvPath')"
+          selected32_drv="$(nix --accept-flake-config eval --raw --no-update-lock-file '.#nixosConfigurations.nixos.config.hardware.graphics.package32.drvPath')"
+
+          if [[ "$cache64_drv" != "$selected64_drv" ]]; then
+            echo "::error::The Mesa 64-bit cache alias does not match the package selected by hardware.graphics.package."
+            echo "Cache derivation: $cache64_drv"
+            echo "Selected derivation: $selected64_drv"
+            exit 1
+          fi
+          if [[ "$cache32_drv" != "$selected32_drv" ]]; then
+            echo "::error::The Mesa 32-bit cache alias does not match the package selected by hardware.graphics.package32."
+            echo "Cache derivation: $cache32_drv"
+            echo "Selected derivation: $selected32_drv"
+            exit 1
+          fi
+
+          # Build every declared output for each ABI. Existing exact store paths
+          # are substituted from the project cache first; --fallback builds misses.
+          mesa64_raw="$(nix --accept-flake-config build --fallback --no-link --print-out-paths --show-trace \
+            --no-update-lock-file '.#mesa-radv^*')"
+          mesa32_raw="$(nix --accept-flake-config build --fallback --no-link --print-out-paths --show-trace \
+            --no-update-lock-file '.#mesa-radv-32^*')"
+
+          mesa64_output_list="$(printf '%s\n' "$mesa64_raw" | awk 'NF' | paste -sd ' ' -)"
+          mesa32_output_list="$(printf '%s\n' "$mesa32_raw" | awk 'NF' | paste -sd ' ' -)"
+          read -r -a mesa64_paths <<< "$mesa64_output_list"
+          read -r -a mesa32_paths <<< "$mesa32_output_list"
+          if [[ "${#mesa64_paths[@]}" -eq 0 || "${#mesa32_paths[@]}" -eq 0 ]]; then
+            echo "::error::Nix did not return every declared output for both Mesa ABIs."
+            exit 1
+          fi
+
+          for output in "${mesa64_paths[@]}" "${mesa32_paths[@]}"; do
+            case "$output" in
+              /nix/store/*) ;;
+              *)
+                echo "::error::Unexpected Mesa output path: $output"
+                exit 1
+                ;;
+            esac
+            if [[ ! -e "$output" ]]; then
+              echo "::error::Mesa output is missing after a successful Nix build: $output"
+              exit 1
+            fi
+          done
+
+          mesa_outputs="$(printf '%s\n' "$mesa64_output_list" "$mesa32_output_list" | tr ' ' '\n' | awk 'NF && !seen[$0]++' | paste -sd ' ' -)"
+
+          echo "Mesa version: $mesa64_version"
+          echo "64-bit declared outputs: $mesa64_output_list"
+          echo "32-bit declared outputs: $mesa32_output_list"
+          {
+            printf 'mesa64_outputs=%s\n' "$mesa64_output_list"
+            printf 'mesa32_outputs=%s\n' "$mesa32_output_list"
+            printf 'mesa_outputs=%s\n' "$mesa_outputs"
+            printf 'mesa_version=%s\n' "$mesa64_version"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Publish both Mesa ABIs and their runtime closures
+        uses: cachix/cachix-action@38b082610b782e7e93e209c35fd730d399dee866 # v17
+        with:
+          name: kumutuk-nixos-hyprland-vfio
+          authToken: ${{ secrets.CACHIX_AUTH_TOKEN }}
+          skipAddingSubstituter: true
+          useDaemon: false
+          pathsToPush: ${{ steps.mesa.outputs.mesa_outputs }}
+
+      - name: Verify the lock file was not rewritten
+        run: |
+          if ! git diff --quiet -- nixos/flake.lock; then
+            echo "::error::flake.lock changed during the Mesa binary-cache publication."
+            git --no-pager diff -- nixos/flake.lock
+            exit 1
+          fi
+          echo "  flake.lock clean"
+
+      - name: Report remaining disk space
+        if: always()
+        run: df -h "$GITHUB_WORKSPACE" "$RUNNER_TEMP"
+
+  # The Cachix action uploads paths in its post-job hook. This dependent job
+  # starts only after that hook has completed, so it cannot race publication.
+  verify-cache:
+    name: Verify both Mesa ABI output sets are cached
+    needs: push-mesa
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Install Nix
+        uses: DeterminateSystems/nix-installer-action@3138316df39ed29be04236d7ffc686fa525866aa
+
+      - name: Verify every published Mesa store path
+        env:
+          MESA64_OUTPUTS: ${{ needs.push-mesa.outputs.mesa64_outputs }}
+          MESA32_OUTPUTS: ${{ needs.push-mesa.outputs.mesa32_outputs }}
+          MESA_VERSION: ${{ needs.push-mesa.outputs.mesa_version }}
+        run: |
+          set -euo pipefail
+          for output_set in "$MESA64_OUTPUTS" "$MESA32_OUTPUTS"; do
+            read -r -a output_paths <<< "$output_set"
+            if [[ "${#output_paths[@]}" -eq 0 ]]; then
+              echo "::error::Cachix verification received an empty Mesa output set."
+              exit 1
+            fi
+            for path in "${output_paths[@]}"; do
+              case "$path" in
+                /nix/store/*) ;;
+                *)
+                  echo "::error::Unexpected Mesa verification path: $path"
+                  exit 1
+                  ;;
+              esac
+              echo "Checking published Mesa $MESA_VERSION path: $path"
+              nix path-info --store "https://kumutuk-nixos-hyprland-vfio.cachix.org" "$path" >/dev/null
+            done
+          done
+          echo "All declared 64-bit and 32-bit Mesa outputs are available in Cachix."

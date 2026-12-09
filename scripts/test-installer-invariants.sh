@@ -1446,6 +1446,14 @@ if ! grep -Fq 'not published in the upstream CachyOS binary cache' "$README" \
   echo "FAIL: README must distinguish the upstream CachyOS cache from the project's separate main-kernel publisher." >&2
   exit 1
 fi
+if ! grep -Fq 'Mesa RADV binary cache (manual)' "$ROOT/.github/workflows/cache-mesa-radv.yml" \
+  || ! grep -Fq "'.#mesa-radv^*'" "$ROOT/.github/workflows/cache-mesa-radv.yml" \
+  || ! grep -Fq "'.#mesa-radv-32^*'" "$ROOT/.github/workflows/cache-mesa-radv.yml" \
+  || ! grep -Fq 'pathsToPush:' "$ROOT/.github/workflows/cache-mesa-radv.yml" \
+  || ! grep -Fq 'nix path-info --store' "$ROOT/.github/workflows/cache-mesa-radv.yml"; then
+  echo "FAIL: the dedicated Mesa publisher must build, publish, and remotely verify both system-selected ABI output sets." >&2
+  exit 1
+fi
 
 if grep -Rqi waypaper "$CONFIG" "$HOME_CONFIG" "$ROOT/install.sh" "$ROOT/.github" "$README"; then
   echo "FAIL: Waypaper remains in active configuration, installer, CI, or current README." >&2

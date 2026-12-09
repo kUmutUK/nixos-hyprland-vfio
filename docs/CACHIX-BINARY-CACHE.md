@@ -27,9 +27,38 @@ This key is only for Nix store-path verification; it is not the EAC CA.
 
 ## Separate manual publishers
 
-The project has two independent manual GitHub Actions workflows. They share
+The project has three independent manual GitHub Actions workflows. They share
 the same Cachix cache and `CACHIX_AUTH_TOKEN` secret, but their build targets
 and output sets are intentionally isolated.
+
+### System Mesa/RADV packages
+
+The **Mesa RADV binary cache (manual)** workflow
+(`.github/workflows/cache-mesa-radv.yml`) is restricted to manual dispatch
+from `main`. It builds the exact 64-bit and 32-bit package outputs exposed as
+`.#mesa-radv` and `.#mesa-radv-32`, which resolve to the host's selected
+`hardware.graphics.package` and `hardware.graphics.package32` derivations.
+
+Before building, the workflow compares both Flake alias `drvPath` values
+against the NixOS configuration's selected package `drvPath` values and
+checks that both packages retain the pinned `26.3.1-radv-pfp` version. It
+uses the project's Cachix endpoint as a read-only substituter and
+`--fallback` so only uncached outputs are compiled. Nix's `^*` selector
+collects every declared output for each ABI; the publisher uploads those
+paths and their runtime closures to the same project cache.
+
+The Cachix action uploads in its post-job hook. A dependent verification job
+therefore checks every declared 64-bit and 32-bit store output against the
+remote cache only after publication has completed. The workflow does not
+build the NixOS toplevel, kernel or EAC artifacts, change `flake.lock`, sign
+EFI images, activate the host, or prove that the live Vulkan loader selected
+the rebuilt driver.
+
+The Full NixOS System Build consumes this cache read-only alongside the
+primary-kernel cache. A matching Mesa store path is substituted; a changed
+Mesa derivation gets a new store path and is built as part of the complete
+system closure on a cache miss. Cache publication does not replace the
+full-system build or target-host driver validation.
 
 ### Primary/default daily kernel
 
@@ -159,6 +188,6 @@ The README maintainer-cache section contains Fish commands to inspect every
 declared EAC store output and verify both EFI signatures with the public CA.
 The **CachyOS EAC kernel verification (manual)** workflow verifies the same official
 artifacts without publishing them. The **Full NixOS System Build** workflow
-consumes the primary-kernel cache read-only. The EAC verification and
+consumes the primary-kernel and Mesa/RADV caches read-only. The EAC verification and
 publisher remain separate manual workflows.
 

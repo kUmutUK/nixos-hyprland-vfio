@@ -4,6 +4,14 @@ This file summarizes notable changes in English. The separate Turkish release-by
 
 ## [Unreleased]
 
+### Publish both system Mesa/RADV ABIs to Cachix — 2026-12-09
+
+- Add a separate manual, main-branch-only publisher for the exact 64-bit and 32-bit Mesa derivations selected by the NixOS graphics module.
+- Verify both flake aliases against the evaluated `hardware.graphics.package` and `package32` derivations before building; build every declared output with Cachix substitution and local fallback.
+- Publish both output sets and runtime closures to the existing project cache, then verify every remote store path in a dependent job after the Cachix post-job upload.
+- Keep ordinary push/PR CI evaluation-only for Mesa and retain the independent weekly/manual full-system build. The full-system workflow now consumes the Mesa cache read-only; misses still compile inside the complete system closure.
+- Validation boundary: workflow structure and regression guards are covered by Normal CI. The new Mesa compilation and binary-cache publication require a successful manual dispatch; no Mesa cache upload is claimed by this source change.
+
 ### Manage Fastfetch profile and artwork declaratively — 2026-12-09
 
 - Wire the existing red Kitty-direct Fastfetch configuration and `fastfetch-red-v8.png` into Home Manager under `~/.config/fastfetch/`; only the local artwork path changes, while the selected theme, modules, layout, and colors are retained.
