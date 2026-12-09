@@ -111,11 +111,11 @@ manager.
 
 The scx-loader D-Bus scheduler-management action is protected by Polkit.
 NixOS grants only `org.scx.loader.manage-schedulers` to the `localhost`
-account while its desktop session is both local and active. This lets
-GameMode's `game-start` / `game-end` hooks change and restore sched_ext
-without a password dialog. The same narrowly scoped grant also covers manual
-`scxctl` scheduler-management calls from that active session; it does not
-grant general sudo or passwordless root access.
+Unix account. This lets GameMode's per-user daemon run the `game-start` /
+`game-end` hooks to change and restore sched_ext without a password dialog.
+The same narrowly scoped grant also covers manual `scxctl`
+scheduler-management calls made as that account; it does not grant general
+sudo or passwordless root access.
 
 ## AMD GPU Waybar telemetry
 
