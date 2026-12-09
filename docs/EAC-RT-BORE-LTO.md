@@ -14,15 +14,17 @@ systemd-boot UEFI NVRAM loader path (no second firmware boot entry) and adds a
 dedicated systemd-boot Type #1 menu entry at
 `loader/entries/nixos-cachyos-eac.conf`.
 
-The current `nixos/flake.lock` pins CachyOS source
-`478b9f7d63f69c4db8a502626db02bd6c457cfbc`, with nested CachyOS Nixpkgs
-`d9de78928f73d383d88bf4a88ed919277fad33fb`. The root system/userland
-Nixpkgs is a separate lock input at
-`c555305170f8bdcc9d420912c04cdf3d6d61d08c`; do not confuse the two package
-sets. At the locked CachyOS source revision, upstream `eac/version.json`
-reports kernel and headers `7.3.5-2`. The local flake deliberately overrides
-those two entries to the tested `7.3.7-2` packages with explicit SHA-256
-pins; it does not claim the upstream metadata itself contains `7.3.7-2`.
+The 10 December 2026 `nixos/flake.lock` snapshot, after weekly PR #90, pins CachyOS source
+`b1a0c978e67b5f91f017e675e1c3a95745c439a0`, with nested CachyOS Nixpkgs
+`76e5f03029dfcfad3daca73b0818d87b838c54f1`. The root system/userland Nixpkgs is a separate lock input at
+`f13cc2263db2091fb4650f8029eb334455cbde33`; resolve it through `root.inputs.nixpkgs`, not the CachyOS
+node. The two package sets are distinct lock nodes with different revisions.
+At the previous CachyOS source pin
+`478b9f7d63f69c4db8a502626db02bd6c457cfbc`, the upstream EAC metadata was
+recorded as kernel and headers `7.3.5-2`; that observation is historical and
+has not been re-verified against the new source pin. The local flake deliberately
+keeps selecting the tested official `7.3.7-2` packages with explicit SHA-256
+pins; it does not claim that the current upstream metadata contains that version.
 
 | Artifact | Active version |
 |---|---:|
