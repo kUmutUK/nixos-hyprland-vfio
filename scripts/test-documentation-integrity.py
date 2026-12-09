@@ -2060,7 +2060,7 @@ cache_doc_requirements = [
     ("README manual EAC cache workflow", "CachyOS EAC kernel binary cache (manual)" in README),
     ("README documents three separate publishers", "three independent manual Cachix publishers" in README),
     ("README Mesa RADV publisher", "Mesa RADV binary cache (manual)" in README and "cache-mesa-radv.yml" in README),
-    ("Mesa publisher manual and restricted to main", "workflow_dispatch:" in MESA_CACHE_WORKFLOW and "if: github.ref == 'refs/heads/main'" in MESA_CACHE_WORKFLOW),
+    ("Mesa publisher manual and restricted to main", "workflow_dispatch:" in MESA_CACHE_WORKFLOW and "if: ${{ github.ref == 'refs/heads/main' }}" in MESA_CACHE_WORKFLOW),
     ("Mesa publisher selects both all-output aliases", "'.#mesa-radv^*'" in MESA_CACHE_WORKFLOW and "'.#mesa-radv-32^*'" in MESA_CACHE_WORKFLOW),
     ("Mesa publisher verifies both selected package derivations", all(token in MESA_CACHE_WORKFLOW for token in ("cache64_drv", "selected64_drv", "cache32_drv", "selected32_drv", "hardware.graphics.package32"))),
     ("Mesa publisher verifies pinned package version", "26.3.1-radv-pfp" in MESA_CACHE_WORKFLOW),
