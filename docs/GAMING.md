@@ -7,15 +7,26 @@ validation records, and INSTALLATION.md keeps the machine setup steps.
 
 ## System-wide Mesa and RADV
 
-The host selects Mesa explicitly through the NixOS graphics module:
+The host now selects a repository-pinned **Mesa 26.3.1 with the RADV PFP_SYNC_ME restoration** for both graphics ABIs:
 
-- `hardware.graphics.package = pkgs.mesa` is the 64-bit driver set.
-- `hardware.graphics.package32 = pkgs.pkgsi686Linux.mesa` is the matching 32-bit set used by Wine/Proton and 32-bit Vulkan applications.
-- Both packages come from the root Nixpkgs revision in `nixos/flake.lock`, not the separate nested Nixpkgs package set used to build the CachyOS kernel.
-- `AMD_VULKAN_ICD=RADV` selects RADV; `RADV_PERFTEST=gpl` is the only enabled RADV performance-test flag. Do not re-add `nggc`: it was removed because it is already enabled by default for the RX 6700 XT's GFX10.3 generation.
+- `hardware.graphics.package = mesaRadvPfp.mesa64` supplies the 64-bit system graphics stack.
+- `hardware.graphics.package32 = mesaRadvPfp.mesa32` supplies the corresponding i686 stack for Wine/Proton and 32-bit Vulkan applications.
+- Both derivations start from the same SHA-256-pinned upstream Mesa 26.3.1 source archive and apply the same PFP change to `src/amd/vulkan/radv_cs.c`.
+- The override preserves the Nixpkgs Mesa build features and patches, including the host's OpenGL/Gallium/EGL/GBM components. The minimal local `~/radv-pfp` Meson options (`opengl=false`, empty Gallium drivers, `egl=false`, `glx=false`, and `gbm=false`) are intentionally not copied into the system packages.
+- `AMD_VULKAN_ICD=RADV` selects RADV; `RADV_PERFTEST=gpl` remains the only enabled RADV performance-test flag. Do not re-add `nggc`: it is already enabled by default for the RX 6700 XT's GFX10.3 generation.
 - `MESA_SHADER_CACHE_MAX_SIZE=12G` controls the per-user Mesa disk shader cache. DXVK/Proton caches remain separate.
 
-The Flake exposes the exact host-selected packages for an explicit build:
+### Patched RADV-PFP source and package
+
+The source archive is `https://archive.mesa3d.org/mesa-26.3.1.tar.xz`, locked by SRI SHA-256:
+
+```text
+sha256-Tk5Djqx7hAqTg5iMu3wI2tgEHaVEuTGfwm0xn6c0iWE=
+```
+
+The patch restores `AC_BARRIER_PFP_SYNC_ME` for GFX-engine cache flushes when the flush includes the color/depth, vertex, pixel, or compute synchronization bits. The patch is restricted to the cache-flush function and is applied identically to the 64-bit and 32-bit Mesa derivations. The original local source directory had no Git metadata or upstream commit identity; the pinned release archive hash and the exact patch logic are therefore the reproducible provenance recorded here.
+
+The Flake exposes the exact host-selected packages for explicit builds:
 
 ```bash
 cd nixos
@@ -23,9 +34,9 @@ nix build --no-link .#mesa-radv .#mesa-radv-32
 nix build --no-link .#nixosConfigurations.nixos.config.system.build.toplevel
 ```
 
-The second command is the complete system closure and is the required build gate before activating a graphics-package change. The weekly/manual full-system workflow also builds this closure; normal CI only evaluates the graphics package selections.
+The second command builds the complete system closure. The normal CI builds both Mesa/RADV ABIs and evaluates the NixOS toplevel dependency graph; it does not activate the host configuration or prove live Vulkan-loader selection.
 
-After activation, inspect the system-managed driver directories and the Vulkan loader's choice:
+After deploying the repository change and successfully rebuilding the host, inspect the system-managed driver directories and Vulkan loader choice:
 
 ```bash
 find -L /run/opengl-driver/share/vulkan/icd.d -maxdepth 1 -type f -name 'radeon_icd*.json' -print
@@ -33,11 +44,7 @@ find -L /run/opengl-driver-32/share/vulkan/icd.d -maxdepth 1 -type f -name 'rade
 VK_LOADER_DEBUG=driver vulkaninfo --summary 2>&1
 ```
 
-### Experimental RADV-PFP build boundary
-
-The recent `~/radv-pfp/install` build was a local test prefix. It is not referenced by the Flake and is not the system-wide Mesa package. Keep it isolated: do not add its absolute path to global `VK_ICD_FILENAMES`, `LD_LIBRARY_PATH`, or login-session variables.
-
-Before promoting that build, record its upstream remote, full source commit, local patch set, Meson options, and both 64-bit and 32-bit build outputs. Then package the pinned source through Nix and replace the two `hardware.graphics.package*` values together. A standalone 64-bit ICD manifest is not sufficient for this host's Wine/Proton stack. Until that provenance is recorded and a full-system build passes, the reproducible root-Nixpkgs Mesa packages above remain the system default.
+Do not point global `VK_ICD_FILENAMES` or `LD_LIBRARY_PATH` at the old `~/radv-pfp/install` prefix. NixOS owns the system ICD paths through `hardware.graphics`; the local installation is no longer the system's package source.
 
 ## NTSync (kernel-side game synchronization)
 
