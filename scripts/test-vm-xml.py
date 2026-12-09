@@ -33,7 +33,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument(
         "--allow-custom-usb-ids",
         action="store_true",
-        help="allow local USB vendor/product IDs while still validating their numeric format and count",
+        help="allow local USB vendor/product IDs in templates that use VID/PID source addressing",
     )
     parser.add_argument(
         "--guest",
@@ -312,58 +312,84 @@ def main() -> int:
                 )
             pci_addresses.append(address_key)
 
-    # Keep the two documented, non-optional USB devices as the required
-    # template baseline. Additional machine-specific devices are allowed only
-    # when their source explicitly marks them optional, so an unplugged phone
-    # or other removable device cannot prevent the VM from starting.
-    # install.sh synchronizes PCI source addresses only; it does not discover
-    # or replace USB IDs.
+    # USB sources may identify a host device either by vendor/product IDs or
+    # by its current host bus/device address. The committed reference templates
+    # use bus/device locators: win10 has two required devices and win11 has one.
+    # Host bus/device numbers are not portable and must be rechecked after USB
+    # re-enumeration. Additional devices are accepted only as optional.
     usb_hostdevs = root.findall("./devices/hostdev[@type='usb']")
     expected_usb_ids = {(0x1532, 0x0098), (0x05AC, 0x024F)}
-    required_usb_ids: list[tuple[int, int]] = []
-    optional_usb_ids: list[tuple[int, int]] = []
-    all_usb_ids: list[tuple[int, int]] = []
+    expected_required_usb_count = {"win10": 2, "win11": 1}[args.guest]
+    required_usb_identities: list[tuple[str, int, int]] = []
+    optional_usb_identities: list[tuple[str, int, int]] = []
+    all_usb_identities: list[tuple[str, int, int]] = []
     for hostdev in usb_hostdevs:
         source = hostdev.find("./source")
-        vendor = source.find("vendor") if source is not None else None
-        product = source.find("product") if source is not None else None
-        if vendor is None or product is None:
-            return fail("every USB hostdev must declare both vendor and product IDs")
+        if source is None:
+            return fail("every USB hostdev must declare a source element")
         startup_policy = source.get("startupPolicy")
         if startup_policy not in (None, "optional"):
             return fail(
                 "USB hostdev source must omit startupPolicy for required devices "
                 "or set startupPolicy='optional' for additional devices"
             )
-        try:
-            vendor_id = int(vendor.get("id", ""), 0)
-            product_id = int(product.get("id", ""), 0)
-        except ValueError:
-            return fail("USB hostdev vendor/product IDs must be numeric")
-        usb_id = (vendor_id, product_id)
-        all_usb_ids.append(usb_id)
-        if startup_policy == "optional":
-            optional_usb_ids.append(usb_id)
-        else:
-            required_usb_ids.append(usb_id)
 
-    if len(all_usb_ids) != len(set(all_usb_ids)):
-        return fail("USB hostdev vendor/product ID pairs must be unique")
-    if len(required_usb_ids) != len(expected_usb_ids):
-        formatted_required = sorted(f"{vendor:04x}:{product:04x}" for vendor, product in required_usb_ids)
+        vendor = source.find("vendor")
+        product = source.find("product")
+        host_address = source.find("address")
+        has_vendor_or_product = vendor is not None or product is not None
+        if has_vendor_or_product:
+            if vendor is None or product is None or host_address is not None:
+                return fail("USB hostdev must use either a complete vendor/product pair or a host bus/device address, not both")
+            try:
+                vendor_id = int(vendor.get("id", ""), 0)
+                product_id = int(product.get("id", ""), 0)
+            except ValueError:
+                return fail("USB hostdev vendor/product IDs must be numeric")
+            if not (0 <= vendor_id <= 0xFFFF and 0 <= product_id <= 0xFFFF):
+                return fail("USB hostdev vendor/product IDs must be 16-bit values")
+            identity = ("id", vendor_id, product_id)
+        elif host_address is not None:
+            try:
+                host_bus = int(host_address.get("bus", ""), 10)
+                host_device = int(host_address.get("device", ""), 10)
+            except ValueError:
+                return fail("USB host bus/device address values must be decimal integers")
+            if not (1 <= host_bus <= 255 and 1 <= host_device <= 127):
+                return fail("USB host bus/device address must use bus 1..255 and device 1..127")
+            identity = ("address", host_bus, host_device)
+        else:
+            return fail("every USB hostdev must declare either numeric vendor/product IDs or a numeric host bus/device address")
+
+        all_usb_identities.append(identity)
+        if startup_policy == "optional":
+            optional_usb_identities.append(identity)
+        else:
+            required_usb_identities.append(identity)
+
+    if len(all_usb_identities) != len(set(all_usb_identities)):
+        return fail("USB hostdev source identities must be unique")
+    if len(required_usb_identities) != expected_required_usb_count:
         return fail(
-            "VM XML must contain exactly two required USB hostdev entries; "
+            f"{args.guest} XML must contain exactly {expected_required_usb_count} required USB hostdev entries; "
             "mark every additional USB device with source startupPolicy='optional'; "
-            f"required XML IDs={formatted_required}"
+            f"found {len(required_usb_identities)} required and {len(optional_usb_identities)} optional"
         )
-    if not args.allow_custom_usb_ids and set(required_usb_ids) != expected_usb_ids:
-        formatted = sorted(f"{vendor:04x}:{product:04x}" for vendor, product in required_usb_ids)
-        expected = sorted(f"{vendor:04x}:{product:04x}" for vendor, product in expected_usb_ids)
-        return fail(
-            "the two required USB passthrough IDs must match the default template "
-            "unless --allow-custom-usb-ids is set; "
-            f"XML={formatted}, expected={expected}"
-        )
+    required_identity_modes = {identity[0] for identity in required_usb_identities}
+    if len(required_identity_modes) > 1:
+        return fail("required USB hostdev entries must use one consistent source-addressing mode")
+    if required_identity_modes == {"id"} and not args.allow_custom_usb_ids:
+        required_usb_ids = {(identity[1], identity[2]) for identity in required_usb_identities}
+        if args.guest == "win10" and required_usb_ids != expected_usb_ids:
+            formatted = sorted(f"{vendor:04x}:{product:04x}" for vendor, product in required_usb_ids)
+            expected = sorted(f"{vendor:04x}:{product:04x}" for vendor, product in expected_usb_ids)
+            return fail(
+                "the two required USB passthrough IDs must match the default template "
+                "unless --allow-custom-usb-ids is set; "
+                f"XML={formatted}, expected={expected}"
+            )
+        if args.guest == "win11" and not required_usb_ids.issubset(expected_usb_ids):
+            return fail("the required win11 USB passthrough ID must be one of the documented machine devices unless --allow-custom-usb-ids is set")
 
     hostdevs = root.findall("./devices/hostdev[@type='pci']")
     if len(hostdevs) != 2:

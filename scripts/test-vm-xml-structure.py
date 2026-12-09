@@ -73,56 +73,70 @@ class VmXmlStructureTests(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("matching backends=0", result.stderr)
 
-    def test_committed_optional_usb_passthrough_entries_are_allowed(self) -> None:
+    def test_committed_usb_host_addresses_are_numeric_and_unique(self) -> None:
         usb_hostdevs = self.root.findall("./devices/hostdev[@type='usb']")
-        optional = [
-            node for node in usb_hostdevs
-            if node.find("./source") is not None
-            and node.find("./source").get("startupPolicy") == "optional"
-        ]
-        self.assertGreaterEqual(len(optional), 1, "fixture should exercise optional USB passthrough")
+        self.assertEqual(len(usb_hostdevs), 2)
+        identities = []
+        for hostdev in usb_hostdevs:
+            address = hostdev.find("./source/address")
+            self.assertIsNotNone(address)
+            identities.append((address.get("bus"), address.get("device")))
+        self.assertEqual(len(identities), len(set(identities)))
         result = self.run_validator()
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
-    def test_additional_required_usb_passthrough_entry_is_rejected(self) -> None:
+    def test_usb_hostdev_without_source_identity_is_rejected(self) -> None:
+        source = self.root.find("./devices/hostdev[@type='usb']/source")
+        source.remove(source.find("address"))
+        result = self.run_validator()
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("either numeric vendor/product IDs or a numeric host bus/device address", result.stderr)
+
+    def test_usb_host_bus_device_values_must_be_numeric(self) -> None:
+        address = self.root.find("./devices/hostdev[@type='usb']/source/address")
+        address.set("device", "not-a-number")
+        result = self.run_validator()
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("host bus/device address values must be decimal integers", result.stderr)
+
+    def test_duplicate_usb_host_addresses_are_rejected(self) -> None:
         usb_hostdevs = self.root.findall("./devices/hostdev[@type='usb']")
-        optional = next(
-            node for node in usb_hostdevs
-            if node.find("./source").get("startupPolicy") == "optional"
-        )
-        extra = ET.fromstring(ET.tostring(optional))
+        first = usb_hostdevs[0].find("./source/address")
+        second = usb_hostdevs[1].find("./source/address")
+        second.set("bus", first.get("bus"))
+        second.set("device", first.get("device"))
+        result = self.run_validator()
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("USB hostdev source identities must be unique", result.stderr)
+
+    def test_additional_usb_hostdev_must_be_optional(self) -> None:
+        usb_hostdevs = self.root.findall("./devices/hostdev[@type='usb']")
+        extra = ET.fromstring(ET.tostring(usb_hostdevs[0]))
         source = extra.find("./source")
-        source.attrib.pop("startupPolicy")
-        source.find("vendor").set("id", "0x1234")
-        source.find("product").set("id", "0x5678")
+        source.find("address").set("device", "4")
+        extra.find("./address").set("port", "3")
         self.root.find("./devices").append(extra)
-
         result = self.run_validator()
         self.assertNotEqual(result.returncode, 0)
-        self.assertIn("exactly two required USB hostdev entries", result.stderr)
+        self.assertIn("exactly 2 required USB hostdev entries", result.stderr)
 
-    def test_optional_usb_passthrough_ids_must_be_numeric(self) -> None:
-        optional = next(
-            node for node in self.root.findall("./devices/hostdev[@type='usb']")
-            if node.find("./source").get("startupPolicy") == "optional"
-        )
-        optional.find("./source/product").set("id", "not-a-number")
+    def test_optional_usb_hostdev_is_allowed_when_marked_optional(self) -> None:
+        usb_hostdevs = self.root.findall("./devices/hostdev[@type='usb']")
+        extra = ET.fromstring(ET.tostring(usb_hostdevs[0]))
+        source = extra.find("./source")
+        source.set("startupPolicy", "optional")
+        source.find("address").set("device", "4")
+        extra.find("./address").set("port", "3")
+        self.root.find("./devices").append(extra)
+        result = self.run_validator()
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
+    def test_unknown_usb_startup_policy_is_rejected(self) -> None:
+        source = self.root.find("./devices/hostdev[@type='usb']/source")
+        source.set("startupPolicy", "mandatory")
         result = self.run_validator()
         self.assertNotEqual(result.returncode, 0)
-        self.assertIn("vendor/product IDs must be numeric", result.stderr)
-
-    def test_usb_passthrough_id_pairs_must_be_unique(self) -> None:
-        optional = next(
-            node for node in self.root.findall("./devices/hostdev[@type='usb']")
-            if node.find("./source").get("startupPolicy") == "optional"
-        )
-        optional.find("./source/vendor").set("id", "0x1532")
-        optional.find("./source/product").set("id", "0x0098")
-
-        result = self.run_validator()
-        self.assertNotEqual(result.returncode, 0)
-        self.assertIn("ID pairs must be unique", result.stderr)
+        self.assertIn("omit startupPolicy for required devices", result.stderr)
 
     def test_custom_iso_filenames_and_paths_pass(self) -> None:
         cdroms = self.root.findall("./devices/disk[@device='cdrom']")
@@ -228,7 +242,7 @@ class VmXmlStructureTests(unittest.TestCase):
 
 class Win11TemplateTests(unittest.TestCase):
     """The Windows 11 template must stay a Secure Boot + TPM 2.0 variant of the
-    validated win10 topology: same GPU/USB passthrough and disk layout, but the
+    validated win10 topology: same GPU/disk arrangement, one USB host address, but the
     MS-keys OVMF firmware, SMM, its own identity, and its own NVRAM image."""
 
     def setUp(self) -> None:

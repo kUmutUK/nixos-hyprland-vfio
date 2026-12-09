@@ -12,6 +12,13 @@ This file summarizes notable changes in English. The separate Turkish release-by
 - Record the local `~/radv-pfp/install` output as an isolated experiment, not a system package. Its source revision, patch series, Meson configuration, and 32-bit counterpart must be captured before it can safely replace the pinned Nixpkgs Mesa packages.
 - Validation boundary: this source change does not claim a successful target-host graphics rebuild or runtime qualification. The full system toplevel build and live Vulkan-loader checks remain required before activation.
 
+### Align USB passthrough validation with the current VM templates — 2026-12-09
+
+- Update the VM XML validator to accept either numeric vendor/product IDs or explicit host bus/device source addresses, with uniqueness and range checks.
+- Match the checked-in templates: Win10 has two required host-address USB devices; the unbooted Win11 template has one. Any additional USB hostdev must be marked `startupPolicy='optional'`.
+- Refresh README and INSTALLATION guidance to map the reference-host Razer/Apple devices to their current bus/device values while warning that these locators change on other hosts and after USB re-enumeration.
+- Preserve both VM XML payloads unchanged; this is validation and documentation reconciliation only.
+
 ### Align VM VirtIOFS validation with the current multi-share templates — 2026-12-09
 
 - Update the Windows 10 VirtIOFS validator and regression suite for the five checked-in tags (`host-share`, `home-localhost`, `etc-root`, `etc-nixos`, `nix-store`) and their explicit read/write modes; retain the separate single read-only `host-share` policy for the unbooted Windows 11 template.

@@ -1221,22 +1221,8 @@ VM only after the first successful boot.
 > filter in `nixos/hosts/nixos/hooks/qemu` (`TARGET_VM="win10"`) never matches, so the GPU is **never**
 > bound to `vfio-pci`. In other words, the VFIO flow does not run at all.
 >
-> **USB keyboard/mouse IDs:** the default XML actively passes through USB devices `1532:0098`
-> and `05ac:024f`; the installer does not detect these IDs automatically. Verify with
-> `lsusb -nn` that both IDs belong to the devices you intend to pass through. If either is
-> wrong, edit the source template `$REPO/vm-xml/win10.xml` before creating a new deployed XML.
-> If `/var/lib/libvirt/win10.xml` already exists, edit the deployed file instead; editing only
-> the source template does not update an existing VM definition. Then re-define the active file
-> with `sudo virsh define /var/lib/libvirt/win10.xml`. The template declares four USB
-> `<hostdev>` entries in total: these two required devices (Razer mouse `1532:0098`, Apple
-> keyboard `05ac:024f`) plus two optional passthrough slots for `12d1:107d` (Huawei USB
-> composite device) and `18d1:d00d` (Google ADB/Fastboot device).
-> Both optional entries are active XML elements with `startupPolicy='optional'` on
-> their `<source>` elements. libvirt may skip an optional device when it is absent;
-> they are not commented out and do not need to be removed solely because a device
-> is disconnected. Check `lsusb -nn` to identify the device before using it, and keep
-> the two required keyboard/mouse passthrough entries unless intentionally changing
-> the host input design.
+> **USB keyboard/mouse passthrough:** the checked-in Win10 template has two required USB devices using source `bus/device` addresses. On the reference host, `bus=1 device=2` is the Razer mouse (`1532:0098`) and `bus=1 device=3` is the Apple keyboard (`05ac:024f`). These host addresses can change after re-enumeration and are not portable to other machines. Verify each device with `lsusb -d 1532:0098`, `lsusb -d 05ac:024f`, and `lsusb -nn`; compare the resulting `Bus` and `Device` columns with the `<source><address bus='...' device='...'/></source>` entries before defining the VM.
+> If either source address no longer points to the intended device, update the source template `$REPO/vm-xml/win10.xml` before creating a new deployed XML. If `/var/lib/libvirt/win10.xml` already exists, update the deployed definition instead; editing only the source template does not update an existing VM. Re-define the active file with `sudo virsh define /var/lib/libvirt/win10.xml` only while the VM is shut off. The current Win10 template has exactly two required USB hostdev entries and no optional entries. Any extra removable device must set `startupPolicy='optional'` on its `<source>` element so libvirt can skip it when absent. The experimental Win11 XML contains one USB host-address entry and remains unbooted.
 >
 > **Other fixed VM parameters in the template:** the domain uses 6 vCPUs, 16,777,216 KiB
 > (16 GiB) of memory, an emulated TPM 2.0 (`tpm-crb`) with an `emulator` backend, UEFI/OVMF
@@ -1507,9 +1493,11 @@ only for startup troubleshooting; it is not a permanent gaming configuration.
 >   --allow-custom-usb-ids
 > ```
 >
-> `--allow-custom-usb-ids` permits local vendor/product IDs for the two required (non-optional)
-> USB passthrough entries. It still requires exactly two required entries, numeric and unique IDs,
-> and allows additional USB entries only when their `<source>` sets `startupPolicy='optional'`.
+> `--allow-custom-usb-ids` permits local vendor/product values when the XML uses VID/PID-based
+> source addressing. The checked-in templates use numeric host `bus/device` source addresses instead;
+> the validator checks those values and their uniqueness. Win10 requires two required USB entries,
+> while the experimental Win11 template requires one. Additional entries are accepted only when
+> their `<source>` sets `startupPolicy='optional'`.
 > The test compares PCI addresses and other XML invariants; it cannot prove that a PCI address
 > identifies the correct physical device.
 > `/etc/nixos/nixos/hosts/nixos/hooks/qemu` is the source hook, not necessarily the currently active generated
