@@ -2133,7 +2133,7 @@ cache_doc_requirements = [
     ("Cachix guide EAC version", "7.3.7-2" in CACHE_GUIDE),
     ("Cachix guide EFI signature verification", "sbverify --cert" in CACHE_GUIDE),
     ("Cachix guide documents separate main-kernel publisher", "CachyOS main kernel binary cache (manual)" in CACHE_GUIDE and "cache-main-kernel.yml" in CACHE_GUIDE),
-    ("Cachix guide documents the Mesa publisher scope", "host-selected Mesa" in CACHE_GUIDE and "both declared" in CACHE_GUIDE and "cache miss" in CACHE_GUIDE),
+    ("Cachix guide documents the Mesa publisher scope", "host's selected" in CACHE_GUIDE and "every declared 64-bit and 32-bit store output" in CACHE_GUIDE and "cache miss" in CACHE_GUIDE),
     ("Cachix guide documents the EAC-only publisher boundary", "build or publish the primary daily kernel" in CACHE_GUIDE),
     ("Cachix store-path signature explanation", "Cachix signatures authenticate Nix store paths only" in CACHE_GUIDE),
     ("README read-only Nix build command", "nix build --no-link --print-out-paths" in README),
@@ -2170,7 +2170,7 @@ cache_doc_requirements = [
     ("full-system workflow Cachix URL", CACHE_URL in FULL_SYSTEM_WORKFLOW),
     ("full-system workflow Cachix signing key", CACHE_KEY in FULL_SYSTEM_WORKFLOW),
     ("verification workflow exact read-only cache label", "Cachix EAC cache (read-only)" in KERNEL_BUILD),
-    ("full-system workflow read-only kernel and Mesa cache consumption", "MESA caches (read-only)" in FULL_SYSTEM_WORKFLOW and "cache-main-kernel.yml" in FULL_SYSTEM_WORKFLOW and "cache-mesa-radv.yml" in FULL_SYSTEM_WORKFLOW),
+    ("full-system workflow read-only kernel and Mesa cache consumption", "Mesa caches (read-only)" in FULL_SYSTEM_WORKFLOW and "cache-main-kernel.yml" in FULL_SYSTEM_WORKFLOW and "cache-mesa-radv.yml" in FULL_SYSTEM_WORKFLOW),
     ("changelog read-only CI cache note", "CI read-only kernel cache consumption" in CHANGELOG),
 ]
 cache_doc_failures = [name for name, passed in cache_doc_requirements if not passed]
@@ -2626,7 +2626,7 @@ test_files_in_normal_ci = [
 require(
     len(test_files) == 26
     and len(test_files_in_normal_ci) == len(test_files)
-    and "**63 matching unique literal paths**" in MIGRATION_GUIDE
+    and "**64 matching unique literal paths**" in MIGRATION_GUIDE
     and f"the {len(test_files)} `scripts/test-*` files run by normal" in MIGRATION_GUIDE,
     "Migration guide must report the 63-path release allowlist and the complete normal-CI regression-test count",
 )
