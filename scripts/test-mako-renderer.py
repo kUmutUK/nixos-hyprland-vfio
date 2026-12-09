@@ -94,11 +94,12 @@ require("MAKO Renderer integration" in CHANGELOG,
         "Unreleased changelog must record the MAKO integration")
 
 require("python3 scripts/test-mako-renderer.py" in WORKFLOW
-        and "Build the pinned LSFG-VK v2, MAKO, Helium, and Kernel Manager packages" in WORKFLOW
+        and "Build system Mesa/RADV ABIs and pinned gaming packages" in WORKFLOW
+        and ".#mesa-radv .#mesa-radv-32" in WORKFLOW
         and ".#mako-renderer" in WORKFLOW
         and ".#helium" in WORKFLOW
         and ".#kernel-manager" in WORKFLOW,
-        "normal CI must run MAKO integration checks and build the pinned MAKO and Helium packages")
+        "normal CI must run MAKO integration checks and build both Mesa/RADV ABIs plus the pinned gaming packages")
 require("python3 scripts/test-mako-renderer.py" in CONTRIBUTING
         and ".#mako-renderer" in CONTRIBUTING,
         "contributor validation instructions must include the MAKO test and build")
