@@ -3,7 +3,6 @@
 
 from __future__ import annotations
 
-import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -17,17 +16,21 @@ def require(condition: bool, message: str) -> None:
     print(f"PASS: {message}")
 
 
-match = re.search(
-    r"services\\.udev\\.extraRules\\s*=\\s*''(?P<rules>.*?)'';",
-    CONFIG,
-    re.DOTALL,
-)
-require(match is not None, "host declares a readable grouped udev policy")
-rules = match.group("rules") if match else ""
+marker = "services.udev.extraRules = ''"
+start = CONFIG.find(marker)
+require(start >= 0, "host declares a readable grouped udev policy")
+rules = ""
+if start >= 0:
+    end = CONFIG.find("\n  '';", start)
+    require(end >= 0, "udev rule string is properly terminated")
+    if end >= 0:
+        rules = CONFIG[start + len(marker) : end]
 
+nvme_start = HOST_SETTINGS.find("nvmeScheduler = lib.mkOption")
+nvme_end = HOST_SETTINGS.find("kernelKcfi = lib.mkOption", nvme_start)
+nvme_section = HOST_SETTINGS[nvme_start:nvme_end] if nvme_start >= 0 and nvme_end >= 0 else ""
 require(
-    re.search(r"nvmeScheduler\\s*=\\s*lib\\.mkOption", HOST_SETTINGS) is not None
-    and re.search(r"default\\s*=\\s*\"none\";", HOST_SETTINGS) is not None,
+    'default = "none";' in nvme_section,
     "NVMe scheduler defaults to none, matching CachyOS Settings 1.4.9",
 )
 require(
@@ -35,19 +38,11 @@ require(
     "NVMe scheduler remains a host option rather than a hard-coded per-device override",
 )
 require(
-    re.search(
-        r'KERNEL=="sd\\[a-z\\]*\\|mmcblk\\[0-9\\]*", '
-        r'ATTR\\{queue/rotational\\}=="0", ATTR\\{queue/scheduler\\}="mq-deadline"',
-        rules,
-    ) is not None,
+    'KERNEL=="sd[a-z]*|mmcblk[0-9]*", ATTR{queue/rotational}=="0", ATTR{queue/scheduler}="mq-deadline"' in rules,
     "SATA SSD/eMMC devices use mq-deadline",
 )
 require(
-    re.search(
-        r'KERNEL=="sd\\[a-z\\]*\\|mmcblk\\[0-9\\]*", '
-        r'ATTR\\{queue/rotational\\}=="1", ATTR\\{queue/scheduler\\}="bfq"',
-        rules,
-    ) is not None,
+    'KERNEL=="sd[a-z]*|mmcblk[0-9]*", ATTR{queue/rotational}=="1", ATTR{queue/scheduler}="bfq"' in rules,
     "rotational disks retain BFQ",
 )
 require(
@@ -58,11 +53,12 @@ require(
 require(
     'ENV{ID_BUS}=="usb"' in rules
     and 'ATTR{bdi/max_bytes}="16777216"' in rules
-    and rules.index('ENV{ID_BUS}=="usb"') > rules.index('KERNEL=="mmcblk[0-9]*"'),
+    and rules.find('ENV{ID_BUS}=="usb"') > rules.find('KERNEL=="mmcblk[0-9]*"'),
     "USB devices receive the final 16 MiB override after generic media rules",
 )
+writeback_rules = rules[rules.find("# Cap dirty page cache") :]
 require(
-    not re.search(r'KERNEL=="nvme[^"]*".*bdi/(?:strict_limit|max_bytes)', rules),
+    "nvme" not in writeback_rules.lower(),
     "writeback caps do not target NVMe devices such as the reference MP600",
 )
 require(
