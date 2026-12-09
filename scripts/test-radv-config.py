@@ -66,7 +66,7 @@ require(
 )
 
 variables_match = re.search(
-    r"environment\\.variables\\s*=\\s*\\{(?P<body>.*?)\\n\\s*\\};",
+    r"environment\.variables\s*=\s*\{(?P<body>.*?)\n\s*\};",
     CONFIG,
     re.DOTALL,
 )
