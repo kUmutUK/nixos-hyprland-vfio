@@ -15,15 +15,15 @@ only consumes it as a pinned input and remains under its own license.
 
 ## Current locked input snapshot
 
-The 6 December 2026 `nixos/flake.lock` snapshot pins Serpantinum **2.7.2** to source
-`2ae7ec9600a9851877e368d35cdb145ec7a028f2`. Its nested Nixpkgs input is
-`c555305170f8bdcc9d420912c04cdf3d6d61d08c`, with Ski at `13cf910797e87808fd418999db91c0a1dbae99b0` and shell
-wallpapers at `6c9517d02470623fa98c742bfd9d3a305a24ecc1`. These are independent locked inputs;
-the shell intentionally does not follow the root system Nixpkgs input node.
-Serpantinum's nested Nixpkgs currently resolves to the same revision string as
-root Nixpkgs, but the two remain separately owned lock nodes. The revisions above
-are sourced from the named `serpantinum` node and its inputs in
-`nixos/flake.lock`. The source commit includes upstream's 12-hour datetime-format fix; the package version remains 2.7.2.
+The 10 December 2026 `nixos/flake.lock` snapshot, after weekly PR #90, pins
+Serpantinum to source `1becfd21ee50e81f3934cd9779059e1611ef5463`. Its independently locked nested Nixpkgs
+input is `c555305170f8bdcc9d420912c04cdf3d6d61d08c`, Ski is pinned to
+`a8850097476bc3ccd6c93c734788a27809f283d0`, and shell wallpapers to `6c9517d02470623fa98c742bfd9d3a305a24ecc1`. The root
+system/userland Nixpkgs input is `f13cc2263db2091fb4650f8029eb334455cbde33`, so Serpantinum's nested
+Nixpkgs is separately owned and does not resolve to the root Nixpkgs revision.
+The revisions above are sourced from the named `serpantinum` node and its
+inputs in `nixos/flake.lock`; do not infer their ownership from matching node
+names or assume that the shell follows root system/userland packages.
 
 ### Pinned Gamma 0.7.1 vendor hash
 
