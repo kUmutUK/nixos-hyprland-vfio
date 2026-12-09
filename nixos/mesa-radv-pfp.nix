@@ -14,8 +14,8 @@ let
     hash = "sha256-Tk5Djqx7hAqTg5iMu3wI2tgEHaVEuTGfwm0xn6c0iWE=";
   };
 
-  patchMesa = mesa:
-    mesa.overrideAttrs (previousAttrs: {
+  patchMesa =
+    mesa: mesa.overrideAttrs (previousAttrs: {
       version = "26.3.1-radv-pfp";
       src = mesaSource;
 
