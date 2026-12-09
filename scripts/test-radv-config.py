@@ -98,7 +98,7 @@ sample_function = """void radv_cs_emit_cache_flush(struct radv_cmd_buffer *cs, u
    (void)flush_bits;
 }
 """
-sample_source = "#include <stdint.h>\\n\\nvoid unrelated(void) {}\\n\\n" + sample_function
+sample_source = "#include <stdint.h>\n\nvoid unrelated(void) {}\n\n" + sample_function
 patch_status, patched_source, patch_output = run_patch_fixture(sample_source)
 require(
     patch_status == 0
@@ -115,7 +115,7 @@ require(
     and "already present" in second_output,
     "the helper fails closed without rewriting an already-patched source tree",
 )
-missing_source = "void unrelated(void) {}\\n"
+missing_source = "void unrelated(void) {}\n"
 missing_status, missing_after, missing_output = run_patch_fixture(missing_source)
 require(
     missing_status != 0
@@ -123,7 +123,7 @@ require(
     and "found 0" in missing_output,
     "the helper rejects a missing RADV cache-flush function without modifying source",
 )
-duplicate_source = sample_function + "\\n" + sample_function
+duplicate_source = sample_function + "\n" + sample_function
 duplicate_status, duplicate_after, duplicate_output = run_patch_fixture(duplicate_source)
 require(
     duplicate_status != 0
