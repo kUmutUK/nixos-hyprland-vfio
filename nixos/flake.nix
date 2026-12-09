@@ -527,6 +527,11 @@
       packages.${system} = {
         lsfg-vk-v2 = lsfgVkV2Package;
         mako-renderer = makoRendererPackage;
+        # Expose the exact 64-bit and 32-bit Mesa packages selected by the
+        # NixOS host graphics module. The complete system build also includes
+        # both variants because hardware.graphics.enable32Bit is enabled.
+        mesa-radv = self.nixosConfigurations.nixos.config.hardware.graphics.package;
+        mesa-radv-32 = self.nixosConfigurations.nixos.config.hardware.graphics.package32;
         helium = heliumPackage;
         kernel-manager = kernelManagerPackage;
         # Resolve the package output from the evaluated host configuration itself.

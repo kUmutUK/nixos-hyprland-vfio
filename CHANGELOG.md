@@ -4,6 +4,15 @@ This file summarizes notable changes in English. The separate Turkish release-by
 
 ## [Unreleased]
 
+### Make Mesa/RADV package selection explicit and system-wide — 2026-12-09
+
+- Select the root-lock Mesa package explicitly for both `hardware.graphics.package` and `hardware.graphics.package32`, keeping RADV/OpenGL/Vulkan consumers on one declarative 64-bit/32-bit package set.
+- Expose the exact selected host packages as `.#mesa-radv` and `.#mesa-radv-32` build outputs; add static regression coverage and CI evaluation for the graphics-package contract.
+- Retain `AMD_VULKAN_ICD=RADV`, `RADV_PERFTEST=gpl`, and the 12 GiB per-user Mesa shader-cache limit. Do not restore the ineffective `nggc` flag or enable Reflex globally.
+- Record the local `~/radv-pfp/install` output as an isolated experiment, not a system package. Its source revision, patch series, Meson configuration, and 32-bit counterpart must be captured before it can safely replace the pinned Nixpkgs Mesa packages.
+- Validation boundary: this source change does not claim a successful target-host graphics rebuild or runtime qualification. The full system toplevel build and live Vulkan-loader checks remain required before activation.
+
+
 ### Weekly flake lock refresh — 2026-12-06
 
 - Merge weekly flake-update PR #77 at exact merge commit `337f6b6bbf7f4437026192b5950470f438395be6`; the PR changes only `nixos/flake.lock`.

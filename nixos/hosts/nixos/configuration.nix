@@ -509,8 +509,18 @@ in
     allowPing = true;
   };
 
-  hardware.graphics.enable = true;
-  hardware.graphics.enable32Bit = true;
+  # Keep both architecture variants on the Mesa package from this flake's
+  # locked root Nixpkgs revision. NixOS exposes these driver sets system-wide
+  # through /run/opengl-driver and /run/opengl-driver-32, so Vulkan/OpenGL
+  # applications (including Proton) do not depend on a user-local ICD install.
+  # A custom RADV/Mesa source override must replace both packages together and
+  # pass a full-system build before it becomes the host default.
+  hardware.graphics = {
+    enable = true;
+    enable32Bit = true;
+    package = pkgs.mesa;
+    package32 = pkgs.pkgsi686Linux.mesa;
+  };
   environment.variables = {
     AMD_VULKAN_ICD = "RADV";
     # The `nggc` flag was removed because NGG culling is already enabled by default

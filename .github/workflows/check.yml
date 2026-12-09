@@ -69,16 +69,18 @@ jobs:
           python3 scripts/test-vm-diagnostic.py
           python3 scripts/test-vm-iso-paths.py
 
-      - name: Documentation integrity and MAKO integration regression tests
+      - name: Documentation, Mesa/RADV, and MAKO integration regression tests
         run: |
           python3 scripts/test-documentation-integrity.py
           python3 scripts/test-release-workflow-python.py
+          python3 scripts/test-radv-config.py
           python3 scripts/test-mako-renderer.py
           archive_test_dir="$RUNNER_TEMP/source-archive-test"
           mkdir -p "$archive_test_dir"
           unzip -q "$RUNNER_TEMP/nixos-hyprland-vfio-source.zip" -d "$archive_test_dir"
           python3 "$archive_test_dir/nixos-hyprland-vfio/scripts/test-documentation-integrity.py"
           python3 "$archive_test_dir/nixos-hyprland-vfio/scripts/test-release-workflow-python.py"
+          python3 "$archive_test_dir/nixos-hyprland-vfio/scripts/test-radv-config.py"
 
       - name: OptiScaler manager safety and rollback tests
         run: python3 scripts/test-optiscaler-manager.py
@@ -234,6 +236,13 @@ jobs:
           nix eval --raw --no-update-lock-file --show-trace \
             '.#nixosConfigurations.nixos.config.system.build.toplevel.drvPath' \
             > /dev/null
+
+          # Resolve the exact system-selected Mesa packages for both ABIs.
+          nix eval --raw --no-update-lock-file --show-trace \
+            '.#packages.x86_64-linux.mesa-radv.drvPath' > /dev/null
+          nix eval --raw --no-update-lock-file --show-trace \
+            '.#packages.x86_64-linux.mesa-radv-32.drvPath' > /dev/null
+
           eac_initrd_secrets="$(nix eval --json --no-update-lock-file --show-trace \
             '.#nixosConfigurations.nixos.config.specialisation."eac-cachyos-signed".configuration.boot.initrd.secrets')"
           if [ "$eac_initrd_secrets" != "{}" ]; then
