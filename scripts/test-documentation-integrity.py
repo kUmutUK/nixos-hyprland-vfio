@@ -89,6 +89,7 @@ EAC_KERNEL_GUIDE = (ROOT / "docs/EAC-RT-BORE-LTO.md").read_text(encoding="utf-8"
 CACHE_GUIDE = (ROOT / "docs/CACHIX-BINARY-CACHE.md").read_text(encoding="utf-8")
 CACHE_WORKFLOW = (ROOT / ".github/workflows/cache.yml").read_text(encoding="utf-8")
 MAIN_KERNEL_CACHE_WORKFLOW = (ROOT / ".github/workflows/cache-main-kernel.yml").read_text(encoding="utf-8")
+MESA_CACHE_WORKFLOW = (ROOT / ".github/workflows/cache-mesa-radv.yml").read_text(encoding="utf-8")
 KERNEL_MANAGER_SCRIPT = (ROOT / "nixos/kernel-manager.sh").read_text(encoding="utf-8")
 KERNEL_MANAGER_PACKAGE = (ROOT / "nixos/kernel-manager.nix").read_text(encoding="utf-8")
 KERNEL_MANAGER_GUI = (ROOT / "nixos/kernel-manager.cpp").read_text(encoding="utf-8")
@@ -186,7 +187,7 @@ def extract_release_allowlists(
     releasing: str, workflow: str
 ) -> tuple[list[str], list[str]] | None:
     """Parse the documented and workflow release path lists exactly once."""
-    marker = "**Editable-after-build allowlist (63 unique literal paths; must match the release workflow's editable case exactly):**"
+    marker = "**Editable-after-build allowlist (64 unique literal paths; must match the release workflow's editable case exactly):**"
     if marker not in releasing:
         return None
     documented_block = releasing.partition(marker)[2].partition("\n\n")[0]
@@ -1094,6 +1095,7 @@ verification_metadata_paths = {
     ".github/workflows/release.yml",
     ".github/workflows/cache.yml",
     ".github/workflows/cache-main-kernel.yml",
+    ".github/workflows/cache-mesa-radv.yml",
     ".github/workflows/flake-update.yml",
     ".github/workflows/full-system-build.yml",
     ".gitignore",
@@ -2056,6 +2058,20 @@ cache_doc_requirements = [
     ("README maintainer-cache heading", "Maintainer binary cache (Cachix) activation" in README),
     ("README write-token reference", "CACHIX_AUTH_TOKEN" in README),
     ("README manual EAC cache workflow", "CachyOS EAC kernel binary cache (manual)" in README),
+    ("README documents three separate publishers", "three independent manual Cachix publishers" in README),
+    ("README Mesa RADV publisher", "Mesa RADV binary cache (manual)" in README and "cache-mesa-radv.yml" in README),
+    ("Mesa publisher manual and restricted to main", "workflow_dispatch:" in MESA_CACHE_WORKFLOW and "if: github.ref == 'refs/heads/main'" in MESA_CACHE_WORKFLOW),
+    ("Mesa publisher selects both all-output aliases", "'.#mesa-radv^*'" in MESA_CACHE_WORKFLOW and "'.#mesa-radv-32^*'" in MESA_CACHE_WORKFLOW),
+    ("Mesa publisher verifies both selected package derivations", all(token in MESA_CACHE_WORKFLOW for token in ("cache64_drv", "selected64_drv", "cache32_drv", "selected32_drv", "hardware.graphics.package32"))),
+    ("Mesa publisher verifies pinned package version", "26.3.1-radv-pfp" in MESA_CACHE_WORKFLOW),
+    ("Mesa publisher builds cache misses with fallback", MESA_CACHE_WORKFLOW.count("nix --accept-flake-config build --fallback") == 2),
+    ("Mesa publisher uses project Cachix token and action", CACHE_URL in MESA_CACHE_WORKFLOW and CACHE_KEY in MESA_CACHE_WORKFLOW and "secrets.CACHIX_AUTH_TOKEN" in MESA_CACHE_WORKFLOW and "cachix-action" in MESA_CACHE_WORKFLOW),
+    ("Mesa publisher uploads both ABI output sets", "mesa64_outputs" in MESA_CACHE_WORKFLOW and "mesa32_outputs" in MESA_CACHE_WORKFLOW and "pathsToPush:" in MESA_CACHE_WORKFLOW),
+    ("Mesa publisher verifies remote paths after post-push", "verify-cache:" in MESA_CACHE_WORKFLOW and "needs: push-mesa" in MESA_CACHE_WORKFLOW and "MESA64_OUTPUTS:" in MESA_CACHE_WORKFLOW and "MESA32_OUTPUTS:" in MESA_CACHE_WORKFLOW and "nix path-info --store" in MESA_CACHE_WORKFLOW),
+    ("Mesa publisher excludes full-system build", "config.system.build.toplevel" not in MESA_CACHE_WORKFLOW),
+    ("Mesa publisher protects flake.lock", "git diff --quiet -- nixos/flake.lock" in MESA_CACHE_WORKFLOW),
+    ("Cachix guide documents Mesa publisher", "cache-mesa-radv.yml" in CACHE_GUIDE and "Mesa RADV binary cache (manual)" in CACHE_GUIDE),
+    ("Cachix guide documents three manual publishers", "three independent manual GitHub Actions workflows" in CACHE_GUIDE),
     ("publisher cachix-action", "cachix-action" in CACHE_WORKFLOW),
     ("publisher token secret", "secrets.CACHIX_AUTH_TOKEN" in CACHE_WORKFLOW),
     ("publisher official-artifact description", "official CachyOS EAC artifacts" in CACHE_WORKFLOW),
@@ -2117,6 +2133,7 @@ cache_doc_requirements = [
     ("Cachix guide EAC version", "7.3.7-2" in CACHE_GUIDE),
     ("Cachix guide EFI signature verification", "sbverify --cert" in CACHE_GUIDE),
     ("Cachix guide documents separate main-kernel publisher", "CachyOS main kernel binary cache (manual)" in CACHE_GUIDE and "cache-main-kernel.yml" in CACHE_GUIDE),
+    ("Cachix guide documents the Mesa publisher scope", "host-selected Mesa" in CACHE_GUIDE and "both declared" in CACHE_GUIDE and "cache miss" in CACHE_GUIDE),
     ("Cachix guide documents the EAC-only publisher boundary", "build or publish the primary daily kernel" in CACHE_GUIDE),
     ("Cachix store-path signature explanation", "Cachix signatures authenticate Nix store paths only" in CACHE_GUIDE),
     ("README read-only Nix build command", "nix build --no-link --print-out-paths" in README),
@@ -2153,7 +2170,7 @@ cache_doc_requirements = [
     ("full-system workflow Cachix URL", CACHE_URL in FULL_SYSTEM_WORKFLOW),
     ("full-system workflow Cachix signing key", CACHE_KEY in FULL_SYSTEM_WORKFLOW),
     ("verification workflow exact read-only cache label", "Cachix EAC cache (read-only)" in KERNEL_BUILD),
-    ("full-system workflow read-only main-kernel cache consumption", "Consume the project's Cachix main-kernel cache (read-only)" in FULL_SYSTEM_WORKFLOW and "cache-main-kernel.yml" in FULL_SYSTEM_WORKFLOW),
+    ("full-system workflow read-only kernel and Mesa cache consumption", "MESA caches (read-only)" in FULL_SYSTEM_WORKFLOW and "cache-main-kernel.yml" in FULL_SYSTEM_WORKFLOW and "cache-mesa-radv.yml" in FULL_SYSTEM_WORKFLOW),
     ("changelog read-only CI cache note", "CI read-only kernel cache consumption" in CHANGELOG),
 ]
 cache_doc_failures = [name for name, passed in cache_doc_requirements if not passed]
