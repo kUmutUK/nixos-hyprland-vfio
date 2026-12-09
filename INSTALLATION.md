@@ -1494,9 +1494,9 @@ only for startup troubleshooting; it is not a permanent gaming configuration.
 > ```
 >
 > `--allow-custom-usb-ids` permits local vendor/product values when the XML uses VID/PID-based
-> source addressing. The checked-in templates use numeric host `bus/device` source addresses instead;
-> the validator checks those values and their uniqueness. Win10 requires two required USB entries,
-> while the experimental Win11 template requires one. Additional entries are accepted only when
+> source addressing. The checked-in Win10 template uses numeric host `bus/device` source addresses;
+> the experimental Win11 template uses VID/PID sources. Both templates require two USB hostdevs;
+> Win11 additionally contains two optional VID/PID entries. Extra devices are accepted only when
 > their `<source>` sets `startupPolicy='optional'`.
 > The test compares PCI addresses and other XML invariants; it cannot prove that a PCI address
 > identifies the correct physical device.
