@@ -270,9 +270,15 @@ the VirtIO driver ISO before these shares appear in the guest.
 ### Windows 11 VirtIOFS share permissions
 
 The experimental Win11 template is intentionally different: it exposes only
-`host-share` (`/mnt/media/win-share`) and declares `<readonly/>`. That
-share is read-only in the guest. The XML validator checks the tags, source
-paths, and access flags for both templates.
+one VirtIOFS share.
+
+| Guest tag | Host source | XML access |
+|---|---|---|
+| `host-share` | `/mnt/media/win-share` | Read-only |
+
+The XML declares `<readonly/>` for this share, so it is read-only in the
+guest. The XML validator checks the tags, source paths, and access flags for
+both templates.
 
 `vm-xml/win11.xml` exists for the post-ESU Windows migration: the same
 GPU-passthrough topology with the MS-keys Secure Boot OVMF firmware, SMM, and
