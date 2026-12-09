@@ -342,7 +342,7 @@ if ! grep -q '^validate_nixos_source_files() {' "$preflight_function"; then
   exit 1
 fi
 if ! grep -Fq 'REQUIRED_NIXOS_SOURCE_FILES=(hosts/nixos/configuration.nix hosts/nixos/home.nix hosts/nixos/host-settings.nix flake.nix flake.lock lsfg-vk-v2.nix mesa-radv-pfp.nix mako-renderer.nix helium.nix kernel-manager.nix kernel-manager.cpp easyanticheat-eos-module.nix easyanticheat-eos-package.nix)' "$INSTALLER"; then
-  echo "FAIL: installer source preflight must declare thirteen deployed source files (including the Qt application) and a separate QEMU hook list." >&2
+  echo "FAIL: installer source preflight must declare thirteen deployed source files (including Mesa/RADV and the Qt application) and a separate QEMU hook list." >&2
   exit 1
 fi
 cat > "$preflight_dir/harness.sh" <<'BASH'
@@ -538,6 +538,10 @@ if [ ! -s "$ROOT/nixos/lsfg-vk-v2.nix" ]; then
   echo "FAIL: required LSFG-VK v2 package expression is missing or empty." >&2
   exit 1
 fi
+if [ ! -s "$ROOT/nixos/mesa-radv-pfp.nix" ]; then
+  echo "FAIL: required patched Mesa/RADV package expression is missing or empty." >&2
+  exit 1
+fi
 if [ ! -s "$ROOT/nixos/mako-renderer.nix" ]; then
   echo "FAIL: required MAKO Renderer package expression is missing or empty." >&2
   exit 1
@@ -553,7 +557,7 @@ fi
 if ! grep -Fq 'REQUIRED_NIXOS_SOURCE_FILES=(hosts/nixos/configuration.nix hosts/nixos/home.nix hosts/nixos/host-settings.nix flake.nix flake.lock lsfg-vk-v2.nix mesa-radv-pfp.nix mako-renderer.nix helium.nix kernel-manager.nix kernel-manager.cpp easyanticheat-eos-module.nix easyanticheat-eos-package.nix)' "$INSTALLER" \
   || ! grep -Fq 'for file in "${REQUIRED_NIXOS_SOURCE_FILES[@]}" "${REQUIRED_NIXOS_RUNTIME_FILES[@]}"; do' "$INSTALLER" \
   || ! grep -Fq 'for f in "${REQUIRED_NIXOS_SOURCE_FILES[@]}"; do' "$INSTALLER"; then
-  echo "FAIL: installer preflight and deployment must require/copy the thirteen deployed source files (Nix configuration plus the Qt application)." >&2
+  echo "FAIL: installer preflight and deployment must require/copy the thirteen deployed sources, including the Mesa/RADV package and Qt application." >&2
   exit 1
 fi
 transaction_block="$(sed -n '/^TRANSACTION_PATHS=(/,/^)/p' "$INSTALLER")"
