@@ -6,12 +6,18 @@ This file summarizes notable changes in English. The separate Turkish release-by
 
 ### Reconcile audit findings and current release provenance — 2026-12-10
 
+- Clarify that Serpantinum's `general.language = "tr"` controls the shell UI only; repository documentation remains English.
+
 - Replace stale v1.7.3 publication metadata with the currently served tag/release record and add the published v1.7.4/v1.7.5 provenance, release run IDs, and matching full-system build results.
 - Make the documentation-integrity regression compare recent release source SHAs with the actual local annotated tag targets, so a stale commit/asset record cannot pass merely because an old version tag still exists.
 - Correct the migration guide's test count and CI description, and clarify that the Rofi theme is a manual fallback while Super+A opens Serpantinum.
 - Make benchmark captures allocate a unique output directory even when the same label is captured more than once during the same second; add a fixed-clock regression.
 - Remove the unused, stale `nixos/flake.nix.bak-eac-version` snapshot; it is not imported or referenced by the active Flake.
-- Validation boundary: exact-source Normal CI and target-host checks for this change remain separate. No current-HEAD full-system build or new physical-host VM/GPU result is claimed.
+- Correct `docs/GAMING.md`: document all five Win10 VirtIOFS shares as declared in the XML and distinguish the single read-only Win11 share.
+- Strengthen the documentation-integrity regression to parse both permission tables and compare every guest tag, host source, and read-only flag directly with the two XML templates.
+- Refresh README, RELEASING, and CONTRIBUTING to current `main` HEAD `867c4e84aa67fc95d66d6d22023f318b04b32a0a` and Normal CI #2238; record Build #31 as 148 commits and 40 changed paths behind that HEAD.
+- Fix the duplicated “selected” wording in the migration guide.
+- Validation boundary: exact-source Normal CI for the resulting commit and target-host checks remain separate. No current-HEAD full-system build or new physical-host VM/GPU result is claimed.
 
 ### Reconcile VM backup source, lock provenance, and CI documentation — 2026-12-09
 

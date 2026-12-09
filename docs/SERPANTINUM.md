@@ -127,8 +127,8 @@ one; only entries that differ from upstream defaults are declared in
 `home.nix`:
 
 - `general.language = "tr"` — the shell ships a full Turkish translation
-  (`assets/languages/tr.json`), matching the `tr` keyboard layout and this
-  repository's documentation language.
+  (`assets/languages/tr.json`). This is a shell UI preference and is
+  independent of the repository's English-language documentation.
 - `general.location` — Istanbul coordinates, mirroring the (currently
   disabled) `services.wlsunset` values, used by the weather module.
 - `bar.modules` — mirrors the reference desktop layout from the 2026-11-28

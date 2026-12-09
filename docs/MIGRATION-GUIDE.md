@@ -138,8 +138,7 @@ path is intentionally absent).
 
 1. Push to `main` and let **Normal CI** pass on the exact merge commit.
    The workflow runs the repository's 27 `scripts/test-*` regression files,
-   NixOS/EAC configuration evaluation, generated-Lua `luac -p`, selected
-   selected LSFG-VK/MAKO package derivation-path evaluation, ShellCheck,
+   NixOS/EAC configuration evaluation, generated-Lua `luac -p`, selected LSFG-VK/MAKO package derivation-path evaluation, ShellCheck,
    Actionlint, nixfmt, statix, and deadnix. It does not compile package outputs
    or the complete
    system toplevel. Actual package and complete-system compilation belongs
