@@ -352,9 +352,18 @@ in
   boot.kernel.sysctl = {
     "vm.max_map_count" = 1048576;
     "vm.nr_hugepages" = 0;
-    # Swap priority selects which swap device is used first: higher values take
-    # precedence. zram priority 100 remains above the encrypted disk-swap priority 10.
-    # Leave vm.swappiness at the kernel/NixOS default rather than forcing earlier reclaim.
+    # CachyOS memory-management baseline for this ZRAM-first host. Swappiness
+    # 100 treats compressed swap and page-cache reclaim costs as comparable;
+    # zram priority 100 still places it ahead of encrypted disk swap (priority 10).
+    "vm.swappiness" = 100;
+    # Retain inode/dentry cache longer under memory pressure.
+    "vm.vfs_cache_pressure" = 50;
+    # Start background writeback at 3%; throttle writers at 10%. Per-device
+    # limits below the host-level threshold are applied only to slow/removable media.
+    "vm.dirty_background_ratio" = 3;
+    "vm.dirty_ratio" = 10;
+    # Avoid aggressive swap readahead; useful for the ZRAM-first swap tier.
+    "vm.page-cluster" = 0;
     "kernel.sched_autogroup_enabled" = 0;
     "kernel.perf_event_paranoid" = 1;
     "fs.inotify.max_user_watches" = 524288;
