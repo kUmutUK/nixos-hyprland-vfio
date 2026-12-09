@@ -56,7 +56,9 @@ require(
     and rules.find('ENV{ID_BUS}=="usb"') > rules.find('KERNEL=="mmcblk[0-9]*"'),
     "USB devices receive the final 16 MiB override after generic media rules",
 )
-writeback_rules = rules[rules.find("# Cap dirty page cache") :]
+writeback_marker = rules.find("# Cap dirty page cache")
+require(writeback_marker >= 0, "slow-media writeback rules are present")
+writeback_rules = rules[writeback_marker:] if writeback_marker >= 0 else ""
 require(
     "nvme" not in writeback_rules.lower(),
     "writeback caps do not target NVMe devices such as the reference MP600",
