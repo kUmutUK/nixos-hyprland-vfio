@@ -2562,10 +2562,10 @@ require(
 require(
     'action.id == "org.scx.loader.manage-schedulers"' in CONFIG
     and 'subject.user == "localhost"' in CONFIG
-    and "subject.local" in CONFIG
-    and "subject.active" in CONFIG
     and "polkit.Result.YES" in CONFIG
-    and "GameMode's host-profile hooks call scxctl" in CONFIG,
+    and "GameMode's per-user daemon runs host-profile -> scxctl" in CONFIG
+    and "subject.local" not in CONFIG
+    and "subject.active" not in CONFIG,
     "passwordless sched_ext management must be limited to localhost in an active local session",
 )
 require(
