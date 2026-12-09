@@ -1499,7 +1499,2422 @@ require(
     "CONTRIBUTING and CI must agree on the seven embedded Bash scripts",
 )
 
+require(
+    "Patched RADV-PFP source and package" in GAMING
+    and "sha256-Tk5Djqx7hAqTg5iMu3wI2tgEHaVEuTGfwm0xn6c0iWE=" in GAMING
+    and "nixos/mesa-radv-pfp.nix" in MIGRATION_GUIDE,
+    "gaming and migration guides must document the pinned Mesa PFP package and exact source hash",
+)
+
 require("copy all thirteen required Nix/flake and native application source files" in README and "mesa-radv-pfp.nix" in README and "easyanticheat-eos-module.nix easyanticheat-eos-package.nix" in README and "copy all twelve required Nix/flake and native application source files" not in README and "copy all eight required Nix/flake files" not in README and "copy all seven required Nix/flake files" not in README and "copy all six required Nix/flake files" not in README and "copy all five required Nix/flake files" not in README and "four flake files" not in README, "README must describe the thirteen-source migration accurately (hosts/ layout, Qt applications, RADV package, and the two local EAC module sources)")
+require("host-settings.nix" in INSTALLATION, "INSTALLATION must point to the host-settings.nix customization module")
+require(
+    "scriptsDir =" in CONFIG
+    and "builtins.pathExists ../../scripts" in CONFIG
+    and 'builtins.readFile "${scriptsDir}/host-profile.sh"' in CONFIG
+    and 'builtins.readFile "${scriptsDir}/automated-vm-backup.sh"' in CONFIG
+    and '"${scriptsDir}/backup-vm.sh"' in CONFIG,
+    "embedded NixOS scripts must resolve from either the deployed flake-local copy or the full repository checkout",
+)
+require(
+    "homeScriptsDir =" in HOME_NIX
+    and "builtins.pathExists ../../scripts" in HOME_NIX
+    and "../../../scripts" in HOME_NIX
+    and 'builtins.readFile "${homeScriptsDir}/waybar-amdgpu.sh"' in HOME_NIX,
+    "Home Manager's AMDGPU reader must resolve from either the deployed flake-local scripts copy or the repository-root scripts directory",
+)
+require(
+    'sudo cp -a "$REPO/scripts/." /etc/nixos/nixos/scripts/' in README
+    and "/etc/nixos/vm-xml/" in README
+    and "sudo cp -a /tmp/repo/scripts/. /mnt/etc/nixos/nixos/scripts/" in INSTALLATION
+    and "/mnt/etc/nixos/vm-xml/" in INSTALLATION
+    and "/etc/nixos/nixos/scripts/" in MIGRATION_GUIDE
+    and "/etc/nixos/nixos/vm-xml/" not in MIGRATION_GUIDE,
+    "installation and migration documentation must distinguish flake scripts from repository-level VM XML templates",
+)
+require(
+    f"text = {chr(0xF023)};" in HOME_NIX
+    and "N I X O S   /   K I N G   G R E Y" not in HOME_NIX
+    and "ENTER PASSWORD TO UNLOCK" not in HOME_NIX
+    and "text =   $USER" not in HOME_NIX
+    and "path = screenshot" in HOME_NIX
+    and "blur_passes = 3" in HOME_NIX
+    and "blur_size = 7" in HOME_NIX
+    and "brightness = 0.72" in HOME_NIX
+    and "size = 480, 340" not in HOME_NIX
+    and "position = 0, 72" in HOME_NIX
+    and "valign = bottom" in HOME_NIX
+    and re.search(r'(?m)^\s*text\s*=\s*;', HOME_NIX) is None,
+    "Fullscreen Hyprlock must use a blurred screenshot, omit the center card and place the password field at the bottom",
+)
+require(
+    "The helper synchronizes `/var/lib/libvirt/win10.xml` only when `win10` is registered" in README
+    and "if neither condition is met, it writes no VM XML" in README
+    and "Fresh XML generation is deferred to the documented post-install VM-preparation flow" in README,
+    "README must distinguish existing VM synchronization from deferred new-VM XML generation",
+)
+require(
+    "On a new VM, it starts from the repository template." not in README
+    and "only a genuinely new, unregistered VM starts from the reviewed template." not in README,
+    "README retains a stale claim that install.sh creates XML from the template for a new VM",
+)
+require(
+    "For a new, unregistered VM with no deployed XML, the helper writes no VM XML." in DISCLAIMER
+    and "Fresh XML generation is deferred to the documented post-install VM-preparation flow" in DISCLAIMER
+    and "For a new domain, the repository XML template is used." not in DISCLAIMER,
+    "DISCLAIMER must describe deferred new-VM XML generation rather than the old template behavior",
+)
+require(
+    'assertion = lib.versionAtLeast config.programs.hyprland.package.version "0.55.0";' in CONFIG,
+    "configuration must enforce the Hyprland Lua API minimum during evaluation",
+)
+require(
+    'hl.curve("windowSpring", { type = "spring", mass = 1, stiffness = 160, damping = 24 })' in HOME_NIX
+    and 'hl.curve("panelSpring", { type = "spring", mass = 1, stiffness = 190, damping = 27 })' in HOME_NIX
+    and 'leaf = "windowsIn"' in HOME_NIX
+    and 'leaf = "windowsOut"' in HOME_NIX
+    and 'style = "popin 92%"' in HOME_NIX
+    and 'style = "slidevert"' in HOME_NIX
+    and 'style = "slidefadevert 12%"' in HOME_NIX
+    and 'leaf = "fadeSwitch"' in HOME_NIX
+    and 'leaf = "fadePopupsIn"' in HOME_NIX
+    and 'leaf = "specialWorkspaceIn"' in HOME_NIX
+    and 'leaf = "windowsMove"' in HOME_NIX
+    and 'style = "loop"' not in HOME_NIX,
+    "Hyprland motion profile must cover windows, focus fades, layers, workspaces, and special workspaces without perpetual loops",
+)
+require(
+    "four Nix source files required at the time" in CHANGELOG
+    and "fifth required source file" in CHANGELOG
+    and "sixth" in CHANGELOG
+    and "current preflight and regression coverage require all six" in CHANGELOG
+    and "current preflight and regression coverage require all five" not in CHANGELOG,
+    "CHANGELOG must distinguish the historical four/five-file preflight from the six-source preflight that preceded host-settings.nix",
+)
+require(
+    "cp /mnt/etc/nixos/hardware-configuration.nix /tmp/repo/nixos/hosts/nixos/hardware-configuration.nix" in README
+    and "cp /mnt/etc/nixos/hosts/nixos/hardware-configuration.nix" not in README
+    and "`nixos-generate-config` already creates `/mnt/etc/nixos/configuration.nix`" in INSTALLATION
+    and "/mnt/etc/nixos/hosts/nixos/configuration.nix" not in INSTALLATION,
+    "manual install guides must copy the generated hardware configuration from /mnt/etc/nixos and must not claim nixos-generate-config writes a hosts/ subtree",
+)
+
+
+require("### Earlier unreleased work (2026-10-28)" not in CHANGELOG, "CHANGELOG still has an empty same-level group heading")
+require("### Eighth audit follow-up — 2026-10-30" in CHANGELOG, "CHANGELOG must record the eighth audit follow-up")
+require("### Ninth audit follow-up — 2026-10-30" in CHANGELOG, "CHANGELOG must record the ninth audit follow-up")
+require("Historical pre-v2 design note (superseded 2026-10-29)" in CHANGELOG and "That statement no longer describes the current configuration" in CHANGELOG, "CHANGELOG must clearly supersede the old LSFG-VK v1 decision")
+require(
+    "formerly retained below a dated status preface" in CHANGELOG
+    and "was removed from the current tree on 15 November 2026" in CHANGELOG,
+    "CHANGELOG must identify the Turkish archive as a retired historical source",
+)
+require("kumutuk.host" in INSTALLATION and "approximately lines" not in INSTALLATION, "INSTALLATION must point to the current host-settings.nix kumutuk.host block")
+wallpaper = re.search(r'(?m)^\s*wallpaperVideo\s*=\s*"([^"]+/Downloads/[^"]+)"\s*;', HOME_NIX) or re.search(r'(?m)^\s*default\s*=\s*"([^"]*Downloads/[^"]+)";\s* and "easyanticheat-eos-module.nix easyanticheat-eos-package.nix" in README and "copy all twelve required Nix/flake and native application source files" not in README and "copy all eight required Nix/flake files" not in README and "copy all seven required Nix/flake files" not in README and "copy all six required Nix/flake files" not in README and "copy all five required Nix/flake files" not in README and "four flake files" not in README, "README must describe the thirteen-source migration accurately (hosts/ layout, Qt applications, RADV package, and the two local EAC module sources)")
+require("host-settings.nix" in INSTALLATION, "INSTALLATION must point to the host-settings.nix customization module")
+require(
+    "scriptsDir =" in CONFIG
+    and "builtins.pathExists ../../scripts" in CONFIG
+    and 'builtins.readFile "${scriptsDir}/host-profile.sh"' in CONFIG
+    and 'builtins.readFile "${scriptsDir}/automated-vm-backup.sh"' in CONFIG
+    and '"${scriptsDir}/backup-vm.sh"' in CONFIG,
+    "embedded NixOS scripts must resolve from either the deployed flake-local copy or the full repository checkout",
+)
+require(
+    "homeScriptsDir =" in HOME_NIX
+    and "builtins.pathExists ../../scripts" in HOME_NIX
+    and "../../../scripts" in HOME_NIX
+    and 'builtins.readFile "${homeScriptsDir}/waybar-amdgpu.sh"' in HOME_NIX,
+    "Home Manager's AMDGPU reader must resolve from either the deployed flake-local scripts copy or the repository-root scripts directory",
+)
+require(
+    'sudo cp -a "$REPO/scripts/." /etc/nixos/nixos/scripts/' in README
+    and "/etc/nixos/vm-xml/" in README
+    and "sudo cp -a /tmp/repo/scripts/. /mnt/etc/nixos/nixos/scripts/" in INSTALLATION
+    and "/mnt/etc/nixos/vm-xml/" in INSTALLATION
+    and "/etc/nixos/nixos/scripts/" in MIGRATION_GUIDE
+    and "/etc/nixos/nixos/vm-xml/" not in MIGRATION_GUIDE,
+    "installation and migration documentation must distinguish flake scripts from repository-level VM XML templates",
+)
+require(
+    f"text = {chr(0xF023)};" in HOME_NIX
+    and "N I X O S   /   K I N G   G R E Y" not in HOME_NIX
+    and "ENTER PASSWORD TO UNLOCK" not in HOME_NIX
+    and "text =   $USER" not in HOME_NIX
+    and "path = screenshot" in HOME_NIX
+    and "blur_passes = 3" in HOME_NIX
+    and "blur_size = 7" in HOME_NIX
+    and "brightness = 0.72" in HOME_NIX
+    and "size = 480, 340" not in HOME_NIX
+    and "position = 0, 72" in HOME_NIX
+    and "valign = bottom" in HOME_NIX
+    and re.search(r'(?m)^\s*text\s*=\s*;', HOME_NIX) is None,
+    "Fullscreen Hyprlock must use a blurred screenshot, omit the center card and place the password field at the bottom",
+)
+require(
+    "The helper synchronizes `/var/lib/libvirt/win10.xml` only when `win10` is registered" in README
+    and "if neither condition is met, it writes no VM XML" in README
+    and "Fresh XML generation is deferred to the documented post-install VM-preparation flow" in README,
+    "README must distinguish existing VM synchronization from deferred new-VM XML generation",
+)
+require(
+    "On a new VM, it starts from the repository template." not in README
+    and "only a genuinely new, unregistered VM starts from the reviewed template." not in README,
+    "README retains a stale claim that install.sh creates XML from the template for a new VM",
+)
+require(
+    "For a new, unregistered VM with no deployed XML, the helper writes no VM XML." in DISCLAIMER
+    and "Fresh XML generation is deferred to the documented post-install VM-preparation flow" in DISCLAIMER
+    and "For a new domain, the repository XML template is used." not in DISCLAIMER,
+    "DISCLAIMER must describe deferred new-VM XML generation rather than the old template behavior",
+)
+require(
+    'assertion = lib.versionAtLeast config.programs.hyprland.package.version "0.55.0";' in CONFIG,
+    "configuration must enforce the Hyprland Lua API minimum during evaluation",
+)
+require(
+    'hl.curve("windowSpring", { type = "spring", mass = 1, stiffness = 160, damping = 24 })' in HOME_NIX
+    and 'hl.curve("panelSpring", { type = "spring", mass = 1, stiffness = 190, damping = 27 })' in HOME_NIX
+    and 'leaf = "windowsIn"' in HOME_NIX
+    and 'leaf = "windowsOut"' in HOME_NIX
+    and 'style = "popin 92%"' in HOME_NIX
+    and 'style = "slidevert"' in HOME_NIX
+    and 'style = "slidefadevert 12%"' in HOME_NIX
+    and 'leaf = "fadeSwitch"' in HOME_NIX
+    and 'leaf = "fadePopupsIn"' in HOME_NIX
+    and 'leaf = "specialWorkspaceIn"' in HOME_NIX
+    and 'leaf = "windowsMove"' in HOME_NIX
+    and 'style = "loop"' not in HOME_NIX,
+    "Hyprland motion profile must cover windows, focus fades, layers, workspaces, and special workspaces without perpetual loops",
+)
+require(
+    "four Nix source files required at the time" in CHANGELOG
+    and "fifth required source file" in CHANGELOG
+    and "sixth" in CHANGELOG
+    and "current preflight and regression coverage require all six" in CHANGELOG
+    and "current preflight and regression coverage require all five" not in CHANGELOG,
+    "CHANGELOG must distinguish the historical four/five-file preflight from the six-source preflight that preceded host-settings.nix",
+)
+require(
+    "cp /mnt/etc/nixos/hardware-configuration.nix /tmp/repo/nixos/hosts/nixos/hardware-configuration.nix" in README
+    and "cp /mnt/etc/nixos/hosts/nixos/hardware-configuration.nix" not in README
+    and "`nixos-generate-config` already creates `/mnt/etc/nixos/configuration.nix`" in INSTALLATION
+    and "/mnt/etc/nixos/hosts/nixos/configuration.nix" not in INSTALLATION,
+    "manual install guides must copy the generated hardware configuration from /mnt/etc/nixos and must not claim nixos-generate-config writes a hosts/ subtree",
+)
+
+
+require("### Earlier unreleased work (2026-10-28)" not in CHANGELOG, "CHANGELOG still has an empty same-level group heading")
+require("### Eighth audit follow-up — 2026-10-30" in CHANGELOG, "CHANGELOG must record the eighth audit follow-up")
+require("### Ninth audit follow-up — 2026-10-30" in CHANGELOG, "CHANGELOG must record the ninth audit follow-up")
+require("Historical pre-v2 design note (superseded 2026-10-29)" in CHANGELOG and "That statement no longer describes the current configuration" in CHANGELOG, "CHANGELOG must clearly supersede the old LSFG-VK v1 decision")
+require(
+    "formerly retained below a dated status preface" in CHANGELOG
+    and "was removed from the current tree on 15 November 2026" in CHANGELOG,
+    "CHANGELOG must identify the Turkish archive as a retired historical source",
+)
+require("kumutuk.host" in INSTALLATION and "approximately lines" not in INSTALLATION, "INSTALLATION must point to the current host-settings.nix kumutuk.host block")
+wallpaper = re.search(r'(?m)^\s*wallpaperVideo\s*=\s*"([^"]+/Downloads/[^"]+)"\s*;', HOME_NIX) or re.search(r'(?m)^\s*default\s*=\s*"([^"]*Downloads/[^"]+)";\s*$', HOST_SETTINGS)
+require(wallpaper is not None and wallpaper.group(1).split("/")[-1] in INSTALLATION, "INSTALLATION wallpaper default must match the exact host-settings.nix filename")
+require("installer backups are not automatically pruned" in CHANGELOG, "CHANGELOG must describe current backup retention rather than the historical five-backup policy")
+require("verified current kernel defaults" in CHANGELOG and "0c035b2c" in CHANGELOG and "91c4d58e" in CHANGELOG, "CHANGELOG must distinguish current kernel parameters and record the historical IOMMU transition")
+require(
+    "7.3.3" in CONFIG
+    and "historical" in CONFIG
+    and "current version is determined by nixos/flake.lock" in CONFIG
+    and "current flake.lock resolves 7.3.4" not in CONFIG,
+    "kernel comments must distinguish the historical 7.3.3 BTF failure from the current lock-derived version",
+)
+require("amdgpu.ppfeaturemask" in CHANGELOG and "amdgpu.featuremask" not in CHANGELOG, "CHANGELOG must use the documented amdgpu.ppfeaturemask parameter name")
+require("older `[1.2.0]` archive entry" in CHANGELOG and "`2a7a:8a47` is absent" in CHANGELOG and "f46b8ac8" in CHANGELOG and "fbd105c8" in CHANGELOG, "CHANGELOG must state current USB passthrough IDs and trace their history")
+latency_vars = re.search(r"environment\.sessionVariables\s*=\s*\{(.*?)\};", CONFIG, re.DOTALL)
+require(latency_vars is not None and re.search(r'(?m)^\s*LOW_LATENCY_LAYER\s*=\s*"1";', latency_vars.group(1)), "current configuration must opt in to low_latency_layer v0.2.0")
+require(latency_vars is not None and not re.search(r"(?m)^\s*LOW_LATENCY_LAYER_REFLEX\s*=", latency_vars.group(1)), "Reflex must remain unset globally")
+
+require("services.input-remapper.enable = true" in README and "input-remapper" in CONFIG and "services.input-remapper.enable" not in CONFIG, "README must disclose that input-remapper is installed but its daemon is not enabled")
+require("Inspect active layers with:" in README and README.find("VK_LOADER_DEBUG=layer vulkaninfo") > README.find("Inspect active layers with:") and README.find("**CS2 / Source 2 note:**") > README.find("VK_LOADER_DEBUG=layer vulkaninfo"), "README layer-inspection command must follow its introduction before the separate CS2 note")
+require("[0-9]+x[0-9]+(@[0-9.]+)?" in HOME_NIX, "WuWa monitor parser must accept resolutions with or without a refresh-rate suffix")
+mpvpaper_service = (
+    HOME_NIX.partition('mpvpaper = lib.mkIf (monitorOutput != "") {')[2]
+    .partition('mpvpaper-watchdog = lib.mkIf (monitorOutput != "") {')[0]
+)
+require(
+    re.search(r'"-l"\s+"bottom"', mpvpaper_service) is not None and '"-p"' in mpvpaper_service,
+    "mpvpaper must use layer-shell bottom above Serpantinum's background wallpaper surface while retaining auto-pause",
+)
+require(
+    'Description = "Stop the live wallpaper while Brave, Helium, or GameMode is active."' in HOME_NIX
+    and 'Description = "Send GameMode state changes through the desktop notification service."' in HOME_NIX,
+    "mpvpaper and GameMode unit descriptions must match the active Brave/Helium and desktop-notification integrations",
+)
+wuwa_auto_script = (
+    HOME_NIX.partition('"hypr/scripts/wuwa-auto.sh" = {')[2]
+    .partition('"hypr/scripts/auto-translate.sh" = {')[0]
+)
+auto_translate_script = (
+    HOME_NIX.partition('"hypr/scripts/auto-translate.sh" = {')[2]
+    .partition('home.file.".local/bin/waybar-temperature.sh" = {')[0]
+)
+require(
+    'CloseNotification u "$notification_id"' in wuwa_auto_script
+    and 'NOTIF_MAIN_ID=$(notify-send --print-id --replace-id "$NOTIF_MAIN_ID"' in wuwa_auto_script
+    and 'NOTIF_CHOICE_ID=$(notify-send --print-id --replace-id "$NOTIF_CHOICE_ID"' in wuwa_auto_script
+    and "dunstctl close" not in wuwa_auto_script
+    and 'NOTIF_ID=$(notify-send --print-id --replace-id "$NOTIF_ID"' in auto_translate_script,
+    "desktop notification scripts must use server-returned Freedesktop IDs, not Dunst-only commands or hard-coded IDs",
+)
+gamemode_notify_script = (
+    HOME_NIX.partition('gamemodeNotifyScript = pkgs.writeShellScriptBin "gamemode-notify"')[2]
+    .partition("'';")[0]
+)
+require(
+    "GameRegistered" in gamemode_notify_script
+    and "GameUnregistered" in gamemode_notify_script
+    and gamemode_notify_script.count("refresh_wallpaper_watchdog") == 3
+    and 'if [[ -n ${lib.escapeShellArg monitorOutput} ]]; then' in gamemode_notify_script
+    and "--no-block restart mpvpaper-watchdog.service" in gamemode_notify_script,
+    "GameMode D-Bus transitions must asynchronously refresh the live-wallpaper watchdog only when a monitor is configured",
+)
+hypridle_start = HOME_NIX.index("listener = [")
+hypridle_end = HOME_NIX.index("\n  */", hypridle_start)
+hypridle_listeners = HOME_NIX[hypridle_start:hypridle_end]
+
+
+def hypridle_listener_timeout(command: str) -> tuple[int, int] | None:
+    """Return the listener position and timeout for one exact action."""
+    matches: list[tuple[int, int]] = []
+    for listener in re.finditer(r"(?ms)^\s*\{\s*(.*?)^\s*\}", hypridle_listeners):
+        body = listener.group(1)
+        if command not in body:
+            continue
+        timeout = re.search(r"(?m)^\s*timeout\s*=\s*(\d+)\s*;", body)
+        if timeout is not None:
+            matches.append((listener.start(), int(timeout.group(1))))
+    return matches[0] if len(matches) == 1 else None
+
+
+brightness_listener = hypridle_listener_timeout(
+    "${pkgs.brightnessctl}/bin/brightnessctl -s set 70%"
+)
+lock_listener = hypridle_listener_timeout(
+    'on-timeout = "${pkgs.hyprlock}/bin/hyprlock";'
+)
+dpms_listener = hypridle_listener_timeout(
+    'on-timeout = "${pkgs.hyprland}/bin/hyprctl dispatch dpms off";'
+)
+suspend_listener = hypridle_listener_timeout(
+    'on-timeout = "${pkgs.systemd}/bin/systemctl suspend";'
+)
+require(
+    brightness_listener is not None and lock_listener is not None
+    and dpms_listener is not None and suspend_listener is not None
+    and brightness_listener[0] < lock_listener[0] < dpms_listener[0] < suspend_listener[0]
+    and brightness_listener[1] < lock_listener[1] < dpms_listener[1] < suspend_listener[1],
+    "Hypridle must dim, lock, power off, and suspend in strictly increasing timeout order",
+)
+require(
+    "gpu_device = 1;" in CONFIG and "gpu_device = 1" in CONTRIBUTING
+    and "/sys/class/drm/card[0-9]*" in CONTRIBUTING and "cardN" in CONTRIBUTING,
+    "GameMode's target-host DRM card index must stay documented and be verified on the target host before changing it",
+)
+require(
+    'name = "scratchterm-float"' in HOME_NIX
+    and 'match = { class = "^(pypr-term)$" }' in HOME_NIX
+    and 'command = "kitty --class pypr-term"' in HOME_NIX
+    and 'class = "pypr-term"' in HOME_NIX,
+    "Pypr terminal floating rule must match the configured scratchpad window class",
+)
+require(
+    'XCURSOR_THEME = "Plus-Cursor";' in CONFIG
+    and 'XCURSOR_THEME = "Plus-Cursor";' in HOME_NIX
+    and 'hl.exec_cmd("hyprctl setcursor Plus-Cursor 20")' in HOME_NIX,
+    "system, Home Manager, and Hyprland startup cursor themes must agree",
+)
+plus_cursor_start = HOME_NIX.find('  plusCursorTheme = pkgs.stdenvNoCC.mkDerivation {')
+plus_cursor_end = HOME_NIX.find("\n\n  pywal16Fixed", plus_cursor_start)
+plus_cursor_definition = (
+    HOME_NIX[plus_cursor_start:plus_cursor_end]
+    if plus_cursor_start >= 0 and plus_cursor_end > plus_cursor_start
+    else ""
+)
+require(
+    'pkgs.librsvg' in plus_cursor_definition
+    and 'pkgs.xcursorgen' in plus_cursor_definition
+    and '<path fill="#FFFFFF"' in plus_cursor_definition
+    and 'stroke=' not in plus_cursor_definition
+    and 'rsvg-convert -w "$size" -h "$size" "$work/plus.svg"' in plus_cursor_definition
+    and 'xcursorgen "$work/plus.conf" "$theme/cursors/plus"' in plus_cursor_definition
+    and 'ln -sfn plus "$theme/cursors/$alias"' in plus_cursor_definition
+    and "Name=Plus-Cursor" in plus_cursor_definition
+    and 'name = "Plus-Cursor";' in HOME_NIX
+    and 'package = plusCursorTheme;' in HOME_NIX
+    and "gtk.enable = true;" in HOME_NIX
+    and "x11.enable = true;" in HOME_NIX
+    and "pkgs.clickgen" not in plus_cursor_definition,
+    "every cursor state must use the same transparent, single-color white plus XCursor without Clickgen",
+)
+gamemode_renice_match = re.search(r"(?m)^\s*renice\s*=\s*(-?\d+);", CONFIG)
+gamemode_comment_start = CONFIG.find("# Three components can change CPU scheduling/priority")
+gamemode_comment_end = CONFIG.find("networking.hostName", gamemode_comment_start)
+gamemode_comment_raw = (
+    CONFIG[gamemode_comment_start:gamemode_comment_end]
+    if gamemode_comment_start >= 0 and gamemode_comment_end > gamemode_comment_start
+    else ""
+)
+# Join wrapped comment lines before checking the semantic description; source formatting
+# should not make the regression depend on where a comment happens to wrap.
+gamemode_comment = " ".join(
+    re.sub(r"^\s*#\s?", "", line).strip()
+    for line in gamemode_comment_raw.splitlines()
+)
+if gamemode_renice_match:
+    gamemode_renice = int(gamemode_renice_match.group(1))
+    applied_nice = -gamemode_renice
+    nice_direction = (
+        "lowering CPU scheduling priority" if applied_nice > 0
+        else "raising CPU scheduling priority" if applied_nice < 0
+        else "leaving CPU scheduling priority unchanged"
+    )
+    expected_nice = f"nice value ({applied_nice:+d})"
+else:
+    nice_direction = expected_nice = ""
+require(
+    gamemode_renice_match is not None
+    and expected_nice in gamemode_comment
+    and nice_direction in gamemode_comment,
+    "GameMode comment must match the configured renice value and its CPU-priority direction",
+)
+
+package_start = CONFIG.find("environment.systemPackages = with pkgs; [")
+package_end = CONFIG.find("\n  ];", package_start)
+require(package_start >= 0 and package_end > package_start, "system package list must remain discoverable for the Steam ownership check")
+if package_start >= 0 and package_end > package_start:
+    require("\n    steam\n" not in CONFIG[package_start:package_end], "Steam must not be redundantly listed in environment.systemPackages")
+    require("\n    bibata-cursors\n" not in CONFIG[package_start:package_end], "the original Bibata theme must not be separately exposed as a system cursor choice")
+require("programs.steam.enable = true;" in CONFIG, "Steam must remain enabled through programs.steam.enable")
+
+# 2026-11-24 host gaming and maintenance feature wave: pin the new settings so
+# later edits cannot silently regress them.
+require(
+    '"ntsync"' in CONFIG and 'KERNEL=="ntsync"' in CONFIG,
+    "NTSync kernel-module loading and its udev permission rule must remain enabled together",
+)
+require(
+    'MESA_SHADER_CACHE_MAX_SIZE = "12G";' in CONFIG,
+    "the Mesa shader-cache ceiling must stay pinned at 12G",
+)
+require(
+    "boot.loader.systemd-boot.configurationLimit = 20;" in CONFIG,
+    "the systemd-boot entry limit must stay bounded at 20",
+)
+require(
+    "services.smartd.enable = true;" in CONFIG
+    and "notifications.mail.enable = false;" in CONFIG,
+    "S.M.A.R.T. monitoring must stay enabled with journal-only notifications",
+)
+require("services.fwupd.enable = true;" in CONFIG, "fwupd must stay enabled for LVFS firmware updates")
+require(
+    "programs.steam.extraCompatPackages = [ pkgs.proton-ge-bin ];" in CONFIG,
+    "GE Proton must stay pinned declaratively through programs.steam.extraCompatPackages",
+)
+require(
+    "### Host gaming and maintenance feature wave — 2026-11-24" in CHANGELOG,
+    "the 2026-11-24 feature wave must stay recorded in the Unreleased changelog",
+)
+require(
+    "workflow_dispatch:" in FULL_SYSTEM_WORKFLOW and "cron: '0 5 * * 2'" in FULL_SYSTEM_WORKFLOW,
+    "the full-system build workflow must keep manual dispatch and the weekly Tuesday 05:00 UTC schedule",
+)
+require(
+    ".github/workflows/full-system-build.yml" in RELEASING,
+    "the full-system build workflow must be documented in the release allowlist",
+)
+
+# 2026-11-24 second feature wave: gamescope session, GameMode/PPD wrapper,
+# BBR3, I/O scheduler rules, wlsunset, VM backup, and the gaming guide.
+# Keep the unused LTS recovery specialisation out of the default system build.
+require(
+    "specialisation.lts-kernel.configuration" not in CONFIG
+    and "linuxPackages-cachyos-lts" not in CONFIG,
+    "the unnecessary CachyOS LTS recovery kernel specialisation must stay removed",
+)
+require(
+    "bbr3 = true;" in FLAKE
+    and '"tcp_bbr"' not in CONFIG
+    and '"net.ipv4.tcp_congestion_control" = "bbr";' in CONFIG
+    and '"net.core.default_qdisc" = "fq";' in CONFIG,
+    "BBRv3 must be built in by the pinned CachyOS derivation and selected with fq",
+)
+require(
+    "kernelKcfi = lib.mkOption" in HOST_SETTINGS
+    and "default = false;" in HOST_SETTINGS
+    and "inherit kcfi;" in FLAKE,
+    "KCFI must be opt-in while AutoFDO remains disabled",
+)
+require(
+    'ATTR{queue/rotational}=="1", ATTR{queue/scheduler}="bfq"' in CONFIG
+    and 'ATTR{queue/rotational}=="0", ATTR{queue/scheduler}="${config.kumutuk.host.nvmeScheduler}"' in CONFIG
+    and 'default = "none";' in HOST_SETTINGS
+    and '"adios"' in HOST_SETTINGS,
+    "NVMe must default to none while exposing the compiled ADIOS option",
+)
+require(
+    "programs.steam.gamescopeSession" in CONFIG and '"--immediate-flips"' in CONFIG,
+    "the Gamescope Steam session must remain an additional greetd session entry",
+)
+require(
+    "host-profile game-start" in CONFIG
+    and "host-profile game-end" in CONFIG
+    and "scxctl restore" in HOST_PROFILE
+    and "scxctl switch --mode gaming" in HOST_PROFILE
+    and "scxctl switch --mode lowlatency" in HOST_PROFILE
+    and "scxctl switch --mode server" in HOST_PROFILE
+    and "both the PPD profile and sched_ext policy" in CONFIG
+    and "game-start" in HOST_PROFILE_TEST
+    and "game-end" in HOST_PROFILE_TEST,
+    "GameMode must delegate to the tested shared PPD/scx-loader profile manager",
+)
+require(
+    '"priority.session" = 2200;' in CONFIG
+    and '"priority.session" = 1000;' in CONFIG
+    and "52-headphone-default-priority" in CONFIG
+    and "wpctl clear-default" in GAMING_DOC,
+    "WirePlumber must prefer analog headphones while preserving the monitor no-suspend rule",
+)
+require("nix-output-monitor" in CONFIG, "nix-output-monitor must remain in the system profile")
+require(
+    "services.wlsunset" in HOME_NIX
+    and "enable = false;" in HOME_NIX
+    and "temperature.night = 4000;" in HOME_NIX
+    and "Night-colour shifting is intentionally disabled" in HOME_NIX,
+    "the wlsunset declaration must remain disabled while retaining its documented opt-in values",
+)
+require(
+    "### LTS recovery kernel, gamescope session, and VM backup wave — 2026-11-24" in CHANGELOG,
+    "the 2026-11-24 second feature wave must stay recorded in the Unreleased changelog",
+)
+require(
+    "# Gaming guide" in GAMING_DOC
+    and "PROTON_NO_NTSYNC=1 %command%" in GAMING_DOC
+    and "programs.steam.extraCompatPackages = [ pkgs.proton-ge-bin ]" in GAMING_DOC,
+    "the gaming guide must keep the NTSync per-game opt-out and the declarative GE Proton reference",
+)
+require(
+    "scripts/backup-vm.sh" in GAMING_DOC
+    and "qemu-img check" in (ROOT / "scripts/backup-vm.sh").read_text(encoding="utf-8")
+    and "sha256sum -c" in (ROOT / "scripts/backup-vm.sh").read_text(encoding="utf-8")
+    and "BACKUP_RETENTION_COUNT" in (ROOT / "scripts/backup-vm.sh").read_text(encoding="utf-8")
+    and "findmnt" in AUTOMATED_VM_BACKUP
+    and "BACKUP_TARGET_UUID" in AUTOMATED_VM_BACKUP
+    and "test-automated-vm-backup.sh" in CHECK_WORKFLOW
+    and 'OnCalendar = "Sun 04:00";' in CONFIG,
+    "VM backup must verify offline qcow2 data and external disk identity before rotating copies",
+)
+require(
+    "benchmark-capture.sh" in GAMING_DOC
+    and "benchmark-report.py" in GAMING_DOC
+    and "frametime_p99_ms" in BENCHMARK_REPORT
+    and "one_percent_low_fps" in BENCHMARK_REPORT
+    and "python3 scripts/test-benchmark-report.py" in CHECK_WORKFLOW,
+    "benchmark capture and MangoHud FPS/1% low/frametime report must remain tested",
+)
+
+# 2026-11-24 third feature wave: VFIO health script, sched_ext policy option,
+# clipboard menu, and pre-commit hooks. Pin the wiring so later edits cannot
+# silently regress it.
+require(
+    "scripts/vfio-health.sh" in GAMING_DOC,
+    "the gaming guide must reference the VFIO health script",
+)
+require(
+    "sched_ext policy scx-loader starts by default" in HOST_SETTINGS
+    and '"scx_lavd"' in HOST_SETTINGS
+    and '"scx_cake"' in HOST_SETTINGS
+    and '"scx_p2pq"' in HOST_SETTINGS,
+    "the host-settings scheduler enum must keep the rustscheds policy names",
+)
+require(
+    "VFIO_HEALTH_SYS_ROOT" in VFIO_HEALTH
+    and "restoring the GPU to the host" in VFIO_HEALTH
+    and 'virsh domstate "$VM_NAME"' in VFIO_HEALTH
+    and 'elif [ "$vm_state" != "shut off" ]; then' in VFIO_HEALTH
+    and "qemu-img check skipped because VM" in VFIO_HEALTH
+    and "run_health running" in VFIO_HEALTH_TEST
+    and "run_health query-error" in VFIO_HEALTH_TEST
+    and "qemu-img must never inspect a disk while its VM is running" in VFIO_HEALTH_TEST,
+    "the VFIO health script must inspect qcow2 files only after virsh confirms the VM is shut off, with running/unknown-state regressions",
+)
+require(
+    # 2026-11-25 Serpantinum integration: the clipboard overlay replaced the
+    # Rofi cliphist picker; the same cliphist history is fed by the dual
+    # text/image wl-paste watchers the shell itself deploys.
+    'mainMod .. " + B"' in HOME_NIX
+    and "serpantinum msg toggle clipboard" in HOME_NIX
+    and "wl-paste --type text --watch cliphist store" in HOME_NIX
+    and "wl-paste --type image --watch cliphist store" in HOME_NIX
+    and "cliphist list | rofi" not in HOME_NIX,
+    "the Serpantinum clipboard overlay must stay bound (mainMod + B) with the dual cliphist watchers",
+)
+require(
+    "pre-commit run --all-files" in PRE_COMMIT_CONFIG
+    and "nixfmt" in PRE_COMMIT_CONFIG
+    and "shellcheck" in PRE_COMMIT_CONFIG
+    and "statix" in PRE_COMMIT_CONFIG
+    and 'for file; do bash -n "$file" || exit; done' in PRE_COMMIT_CONFIG,
+    "the pre-commit config must keep the dev-shell hook set",
+)
+require(
+    "### VFIO health, scheduler option, and pre-commit wave — 2026-11-24" in CHANGELOG,
+    "the 2026-11-24 third feature wave must stay recorded in the Unreleased changelog",
+)
+
+# 2026-11-24 fourth feature wave: Windows 11 template, read-only virtiofs share,
+# audit-safe USBGuard, and the Cachix activation path. Pin the wiring so later
+# edits cannot silently regress it.
+WIN11_XML_TEXT = (ROOT / "vm-xml/win11.xml").read_text(encoding="utf-8")
+win11_root = ET.parse(ROOT / "vm-xml/win11.xml").getroot()
+require(
+    (ROOT / "vm-xml/win11.xml").is_file()
+    and win11_root.findtext("name") == "win11"
+    and "baf3246e-2397-416f-836c-6c34dd219060" in WIN11_XML_TEXT
+    and "microsoft.com/win/11" in WIN11_XML_TEXT
+    and "edk2-x86_64-secure-code.fd" in WIN11_XML_TEXT
+    and "win11_VARS.fd" in WIN11_XML_TEXT
+    and "<smm state='on'/>" in WIN11_XML_TEXT
+    and "name='secure-boot'" in WIN11_XML_TEXT
+    and "Win11_24H2_English_x64.iso" in WIN11_XML_TEXT
+    and "win11.qcow2" in WIN11_XML_TEXT
+    and "win10.xml" not in WIN11_XML_TEXT.replace("win11", ""),
+    "the Windows 11 template must keep its distinct identity, Secure Boot firmware, SMM, and its own disk/ISO paths",
+)
+win10_xml_root = ET.fromstring(VM_XML_TEXT)
+win10_share_policy = {
+    filesystem.find("target").get("dir"): (
+        filesystem.find("source").get("dir"),
+        filesystem.find("readonly") is not None,
+    )
+    for filesystem in win10_xml_root.findall("./devices/filesystem[@type='mount']")
+}
+win11_share_policy = {
+    filesystem.find("target").get("dir"): (
+        filesystem.find("source").get("dir"),
+        filesystem.find("readonly") is not None,
+    )
+    for filesystem in win11_root.findall("./devices/filesystem[@type='mount']")
+}
+expected_win10_share_policy = {
+    "host-share": ("/mnt/media/win-share", False),
+    "home-localhost": ("/home/localhost", False),
+    "etc-root": ("/etc", True),
+    "etc-nixos": ("/etc/nixos", False),
+    "nix-store": ("/nix/store", True),
+}
+require(
+    win10_share_policy == expected_win10_share_policy
+    and win11_share_policy == {"host-share": ("/mnt/media/win-share", True)}
+    and "virtualisation.libvirtd.qemu.vhostUserPackages = [" in CONFIG
+    and "pkgs.virtiofsd" in CONFIG
+    and '"d /mnt/media/win-share 0755 root root -"' in CONFIG
+    and "home-localhost" in README
+    and "etc-nixos" in README
+    and "nix-store" in README
+    and "read-write" in README
+    and "read-only" in README
+    and "virtualisation.libvirtd.qemu.vhostUserPackages" in README
+    and "/mnt/media/win-share" in GAMING_DOC,
+    "Win10 five-share and Win11 read-only VirtIOFS contracts must match the host daemon configuration and docs",
+)
+require(
+    "services.usbguard = {" in CONFIG
+    and 'implicitPolicyTarget = if config.kumutuk.host.usbguardMode == "enforce" then "block" else "allow";' in CONFIG
+    and 'presentDevicePolicy = "keep";' in CONFIG
+    and 'default = "audit";' in HOST_SETTINGS
+    and "audit-safe" in README,
+    "USBGuard must stay in the audit-safe allow/keep mode with the README enforcement roadmap",
+)
+CACHE_WORKFLOW = (ROOT / ".github/workflows/cache.yml").read_text(encoding="utf-8")
+MAIN_KERNEL_CACHE_WORKFLOW = (ROOT / ".github/workflows/cache-main-kernel.yml").read_text(encoding="utf-8")
+CACHE_URL = "https://kumutuk-nixos-hyprland-vfio.cachix.org"
+CACHE_KEY = (
+    "kumutuk-nixos-hyprland-vfio.cachix.org-1:"
+    "wgWsd619A9+2Mj+iEDABPbnIB1YqJnVJWt2D7Bv9JTQ="
+)
+cache_doc_requirements = [
+    ("README maintainer-cache heading", "Maintainer binary cache (Cachix) activation" in README),
+    ("README write-token reference", "CACHIX_AUTH_TOKEN" in README),
+    ("README manual EAC cache workflow", "CachyOS EAC kernel binary cache (manual)" in README),
+    ("publisher cachix-action", "cachix-action" in CACHE_WORKFLOW),
+    ("publisher token secret", "secrets.CACHIX_AUTH_TOKEN" in CACHE_WORKFLOW),
+    ("publisher official-artifact description", "official CachyOS EAC artifacts" in CACHE_WORKFLOW),
+    ("publisher pinned EAC version", "EXPECTED_EAC_VERSION: 7.3.7-2" in CACHE_WORKFLOW),
+    ("publisher pinned EAC kernel filename", "EXPECTED_KERNEL_FILENAME: linux-cachyos-eac-7.3.7-2-x86_64.pkg.tar.zst" in CACHE_WORKFLOW),
+    ("publisher pinned EAC headers filename", "EXPECTED_HEADERS_FILENAME: linux-cachyos-eac-headers-7.3.7-2-x86_64.pkg.tar.zst" in CACHE_WORKFLOW),
+    ("publisher pinned EAC kernel SHA-256", "EXPECTED_KERNEL_HASH: sha256-F0tSYYjsobYz0JxiVoXHLpS7inQElZCSAFJGyK2CUT8=" in CACHE_WORKFLOW),
+    ("publisher pinned EAC headers SHA-256", "EXPECTED_HEADERS_HASH: sha256-KTaJTo9D6PPK6Am0BeDYnh1IfO2i34+rwHSuJUw6U4I=" in CACHE_WORKFLOW),
+    ("publisher upstream CachyOS updater User-Agent", 'user_agent = "https://github.com/xddxdd/nix-cachyos-kernel updater"' in CACHE_WORKFLOW),
+    ("publisher uses official CachyOS archive for pinned EAC kernel/header packages", 'repo_url = "https://archive.cachyos.org/archive/cachyos"' in CACHE_WORKFLOW),
+    ("publisher rejects HTML and validates both Zstandard archives", 'response.headers.get_content_type()' in CACHE_WORKFLOW and '120 * 1024 * 1024' in CACHE_WORKFLOW and '16 * 1024 * 1024' in CACHE_WORKFLOW and '128 * 1024 * 1024' in CACHE_WORKFLOW and 'magic=b' in CACHE_WORKFLOW),
+    ("publisher verifies both detached signatures before comparing hashes", 'gpg --batch --verify "$RUNNER_TEMP/$EXPECTED_KERNEL_FILENAME.sig"' in CACHE_WORKFLOW and 'gpg --batch --verify "$RUNNER_TEMP/$EXPECTED_HEADERS_FILENAME.sig"' in CACHE_WORKFLOW and CACHE_WORKFLOW.index('gpg --batch --verify "$RUNNER_TEMP/$EXPECTED_HEADERS_FILENAME.sig"') < CACHE_WORKFLOW.index('actual_kernel_hash="$(cat "$RUNNER_TEMP/cachyos-eac-kernel.sha256")"')),
+    ("publisher validates authenticated kernel hash", "Authentic CachyOS EAC kernel archive hash differs from the pinned Nix hash" in CACHE_WORKFLOW),
+    ("publisher validates authenticated headers hash", "Authentic CachyOS EAC headers archive hash differs from the pinned Nix hash" in CACHE_WORKFLOW),
+    ("publisher does not depend on mutable CachyOS package database", "cachyos.db" not in CACHE_WORKFLOW),
+    (
+        "read-only EAC verification workflow uses the same pinned header gate",
+        "EXPECTED_EAC_VERSION: 7.3.7-2" in KERNEL_BUILD
+        and "EXPECTED_KERNEL_HASH: sha256-F0tSYYjsobYz0JxiVoXHLpS7inQElZCSAFJGyK2CUT8=" in KERNEL_BUILD
+        and "EXPECTED_HEADERS_HASH: sha256-KTaJTo9D6PPK6Am0BeDYnh1IfO2i34+rwHSuJUw6U4I=" in KERNEL_BUILD
+        and 'user_agent = "https://github.com/xddxdd/nix-cachyos-kernel updater"' in KERNEL_BUILD
+        and 'repo_url = "https://archive.cachyos.org/archive/cachyos"' in KERNEL_BUILD
+        and 'response.headers.get_content_type()' in KERNEL_BUILD
+        and '16 * 1024 * 1024' in KERNEL_BUILD
+        and '128 * 1024 * 1024' in KERNEL_BUILD
+        and "Authentic CachyOS EAC kernel archive hash differs from the pinned Nix hash" in KERNEL_BUILD
+        and "Authentic CachyOS EAC headers archive hash differs from the pinned Nix hash" in KERNEL_BUILD
+        and 'gpg --batch --verify "$RUNNER_TEMP/$EXPECTED_KERNEL_FILENAME.sig"' in KERNEL_BUILD
+        and 'gpg --batch --verify "$RUNNER_TEMP/$EXPECTED_HEADERS_FILENAME.sig"' in KERNEL_BUILD
+        and "gpg --batch --verify" in KERNEL_BUILD
+        and KERNEL_BUILD.index('gpg --batch --verify "$RUNNER_TEMP/$EXPECTED_HEADERS_FILENAME.sig"') < KERNEL_BUILD.index('actual_kernel_hash="$(cat "$RUNNER_TEMP/cachyos-eac-kernel.sha256")"')
+        and "cachyos.db" not in KERNEL_BUILD,
+    ),
+    ("publisher EAC kernel outputs selector", ".#cachyos-eac-kernel^*" in CACHE_WORKFLOW),
+    ("publisher signed bootloader output", ".#cachyos-eac-systemd-boot" in CACHE_WORKFLOW),
+    ("publisher public CA output", ".#cachyos-eac-signing-key" in CACHE_WORKFLOW),
+    ("publisher EAC specialisation version", 'specialisation."eac-cachyos-signed".configuration.boot.kernelPackages.kernel.version' in CACHE_WORKFLOW),
+    ("publisher linux-cachyos-eac name", "linux-cachyos-eac" in CACHE_WORKFLOW),
+    ("publisher systemd-boot EFI filename", "systemd-bootx64.efi" in CACHE_WORKFLOW),
+    ("publisher upstream EFI signature verification", "sbverify --cert" in CACHE_WORKFLOW),
+    ("publisher kernel outputs", "kernel_outputs" in CACHE_WORKFLOW),
+    ("publisher kernel paths are whitespace-separated", "paste -sd ' ' -" in CACHE_WORKFLOW and "kernel_outputs=%s\\n" in CACHE_WORKFLOW and "kernel_outputs<<EOF" not in CACHE_WORKFLOW),
+    (
+        "publisher verifies every EAC path after Cachix post-push",
+        "verify-cache:" in CACHE_WORKFLOW
+        and "needs: push-kernel" in CACHE_WORKFLOW
+        and "KERNEL_OUTPUTS: ${{ needs.push-kernel.outputs.kernel_outputs }}" in CACHE_WORKFLOW
+        and "nix path-info --store" in CACHE_WORKFLOW,
+    ),
+    ("publisher pathsToPush", "pathsToPush" in CACHE_WORKFLOW),
+    ("verification workflow read-only Cachix", "Cachix EAC cache (read-only)" in KERNEL_BUILD),
+    ("README EAC_KERNEL command", "EAC_KERNEL" in README),
+    ("README EAC_BOOT command", "EAC_BOOT" in README),
+    ("README EAC_CA command", "EAC_CA" in README),
+    ("README EAC specialisation", 'specialisation."eac-cachyos-signed"' in README),
+    ("Cachix guide EAC package", "linux-cachyos-eac" in CACHE_GUIDE),
+    ("Cachix guide daily kernel", "daily kernel" in CACHE_GUIDE),
+    ("Cachix guide primary/default kernel", "primary/default kernel" in CACHE_GUIDE),
+    ("Cachix guide EAC version", "7.3.7-2" in CACHE_GUIDE),
+    ("Cachix guide EFI signature verification", "sbverify --cert" in CACHE_GUIDE),
+    ("Cachix guide documents separate main-kernel publisher", "CachyOS main kernel binary cache (manual)" in CACHE_GUIDE and "cache-main-kernel.yml" in CACHE_GUIDE),
+    ("Cachix guide documents the EAC-only publisher boundary", "build or publish the primary daily kernel" in CACHE_GUIDE),
+    ("Cachix store-path signature explanation", "Cachix signatures authenticate Nix store paths only" in CACHE_GUIDE),
+    ("README read-only Nix build command", "nix build --no-link --print-out-paths" in README),
+    ("publisher Cachix URL", CACHE_URL in CACHE_WORKFLOW),
+    ("publisher Cachix store signing key", CACHE_KEY in CACHE_WORKFLOW),
+    ("main-kernel publisher workflow is manual", "workflow_dispatch:" in MAIN_KERNEL_CACHE_WORKFLOW),
+    ("main-kernel publisher uses the default kernel output", ".#cachyos-main-kernel" in MAIN_KERNEL_CACHE_WORKFLOW and ".#cachyos-main-kernel^*" in MAIN_KERNEL_CACHE_WORKFLOW),
+    ("main-kernel publisher falls back to local builds for cache misses", MAIN_KERNEL_CACHE_WORKFLOW.count("nix --accept-flake-config build --fallback") == 2),
+    ("main-kernel publisher accepts configured Cachix substituters", MAIN_KERNEL_CACHE_WORKFLOW.count("--accept-flake-config") == 6),
+    ("main-kernel alias directly tracks the NixOS-selected kernel", "self," in FLAKE and "cachyos-main-kernel = self.nixosConfigurations.nixos.config.boot.kernelPackages.kernel;" in FLAKE),
+    ("main-kernel publisher proves it matches the evaluated default derivation", "cache_drv" in MAIN_KERNEL_CACHE_WORKFLOW and "selected_drv" in MAIN_KERNEL_CACHE_WORKFLOW and 'if [[ "$cache_drv" != "$selected_drv" ]]' in MAIN_KERNEL_CACHE_WORKFLOW),
+    ("main-kernel publisher pins the expected profile identity", "linux-cachyos-rt-bore-lto-scx-test" in MAIN_KERNEL_CACHE_WORKFLOW),
+    ("main-kernel publisher checks all three kernel outputs", '"${#kernel_output_paths[@]}" -ne 3' in MAIN_KERNEL_CACHE_WORKFLOW and "paste -sd ' ' -" in MAIN_KERNEL_CACHE_WORKFLOW),
+    ("main-kernel publisher excludes EAC and firmware artifacts", "cachyos-eac" not in MAIN_KERNEL_CACHE_WORKFLOW and "systemd-boot" not in MAIN_KERNEL_CACHE_WORKFLOW and "sbverify" not in MAIN_KERNEL_CACHE_WORKFLOW),
+    ("main-kernel publisher excludes full system build", "config.system.build.toplevel" not in MAIN_KERNEL_CACHE_WORKFLOW),
+    ("main-kernel publisher uses the configured Cachix token", "secrets.CACHIX_AUTH_TOKEN" in MAIN_KERNEL_CACHE_WORKFLOW and "cachix-action" in MAIN_KERNEL_CACHE_WORKFLOW),
+    ("main-kernel publisher verifies paths after the Cachix post-push", "verify-cache:" in MAIN_KERNEL_CACHE_WORKFLOW and "needs: push-kernel" in MAIN_KERNEL_CACHE_WORKFLOW and "nix path-info --store" in MAIN_KERNEL_CACHE_WORKFLOW),
+    ("main-kernel publisher protects flake.lock", "git diff --quiet -- nixos/flake.lock" in MAIN_KERNEL_CACHE_WORKFLOW),
+    ("publisher manual workflow label", "CachyOS EAC kernel binary cache (manual)" in CACHE_WORKFLOW),
+    ("publisher excludes full system toplevel", "config.system.build.toplevel" not in CACHE_WORKFLOW),
+    ("publisher excludes LSFG-VK", "lsfg-vk-v2" not in CACHE_WORKFLOW),
+    ("publisher excludes MAKO", "mako-renderer" not in CACHE_WORKFLOW),
+    ("changelog kernel-only publisher scope", "Cachix kernel-only push re-scope" in CHANGELOG),
+    ("changelog cache activation", "Cachix kernel cache activated" in CHANGELOG),
+    ("README Cachix URL", CACHE_URL in README),
+    ("Flake Cachix URL", CACHE_URL in FLAKE),
+    ("NixOS daemon Cachix URL", CACHE_URL in CONFIG),
+    ("README daemon-owned trusted-public-keys", "trusted-public-keys" in README),
+    ("Flake does not own Cachix signing trust", CACHE_KEY not in FLAKE),
+    ("Flake does not set restricted extra-trusted-public-keys", "extra-trusted-public-keys" not in FLAKE),
+    ("NixOS daemon owns Cachix signing key", CACHE_KEY in CONFIG),
+    ("verification workflow Cachix URL", CACHE_URL in KERNEL_BUILD),
+    ("verification workflow Cachix signing key", CACHE_KEY in KERNEL_BUILD),
+    ("full-system workflow Cachix URL", CACHE_URL in FULL_SYSTEM_WORKFLOW),
+    ("full-system workflow Cachix signing key", CACHE_KEY in FULL_SYSTEM_WORKFLOW),
+    ("verification workflow exact read-only cache label", "Cachix EAC cache (read-only)" in KERNEL_BUILD),
+    ("full-system workflow read-only main-kernel cache consumption", "Consume the project's Cachix main-kernel cache (read-only)" in FULL_SYSTEM_WORKFLOW and "cache-main-kernel.yml" in FULL_SYSTEM_WORKFLOW),
+    ("changelog read-only CI cache note", "CI read-only kernel cache consumption" in CHANGELOG),
+]
+cache_doc_failures = [name for name, passed in cache_doc_requirements if not passed]
+if cache_doc_failures:
+    print(
+        "DEBUG: failed Cachix/EAC documentation conditions: "
+        + "; ".join(cache_doc_failures),
+        file=sys.stderr,
+    )
+require(
+    not cache_doc_failures,
+    "the README and Cachix guide must describe official prebuilt EAC binaries, verify upstream EFI signatures before publishing, exclude the daily kernel, and preserve daemon-owned Cachix trust plus read-only CI consumption",
+)
+
+kernel_summary = next(
+    (line for line in README.splitlines() if line.startswith("| Kernel |")),
+    "",
+)
+validation_cache_note = next(
+    (
+        line
+        for line in README.splitlines()
+        if "Main RT-Bore-LTO kernel, official CachyOS EAC binary selection, and active Flake lock" in line
+    ),
+    "",
+)
+require(
+    "linux-cachyos-rt-bore-lto-scx-test" in kernel_summary
+    and "NR_CPUS=128" in kernel_summary
+    and "primary/default kernel" in kernel_summary
+    and "eac-cachyos-signed" in kernel_summary
+    and "Bpfland 1.1.5" in validation_cache_note
+    and "retried" in validation_cache_note
+    and "official upstream prebuilt" in validation_cache_note
+    and "Secure Boot key enrollment" in validation_cache_note,
+    "README kernel summary and current validation note must identify the boot-tested primary kernel and distinguish its host smoke test from the still-pending EAC build/cache",
+)
+require(
+    "### Windows 11 template and Windows VirtIOFS shares" in README
+    and "Windows 11 template" in INSTALLATION
+    and "win11.qcow2" in INSTALLATION
+    and "Windows 11 template" in GAMING_DOC
+    and "baf3246e-2397-416f-836c-6c34dd219060" in UUID_DOC,
+    "README, INSTALLATION, GAMING, and the UUID document must cover the Windows 11 template",
+)
+require(
+    "### Windows 11 template, virtiofs share, and USBGuard wave — 2026-11-24" in CHANGELOG,
+    "the 2026-11-24 fourth feature wave must stay recorded in the Unreleased changelog",
+)
+
+home_packages_match = re.search(
+    r"(?ms)^  home\.packages = with pkgs; \[(.*?)^  \];",
+    HOME_NIX,
+)
+require(
+    home_packages_match is not None
+    and re.search(r"(?m)^\s*eza\s*$", home_packages_match.group(1)) is None
+    and re.search(r"(?m)^    eza = \{\s*\n      enable = true;", HOME_NIX) is not None,
+    "eza must be owned by programs.eza.enable and must not be repeated in home.packages",
+)
+require(
+    "fzf, git, and Kitty intentionally remain available in the system profile too" in HOME_NIX,
+    "the system-profile fzf/git/Kitty entries must remain explicitly intentional",
+)
+require(
+    "records for audits 1–4 are not retained" in CHANGELOG
+    and "intentionally unnumbered" in CHANGELOG,
+    "CHANGELOG must explain the retained audit-numbering gap and unnumbered 3 November cross-check",
+)
+
+require("docs/OPTISCALER.md" in README and "OptiScaler" in README, "README must link the optional OptiScaler Proton guide")
+require("docs/OPTISCALER.md" in INSTALLATION, "installation guide must point to the optional per-game OptiScaler instructions")
+require("OptiScaler v0.9.4" in OPTISCALER_DOC and "575cb4df866116093df75af607e37fd70e10f5163e0f23fd5c804142e80ef0ad" in OPTISCALER_DOC, "OptiScaler guide must pin the official stable release asset and SHA-256")
+require('WINEDLLOVERRIDES="dxgi=n,b" %command%' in OPTISCALER_DOC, "OptiScaler guide must include the official Proton DXGI override")
+require("RX 6700 XT" in OPTISCALER_DOC and "RDNA2" in OPTISCALER_DOC and "FSR 4.1.1" in OPTISCALER_DOC, "OptiScaler guide must explain the target GPU FSR 4.1.1 limitation")
+require("anti-cheat" in OPTISCALER_DOC.lower() and "do not use" in OPTISCALER_DOC.lower(), "OptiScaler guide must retain the upstream anti-cheat warning")
+require("LSFG-VK" in OPTISCALER_DOC and "simultaneously" in OPTISCALER_DOC.lower(), "OptiScaler guide must warn against stacking frame-generation paths")
+require("OptiScaler" not in CONFIG and "OptiScaler" not in HOME_NIX, "OptiScaler must remain an optional game-local tool, not a global NixOS/Home Manager injection")
+require("docs/OPTISCALER-MANAGER.md" in README and "OptiScaler Manager" in README, "README must link the optional OptiScaler manager guide")
+require("docs/OPTISCALER-MANAGER.md" in INSTALLATION and "scripts/optiscaler_manager.py" in OPTISCALER_MANAGER_DOC, "installation and manager guides must point to the optional helper")
+require("scripts/optiscaler_manager.py" in OPTISCALER_MANAGER_DOC and "scripts/test-optiscaler-manager.py" in OPTISCALER_MANAGER_DOC, "manager guide must document the helper and its offline test")
+require("releases/latest" in OPTISCALER_MANAGER_SCRIPT and "prerelease" in OPTISCALER_MANAGER_SCRIPT.lower() and "draft" in OPTISCALER_MANAGER_SCRIPT.lower(), "OptiScaler manager must query only the official stable-release endpoint")
+require("PINNED_SHA256" in OPTISCALER_MANAGER_SCRIPT and "575cb4df866116093df75af607e37fd70e10f5163e0f23fd5c804142e80ef0ad" in OPTISCALER_MANAGER_SCRIPT, "OptiScaler manager must retain the pinned v0.9.4 SHA-256")
+require("validate_archive_member" in OPTISCALER_MANAGER_SCRIPT and "MAX_EXTRACTED_BYTES" in OPTISCALER_MANAGER_SCRIPT and "total_size" in OPTISCALER_MANAGER_SCRIPT, "OptiScaler manager must validate archive paths and preflight the extracted-size limit")
+require("require_regular_backup" in OPTISCALER_MANAGER_SCRIPT and "safe_backup_path" in OPTISCALER_MANAGER_SCRIPT, "OptiScaler manager must validate backup files and reject unsafe backup paths before mutation")
+require("def game_operation_lock" in OPTISCALER_MANAGER_SCRIPT and "fcntl.flock" in OPTISCALER_MANAGER_SCRIPT and "LOCK_EX | fcntl.LOCK_NB" in OPTISCALER_MANAGER_SCRIPT, "OptiScaler must use a fail-fast per-game file lock")
+for command_name in ("command_install", "command_status", "command_rollback", "command_remove"):
+    command_match = re.search(rf"(?ms)^def {command_name}\(.*?(?=^def |\Z)", OPTISCALER_MANAGER_SCRIPT)
+    require(command_match is not None and "with game_operation_lock(game_dir):" in command_match.group(0),
+            f"OptiScaler {command_name} must hold the per-game operation lock")
+require("Could not preserve original game-file backup" in OPTISCALER_MANAGER_SCRIPT and
+        OPTISCALER_MANAGER_SCRIPT.index("Could not preserve original game-file backup") <
+        OPTISCALER_MANAGER_SCRIPT.index('old_rollback = backup_dir / ".rollback-previous"'),
+        "OptiScaler must finish original-file backups before rotating the previous rollback")
+require("automatic restoration was " in OPTISCALER_MANAGER_SCRIPT and "incomplete" in OPTISCALER_MANAGER_SCRIPT and "remove-transaction-" in OPTISCALER_MANAGER_SCRIPT, "OptiScaler manager must retain recovery data and roll back partial install/removal failures")
+require("--confirm-offline-singleplayer" in OPTISCALER_MANAGER_SCRIPT and "Type INSTALL" in OPTISCALER_MANAGER_SCRIPT, "OptiScaler manager must require explicit offline-game and interactive install confirmation")
+require("--replace-existing" in OPTISCALER_MANAGER_SCRIPT and "rollback_available" in OPTISCALER_MANAGER_SCRIPT and "remove_installation" in OPTISCALER_MANAGER_SCRIPT, "OptiScaler manager must require explicit conflict replacement and provide rollback/removal")
+require("scripts/test-optiscaler-manager.py" in CONTRIBUTING and "scripts/test-optiscaler-manager.py" in CHECK_WORKFLOW, "OptiScaler manager regression tests must be documented and run in normal CI")
+require("python3 scripts/test-optiscaler-manager.py" in README, "README full validation sequence must run the OptiScaler manager regression suite")
+require("independent, nonofficial third-party helper" in OPTISCALER_DOC and "not developed by or affiliated with OptiScaler upstream" in OPTISCALER_DOC, "OptiScaler guide must identify the repository manager as independent and nonofficial")
+require("symbolic links, hard links, reparse points" in OPTISCALER_MANAGER_DOC and "Unix special files" in OPTISCALER_MANAGER_DOC and "state JSON root" in OPTISCALER_MANAGER_DOC, "manager guide must document pre-extraction member types and state validation")
+require("def parse_archive_listing" in OPTISCALER_MANAGER_SCRIPT and '"Symbolic Link"' in OPTISCALER_MANAGER_SCRIPT and '"Hard Link"' in OPTISCALER_MANAGER_SCRIPT and '"Reparse Point"' in OPTISCALER_MANAGER_SCRIPT and "def validate_state_document" in OPTISCALER_MANAGER_SCRIPT, "manager must preflight archive links and validate state")
+require(
+    "tempfile.NamedTemporaryFile" in OPTISCALER_MANAGER_SCRIPT
+    and "dir=destination_dir" in OPTISCALER_MANAGER_SCRIPT
+    and "os.replace(partial, destination)" in OPTISCALER_MANAGER_SCRIPT
+    and "test_concurrent_release_downloads_use_distinct_temporary_files" in OPTISCALER_MANAGER_TEST,
+    "OptiScaler downloads must use per-transfer cache temp files and a concurrent regression test",
+)
+require(all(name in OPTISCALER_MANAGER_TEST for name in ("test_archive_links_and_special_files_are_rejected_before_extraction", "test_load_state_rejects_non_object_json_roots", "test_load_state_validates_nested_schema_paths_hashes_and_flags")), "manager tests must cover archive entry types and malformed state JSON")
+require("def pci_class_code" in VM_XML_SYNC and "lspci" in VM_XML_SYNC and '"0300", "0302", "0380"' in VM_XML_SYNC and '"0401", "0403"' in VM_XML_SYNC and "same PCI domain:bus:slot" in VM_XML_SYNC, "manual VM XML sync must verify PCI classes and same-slot pairing")
+require('cat > "$MOCK_BIN/lspci"' in MANUAL_VM_BOOTSTRAP_TEST and "class=0300" in MANUAL_VM_BOOTSTRAP_TEST and "class=0403" in MANUAL_VM_BOOTSTRAP_TEST, "manual VM bootstrap regression must mock lspci after the sync helper gained PCI-class checks")
+require("different physical slots" in VM_XML_SYNC_TEST and "gpu_class=gpu_class" in VM_XML_SYNC_TEST and "audio_class=audio_class" in VM_XML_SYNC_TEST, "VM XML sync tests must reject wrong PCI classes and different slots")
+require("scripts/sync-vm-xml.py" in RELEASING and "scripts/test-vm-xml-sync.py" in RELEASING and "scripts/sync-vm-xml.py" in RELEASE_WORKFLOW and "scripts/test-vm-xml-sync.py" in RELEASE_WORKFLOW, "release policy must document the out-of-flake VM XML sync helper and test allowlist")
+manual_attestation_input = RELEASE_WORKFLOW.partition("      target_host_validated:")[2].partition("\npermissions:")[0]
+release_guard = RELEASE_WORKFLOW.partition("- name: Require successful CI and a current-enough full-system build")[2].partition("- name: Find previous version tag")[0]
+require(
+    "target_host_validated:" in RELEASE_WORKFLOW
+    and "type: boolean" in manual_attestation_input
+    and "default: false" in manual_attestation_input
+    and "TARGET_HOST_VALIDATED: ${{ inputs.target_host_validated }}" in RELEASE_WORKFLOW
+    and "GITHUB_REF" in release_guard
+    and '"refs/heads/main"' in release_guard
+    and 'TARGET_HOST_VALIDATED" == "true"' in release_guard
+    and "manual target-host validation attestation" in release_guard
+    and "including install.sh when changed" in manual_attestation_input
+    and "including an `install.sh` change" in RELEASING
+    and "non-allowlisted post-build changed-path" in RELEASING
+    and release_guard.index("--workflow check.yml") < release_guard.index('if [[ -z "$build_sha" ]]')
+    and release_guard.index('if [[ -z "$build_sha" ]]') < release_guard.index("manual_host_attestation=0")
+    and "target_host_validated" in RELEASING
+    and "Tag-triggered releases cannot" in RELEASING,
+    "manual target-host attestation must be explicit, main-only, and must not bypass exact CI or the successful ancestor build baseline",
+)
+vm_xml_input = RELEASE_WORKFLOW.partition("      vm_xml_validated:")[2].partition("\n\npermissions:")[0]
+vm_xml_guard = RELEASE_WORKFLOW.partition("- name: Require separate VM XML validation when the template changed")[2].partition("- name: Generate release notes with git-cliff")[0]
+require(
+    "vm_xml_validated:" in RELEASE_WORKFLOW
+    and "default: false" in vm_xml_input
+    and "VM_XML_VALIDATED: ${{ inputs.vm_xml_validated }}" in vm_xml_guard
+    and "PREVIOUS_TAG: ${{ steps.previous.outputs.tag }}" in vm_xml_guard
+    and 'git diff --quiet "$PREVIOUS_TAG" "$GITHUB_SHA" -- vm-xml' in vm_xml_guard
+    and 'GITHUB_EVENT_NAME" != "workflow_dispatch"' in vm_xml_guard
+    and 'GITHUB_REF" != "refs/heads/main"' in vm_xml_guard
+    and 'VM_XML_VALIDATED" != "true"' in vm_xml_guard
+    and "Tag-triggered releases cannot use this exception" in RELEASING
+    and "vm_xml_validated=true" in RELEASING
+    and "vm-xml/win10.xml" not in documented_release_paths
+    and "vm-xml/win11.xml" not in documented_release_paths,
+    "VM XML changes must require a separate manual-main attestation and remain outside the ancestor-build allowlist",
+)
+require(
+    "B5 exact-CI finding is resolved" in CHANGELOG
+    and "Normal CI #1609" in CHANGELOG
+    and "Normal CI #1619" in CHANGELOG
+    and "Normal CI #1643" in CHANGELOG
+    and "Full-system Build #21" in CHANGELOG
+    and "45 commits and 23 changed paths" in CHANGELOG,
+    "current-source release/CI records and the corrected Build #20 scope must remain documented",
+)
+require(
+    "docs/BTRFS-AND-KERNEL-MANAGEMENT.md" in README
+    and "docs/BTRFS-AND-KERNEL-MANAGEMENT.md" in RELEASING
+    and "docs/BTRFS-AND-KERNEL-MANAGEMENT.md" in RELEASE_WORKFLOW
+    and "docs/BTRFS-AND-KERNEL-MANAGEMENT.md" in verification_metadata_paths
+    and "docs/CACHIX-BINARY-CACHE.md" in README
+    and "docs/CACHIX-BINARY-CACHE.md" in RELEASING
+    and "docs/CACHIX-BINARY-CACHE.md" in RELEASE_WORKFLOW
+    and "docs/CACHIX-BINARY-CACHE.md" in verification_metadata_paths
+    and "docs/EAC-RT-BORE-LTO.md" in README
+    and "docs/EAC-RT-BORE-LTO.md" in RELEASING
+    and "docs/EAC-RT-BORE-LTO.md" in RELEASE_WORKFLOW
+    and "docs/EAC-RT-BORE-LTO.md" in verification_metadata_paths,
+    "Btrfs/kernel, Cachix, and EAC guides must be reflected in README and both matching documentation-only allowlists",
+)
+require(
+    "nixosKernelManager = pkgs.callPackage ../../kernel-manager.nix { };" in HOME_NIX
+    and 'xdg.desktopEntries."nixos-kernel-manager"' in HOME_NIX
+    and 'icon = "nixos-kernel-manager";' in HOME_NIX,
+    "Home Manager must install the native Qt Kernel Manager and expose its desktop entry",
+)
+
+require(
+    'specialisation."eac-cachyos-signed".configuration' in FLAKE
+    and 'cachyosEacPackages = cachyosPkgs.callPackage "${cachyos-kernel}/eac/default.nix" {' in FLAKE
+    and 'cachyosEacVersion = "7.3.7-2";' in FLAKE
+    and 'cachyosEacKernelHash = "sha256-F0tSYYjsobYz0JxiVoXHLpS7inQElZCSAFJGyK2CUT8=";' in FLAKE
+    and 'cachyosEacHeadersHash = "sha256-KTaJTo9D6PPK6Am0BeDYnh1IfO2i34+rwHSuJUw6U4I=";' in FLAKE
+    and 'cachyosEacLib =' in FLAKE
+    and 'sourceVersions."linux-cachyos-eac"' in FLAKE
+    and 'sourceVersions."linux-cachyos-eac-headers"' in FLAKE
+    and 'cachyosEacKernelPackages = cachyosEacPackages.linuxPackages-cachyos-eac;' in FLAKE
+    and 'boot.kernelPackages = lib.mkForce cachyosEacKernelPackages;' in FLAKE
+    and 'boot.kernelPatches = lib.mkForce [ ];' in FLAKE
+    and 'systemd-boot-cachyos-signed' in FLAKE
+    and 'cachyos-eac-signing-key' in FLAKE
+    and 'boot.loader.systemd-boot.extraInstallCommands' in FLAKE
+    and 'EFI/systemd/systemd-bootx64.efi' in FLAKE
+    and 'EFI/BOOT/BOOTX64.EFI' in FLAKE
+    and 'system.activationScripts.cachyosEacSbctlCustomCA' in FLAKE
+    and '/var/lib/sbctl/keys/custom/db/cachyos-eac-ca.der' in FLAKE
+    and 'install" -D -m 0644' in FLAKE
+    and 'ln" -sfn' not in FLAKE
+    and 'sbctl" sign "$kernel_image"' in FLAKE
+    and 'sbverify" --cert "$db_cert" "$kernel_image"' in FLAKE
+    and 'sbverify" --cert "$eac_ca_pem" "$signed_loader"' in FLAKE
+    and 'sbverify" --cert "$eac_ca_pem" "$kernel_image"' in FLAKE
+    and 'if [[ "$kernel_image" == *-eac-* ]]' in FLAKE
+    and 'nix_bin="${config.nix.package}/bin/nix"' in FLAKE
+    and 'flake_source="${self.outPath}"' in FLAKE
+    and '"$nix_bin" build --no-link --no-update-lock-file --print-out-paths' in FLAKE
+    and '"$flake_source#nixosConfigurations.nixos.config.system.build.uki"' in FLAKE
+    and 'eac_toplevel_store="$("$nix_bin" build --no-link --no-update-lock-file --print-out-paths' in FLAKE
+    and 'configuration.system.build.toplevel' in FLAKE
+    and 'eac_kernel_source="$eac_toplevel_store/kernel"' in FLAKE
+    and 'eac_initrd_source="$eac_toplevel_store/initrd"' in FLAKE
+    and 'eac_kernel_params="$("${pkgs.coreutils}/bin/cat" "$eac_toplevel_store/kernel-params")"' in FLAKE
+    and '${config.system.build.uki}' not in FLAKE
+    and 'eac_uki_store' not in FLAKE
+    and 'eac_uki_source' not in FLAKE
+    and 'daily_uki_source="$daily_uki_store/${config.system.boot.loader.ukiFile}"' in FLAKE
+    and 'eac_kernel_name="nixos-cachyos-eac-${cachyosEacVersion}-vmlinuz"' in FLAKE
+    and 'eac_initrd_name="nixos-cachyos-eac-${cachyosEacVersion}-initrd"' in FLAKE
+    and 'eac_entry_target="$esp/loader/entries/nixos-cachyos-eac.conf"' in FLAKE
+    and 'cleanup_eac_bootstrap()' in FLAKE
+    and 'if [[ ! -s "$eac_entry_tmp" ]]' in FLAKE
+    and 'EAC Type #1 entry failed validation' in FLAKE
+    and 'grep" -Fq intel_iommu=on "$eac_entry_tmp"' in FLAKE
+    and 'sbverify" --cert "$eac_ca_pem" "$eac_kernel_source"' in FLAKE
+    and 'sbverify" --cert "$eac_ca_pem" "$eac_kernel_target"' in FLAKE
+    and 'sbctl" sign --save "$daily_uki_target"' in FLAKE
+    and 'sbctl" sign --save "$eac_kernel_target"' not in FLAKE
+    and 'sbctl" remove-file "$tracked_file"' in FLAKE
+    and 'boot.initrd.secrets == { };' in FLAKE
+    and 'bootctl" --esp-path="$esp" set-default "$daily_uki_name"' in FLAKE
+    and "EAC kernel/initrd copies owned by this integration" in EAC_KERNEL_GUIDE
+    and 'EFI/Linux/nixos-cachyos-scx-test-' in EAC_KERNEL_GUIDE
+    and 'EFI/Linux/nixos-cachyos-eac-' in EAC_KERNEL_GUIDE
+    and 'Measured UKI: yes' in EAC_KERNEL_GUIDE
+    and 'Measured OS: yes' in EAC_KERNEL_GUIDE
+    and 'daily SCX UKI was separately' in EAC_KERNEL_GUIDE
+    and 'confirmed to boot correctly' in EAC_KERNEL_GUIDE
+    and 'CachyOS EAC CA' in EAC_KERNEL_GUIDE
+    and 'NixOS Type #1 generation' in EAC_KERNEL_GUIDE
+    and 'recovery choices' in EAC_KERNEL_GUIDE
+    and 'direct Type #1 systemd-boot entry' in README
+    and 'Fortnite launched successfully on the reference host on 2026-12-05' in README
+    and 'EAC selection is one-shot' in README
+    and 'EFI/cachyos-eac/systemd-bootx64.efi' not in FLAKE
+    and '"module.sig_enforce=1"' in FLAKE
+    and '"lockdown=integrity"' in FLAKE
+    and '"lsm=landlock,lockdown,yama,integrity,bpf"' in FLAKE
+    and FLAKE.count('"intel_iommu=on"') == 2
+    and '`intel_iommu=on`' in EAC_KERNEL_GUIDE
+    and "both AMD and Intel hosts" in EAC_KERNEL_GUIDE
+    and "Boot selection and daily-default behavior" in EAC_KERNEL_GUIDE
+    and "sudo bootctl set-oneshot nixos-cachyos-eac.conf" in EAC_KERNEL_GUIDE
+    and "The one-shot selection is consumed by the next boot" in EAC_KERNEL_GUIDE
+    and "Fortnite launched successfully" in EAC_KERNEL_GUIDE
+    and "generation-specific Type #1" in EAC_KERNEL_GUIDE
+    and "entry created by the current post-install hook" in EAC_KERNEL_GUIDE
+    and 'rtBoreLtoV3EacKernelFor' not in FLAKE
+    and 'eacKernelStructuredExtraConfig' not in FLAKE
+    and "docs/EAC-RT-BORE-LTO.md" in README
+    and 'specialisation."eac-cachyos-signed"' in KERNEL_BUILD
+    and 'specialisation."eac-cachyos-signed"' in CACHE_WORKFLOW
+    and 'specialisation."eac-rt-bore-lto"' not in KERNEL_BUILD
+    and 'specialisation."eac-rt-bore-lto"' not in CACHE_WORKFLOW
+    and ".#cachyos-eac-kernel^*" in KERNEL_BUILD
+    and ".#cachyos-eac-systemd-boot" in KERNEL_BUILD
+    and "sbverify --cert" in KERNEL_BUILD
+    and "sbverify --cert" in CACHE_WORKFLOW
+    and "Verify the official CachyOS EAC kernel and headers package signatures" in CACHE_WORKFLOW
+    and "Verify the official CachyOS EAC kernel and headers package signatures" in KERNEL_BUILD
+    and "EXPECTED_EAC_VERSION: 7.3.7-2" in CACHE_WORKFLOW
+    and "EXPECTED_EAC_VERSION: 7.3.7-2" in KERNEL_BUILD
+    and "Authentic CachyOS EAC kernel archive hash differs from the pinned Nix hash" in CACHE_WORKFLOW
+    and "Authentic CachyOS EAC headers archive hash differs from the pinned Nix hash" in CACHE_WORKFLOW
+        and "Authentic CachyOS EAC kernel archive hash differs from the pinned Nix hash" in KERNEL_BUILD
+    and "Authentic CachyOS EAC headers archive hash differs from the pinned Nix hash" in KERNEL_BUILD
+        and 'gpg --batch --verify "$RUNNER_TEMP/$EXPECTED_KERNEL_FILENAME.sig"' in KERNEL_BUILD
+        and 'gpg --batch --verify "$RUNNER_TEMP/$EXPECTED_HEADERS_FILENAME.sig"' in KERNEL_BUILD
+    and CACHE_WORKFLOW.index('gpg --batch --verify "$RUNNER_TEMP/$EXPECTED_HEADERS_FILENAME.sig"') < CACHE_WORKFLOW.index('actual_kernel_hash="$(cat "$RUNNER_TEMP/cachyos-eac-kernel.sha256")"')
+        and KERNEL_BUILD.index('gpg --batch --verify "$RUNNER_TEMP/$EXPECTED_HEADERS_FILENAME.sig"') < KERNEL_BUILD.index('actual_kernel_hash="$(cat "$RUNNER_TEMP/cachyos-eac-kernel.sha256")"')
+    and "cachyos.db" not in CACHE_WORKFLOW
+    and "cachyos.db" not in KERNEL_BUILD
+    and 'cachyosEacMirrorRepo = "https://cdn77.cachyos.org/repo/x86_64/cachyos/"' in FLAKE
+    and 'cachyosEacArchiveRepo = "https://archive.cachyos.org/archive/cachyos/"' in FLAKE
+    and 'url = "${cachyosEacArchiveRepo}linux-cachyos-eac-${cachyosEacVersion}-x86_64.pkg.tar.zst";' in FLAKE
+    and 'url = "${cachyosEacArchiveRepo}linux-cachyos-eac-headers-${cachyosEacVersion}-x86_64.pkg.tar.zst";' in FLAKE
+    and "if args ? urls then" in FLAKE
+    and "urls = map mapCachyosEacUrl args.urls;" in FLAKE
+    and "else if args ? url then" in FLAKE
+    and "url = mapCachyosEacUrl args.url;" in FLAKE
+    and 'CACHYOS_PACKAGE_SIGNING_FINGERPRINT: 882DCFE48E2051D48E2562ABF3B607488DB35A47' in CACHE_WORKFLOW
+    and 'CACHYOS_PACKAGE_SIGNING_FINGERPRINT: 882DCFE48E2051D48E2562ABF3B607488DB35A47' in KERNEL_BUILD
+    and "gpg --batch --verify" in CACHE_WORKFLOW
+    and "gpg --batch --verify" in KERNEL_BUILD
+    and "CachyOS EAC CA" in EAC_KERNEL_GUIDE
+    and "7.3.7-2" in EAC_KERNEL_GUIDE
+    and "Do not enable Secure Boot" in EAC_KERNEL_GUIDE
+    and "sbctl enroll-keys --microsoft --custom" in EAC_KERNEL_GUIDE
+    and "ASUS-specific rule" in EAC_KERNEL_GUIDE
+    and "EFI/BOOT/BOOTX64.EFI" in EAC_KERNEL_GUIDE
+    and "sign/re-sign either binary" in EAC_KERNEL_GUIDE
+    and "does not compile a custom EAC kernel" in EAC_KERNEL_GUIDE
+    and "does not enroll" in EAC_KERNEL_GUIDE
+    and "linux-cachyos-rt-bore-lto-scx-test" in EAC_KERNEL_GUIDE
+    and "build or publish the primary daily kernel" in CACHE_GUIDE
+    and "Cachix signatures authenticate Nix store paths only" in CACHE_GUIDE,
+    "the EAC profile must use the official pinned CachyOS signed kernel/bootloader/CA artifacts, install the signed loader at the standard paths, sign normal kernels with the local DB key, preserve the EAC signature, and keep firmware enrollment as an explicit host-side step",
+)
+
+require(
+    "Optional Secure Boot and EAC direct-kernel boot" in INSTALLATION
+    and "the host does not yet have its own sbctl DB key pair" in INSTALLATION
+    and "skips the daily UKI and EAC" in INSTALLATION
+    and "BACKUP_MOUNT" in INSTALLATION
+    and "PK`, `KEK`, `db`, and `dbx`" in INSTALLATION
+    and "sudo sbctl create-keys" in INSTALLATION
+    and "sudo sbctl enroll-keys --microsoft --custom" in INSTALLATION
+    and "--firmware-builtin" in INSTALLATION
+    and "bootctl set-oneshot nixos-cachyos-eac.conf" in INSTALLATION
+    and "nixos-cachyos-scx-test-*.efi" in INSTALLATION
+    and "nixos-cachyos-eac-7.3.7-2-vmlinuz" in INSTALLATION
+    and "Type #1 entry" in INSTALLATION
+    and "boot.initrd.secrets" in INSTALLATION
+    and "Measured OS: yes" in INSTALLATION
+    and "The one-shot selection is consumed by that boot" in INSTALLATION
+    and "both `iommu.passthrough=0` and `intel_iommu=on`" in INSTALLATION
+    and "generation-specific `(eac-cachyos-signed)` Type #1 entry" in INSTALLATION
+    and "Fortnite launched successfully" in INSTALLATION
+    and "do not restore factory keys" in INSTALLATION.lower()
+    and "Optional Secure Boot on a fresh install" in README
+    and "first boot uses the normal NixOS generation entry" in README,
+    "the clean-install guide must document the two-stage first boot, ESP/UEFI/local-key backups, ASUS-safe enrollment, daily UKI plus direct EAC kernel/initrd install, signature and one-shot boot tests, Secure Boot activation, and recovery",
+)
+
+require(
+    'fallback_loader="$esp/EFI/systemd/systemd-boot-fallbackx64.efi"' in FLAKE
+    and 'sbctl" sign "$fallback_loader"' in FLAKE
+    and 'sbverify" --cert "$db_cert" "$fallback_loader"' in FLAKE
+    and 'sbverify" --cert "$eac_ca_pem" "$fallback_loader"' in FLAKE
+    and "systemd-boot-fallbackx64.efi" in EAC_KERNEL_GUIDE
+    and "previous-loader recovery copy" in EAC_KERNEL_GUIDE
+    and "EFI/BOOT/BOOTX64.EFI" in EAC_KERNEL_GUIDE,
+    "the retained systemd-boot recovery copy must be preserved and locally signed without replacing the CachyOS loader or removable-media fallback",
+)
+
+
+# Audit remediation: keep release history, live lock provenance, and UI labels in sync.
+serpantinum_node_name = root_inputs.get("serpantinum")
+serpantinum_node = lock_nodes.get(serpantinum_node_name, {}) if isinstance(serpantinum_node_name, str) else {}
+serpantinum_inputs = serpantinum_node.get("inputs", {})
+
+
+def locked_input_revision(node_name: object) -> str | None:
+    if not isinstance(node_name, str):
+        return None
+    return lock_nodes.get(node_name, {}).get("locked", {}).get("rev")
+
+
+serpantinum_revisions = {
+    "source": serpantinum_node.get("locked", {}).get("rev"),
+    "nixpkgs": locked_input_revision(serpantinum_inputs.get("nixpkgs")),
+    "ski": locked_input_revision(serpantinum_inputs.get("ski")),
+    "wallpapers": locked_input_revision(serpantinum_inputs.get("serpantinum-wallpapers")),
+}
+require(
+    'serpantinumBasePackage = serpantinum.packages.${system}.default;' in FLAKE
+    and 'cargoHash = "sha256-Pm/Y38SiYvKLRLNJkzmhPFvm+zlK0uRZMvxG+nSIIOs=";' in FLAKE
+    and 'serpantinumPackage = serpantinumBasePackage.override {' in FLAKE
+    and 'inherit serpantinum serpantinumPackage;' in FLAKE
+    and 'serpantinumPackage ? null' in HOME_NIX
+    and 'package = lib.mkIf (serpantinumPackage != null) serpantinumPackage;' in HOME_NIX,
+    "the pinned Serpantinum package must use the verified Gamma vendor hash through Home Manager",
+)
+
+require(
+    all(isinstance(revision, str) and revision in SERPANTINUM_DOC for revision in serpantinum_revisions.values())
+    and all(stale not in SERPANTINUM_DOC for stale in (
+        "39664d3a6e974c60466c3d4b39320ea105cc8d0f",
+        "e713fda5ec9fad59317d86214b1ee646a11896ea",
+        "da86be971132601ab1ac3ea39600fc4c002dac2d",
+    )),
+    "Serpantinum guide must match its source, nested Nixpkgs, Ski, and wallpaper revisions in flake.lock",
+)
+
+require(
+    "rtBoreLtoV3ScxTestKernelPackagesFor config.kumutuk.host.kernelKcfi" in KERNEL_MANAGER_GUI
+    and "rtBoreLtoV3ScxTestKernelPackagesFor" in KERNEL_MANAGER_SCRIPT
+    and "rtBoreLtoV3KernelPackagesFor" not in KERNEL_MANAGER_GUI
+    and "rtBoreLtoV3KernelPackagesFor" not in KERNEL_MANAGER_SCRIPT,
+    "Qt and terminal Kernel Manager profile detection must match the active Flake kernel expression",
+)
+require(
+    "return kDefaultFlake;" in KERNEL_MANAGER_GUI
+    and "NIXOS_CONFIG_FLAKE" not in KERNEL_MANAGER_GUI
+    and 'allowed_flake="/etc/nixos/nixos"' in KERNEL_MANAGER_PACKAGE,
+    "Kernel Manager GUI and privileged Polkit helper must inspect/update the same fixed deployed Flake",
+)
+require(
+    'if [ "$GUEST" = "win11" ]; then' in VFIO_HOOK
+    and "prepare|restore)" in VFIO_HOOK
+    and "Refusing $ACTION for win11" in VFIO_HOOK
+    and "Do not define or start this as a GPU-passthrough VM" in README
+    and "do not define or start this template as a GPU-passthrough VM" in INSTALLATION,
+    "the unbooted Win11 template must remain blocked from the Win10-only VFIO hook and be documented as experimental",
+)
+
+test_files = sorted(path for path in (ROOT / "scripts").glob("test-*") if path.is_file())
+test_files_in_normal_ci = [
+    path for path in test_files
+    if path.relative_to(ROOT).as_posix() in CHECK_WORKFLOW
+]
+require(
+    len(test_files) == 26
+    and len(test_files_in_normal_ci) == len(test_files)
+    and "**63 matching unique literal paths**" in MIGRATION_GUIDE
+    and f"the {len(test_files)} `scripts/test-*` files run by normal" in MIGRATION_GUIDE,
+    "Migration guide must report the 63-path release allowlist and the complete normal-CI regression-test count",
+)
+
+require(
+    'specialisation."eac-cachyos-signed"' in BTRFS_KERNEL_GUIDE
+    and "eac-rt-bore-lto" not in BTRFS_KERNEL_GUIDE,
+    "Btrfs/kernel guide must name the current official signed EAC specialisation, not its removed predecessor",
+)
+
+kernel_workflow_name = next(
+    (line.split(":", 1)[1].strip() for line in KERNEL_BUILD.splitlines() if line.startswith("name:")),
+    "",
+)
+require(
+    kernel_workflow_name == "CachyOS EAC kernel verification (manual)"
+    and kernel_workflow_name in EAC_KERNEL_GUIDE
+    and kernel_workflow_name in CACHE_GUIDE
+    and "CachyOS Kernel Build (manual)" not in EAC_KERNEL_GUIDE
+    and "CachyOS Kernel Build (manual)" not in CACHE_GUIDE,
+    "EAC and Cachix guides must use the actual kernel-build.yml display name",
+)
+
+require(
+    "serpantinum msg toggle settings" in HOME_NIX
+    and "volume slider / settings overlay" in README
+    and "volume slider / settings overlay" in SERPANTINUM_DOC
+    and "keybind cheat sheet" not in README
+    and "keybind cheat sheet" not in SERPANTINUM_DOC,
+    "SUPER+T documentation must describe the settings overlay bound in Home Manager",
+)
+
+require(
+    "### Current hypridle thresholds — 2026-12-04" in CHANGELOG
+    and all(f"{seconds} seconds" in CHANGELOG for seconds in (600, 1200, 1205, 3600))
+    and "300/305-second lock/DPMS values; it is historical" in CHANGELOG,
+    "Changelog must distinguish current 600/1200/1205/3600-second hypridle values from the historical 300/305-second note",
+)
+
+require(
+    "hyprlandMonitorMode" not in HOME_NIX
+    and "hyprlandMonitorMode" not in HOST_SETTINGS
+    and "monitorMode" in HOST_SETTINGS,
+    "Host settings and Home Manager must use the current monitorMode option/local name consistently",
+)
+
+require(
+    "Both profiles inherit the" not in EAC_KERNEL_GUIDE,
+    "EAC UKI guide must not contain the truncated 'Both profiles inherit the' sentence",
+)
+
+historical_audit_phrase = "Historical audit comparison (superseded by subsequent main commits and releases)"
+require(
+    all(historical_audit_phrase in document for document in (INSTALLATION, CONTRIBUTING, DISCLAIMER, MIGRATION_GUIDE)),
+    "Repeated six-commit/15-path installer comparison must be clearly labelled as a historical audit snapshot",
+)
+
+latest_release_line = next(
+    (line for line in INSTALLATION.splitlines() if line.startswith("> **Latest published release:**")),
+    "",
+)
+require(
+    "/releases/latest" in latest_release_line
+    and "v1." not in latest_release_line,
+    "Installation guide must link to the live latest release instead of hard-coding a stale tag",
+)
+
+expected_release_records = {
+    "v1.7.3": ("181404f16e11b8b742f7933bcd48bc4b01c18acd", "ce5af67b05905828580cd0320959b85683a7345344b5dc82daba985bdc3649c8"),
+    "v1.7.2": ("8894a8480044c28e331a1816e8589a2e95b076e4", "1993ae57680b3b338737e3e17ad3bc2bf2f959a084c9b2fc0f73c657ceba75c0"),
+    "v1.7.1": ("8a3efc1aa5a56cb3f6c5875e2f4546a496f544b6", "06a45d40238c65029553cb85a813848a6afe4656376585f1c5eb8beafa404b86"),
+    "v1.7.0": ("e2dd90d025312c4467728e40cb55a750b8dcb6db", "b1bfa96dfbecada0b2f992d96fe8f436fa33405a1ab9d3764a05f9b4a3bb21e6"),
+    "v1.6.9": ("201270316be6bd393a524f42945f010c94bfbcdb", "22db8e4e24882ca9f7383c7964860360cacb449e481e0bea74bb57e9a64a1d1c"),
+    "v1.6.8": ("ba9481f7617fd97f62624b33bc68d8295fe89593", "4b989936e24a0af09abbd52303cc7b53a5156f030404d80058127f0dbe524e7a"),
+    "v1.6.7": ("fe263dcf5cf5435c10ea0b0debfa15c8b1605a2e", "25ec9b80f89770af6a3f483004395b81a0311cfc43eba67b31ecb74488c82a5a"),
+    "v1.6.6": ("9756540f7fc8f33915e4eb7df576ded7580514fb", "7d3af2e83e986ebe223ac1267455315ac42112f79124084302cfb7a80bc74e49"),
+    "v1.6.5": ("4d8f2fad6a6a058a9afd2d67c465749e54b0424d", "ea49cc61f77ce4655aed9924096e3ea456d5d3fb6b5c5be06cd42c6ffa8f3ed1"),
+    "v1.6.4": ("b0e33d963ce4996104e1414cdce60c57fdebeebf", "f3d634da6d8f53c1c8f74126764a7fe5bcc64292505140387e235bf168960719"),
+}
+# Runs #88 and #89 published and removed earlier v1.7.3 instances.
+# Release run #90 re-published the currently active tag/release; validate its
+# exact source commit and GitHub-reported source ZIP digest below.
+release_index = CHANGELOG.find("## [v1.7.3] - 2026-12-04")
+older_release_index = CHANGELOG.find("## [v1.6.3] - 2026-11-26")
+require(
+    release_index >= 0
+    and older_release_index > release_index
+    and all(f"## [{version}]" in CHANGELOG and source_sha in CHANGELOG and zip_sha in CHANGELOG
+            for version, (source_sha, zip_sha) in expected_release_records.items()),
+    "Changelog must include exact provenance for every published release from v1.6.4 through v1.7.3",
+)
+
+published_section = CHANGELOG[release_index:CHANGELOG.find("## [v1.7.2] - 2026-12-04")]
+require(
+    "Release run #90" in published_section
+    and "469531435" in published_section
+    and expected_release_records["v1.7.3"][0] in published_section
+    and expected_release_records["v1.7.3"][1] in published_section
+    and "517,282 bytes" in published_section,
+    "The active v1.7.3 section must record Release #90 and its exact source/ZIP provenance",
+)
+
+require(
+    "The latest published release is" not in RELEASING
+    and "Release ID `469531435`" in RELEASING
+    and expected_release_records["v1.7.3"][0] in RELEASING
+    and expected_release_records["v1.7.3"][1] in RELEASING,
+    "RELEASING must use the dynamic latest-release link and document the active v1.7.3 provenance",
+)
+
+
+# Guard against release records that reference tags the repository does not actually have.
+# Skipped in archive-only runs (for example the extracted source-ZIP regression), which
+# have no .git directory; CI runs from a full checkout with fetch-depth 0.
+def _local_git_tags():
+    try:
+        result = subprocess.run(
+            ["git", "-C", str(ROOT), "tag", "--list", "v[0-9]*"],
+            capture_output=True,
+            text=True,
+            check=True,
+        )
+    except (OSError, subprocess.CalledProcessError):
+        return None
+    return set(result.stdout.split())
+
+if (ROOT / ".git").exists():
+    _tags = _local_git_tags()
+    if _tags is not None:
+        require(
+            all(version in _tags for version in expected_release_records),
+            "Every published-release changelog record must reference an existing local Git tag",
+        )
+
+require(
+    CHANGELOG.startswith("# Changelog")
+    and CHANGELOG.find("## [Unreleased]") < CHANGELOG.find("### Break the daily/EAC UKI derivation cycle")
+    and CHANGELOG.find("### Fix EAC specialisation boot failure — 2026-12-03")
+        < CHANGELOG.find("### Experimental EAC RT-Bore-LTO kernel profile — 2026-12-02"),
+    "Changelog event notes must remain beneath [Unreleased] and retain descending chronology",
+)
+
+fix_event_start = CHANGELOG.find("### Fix EAC specialisation boot failure — 2026-12-03")
+next_event_start = CHANGELOG.find("### Weekly flake lock refresh — 2026-12-03", fix_event_start)
+require(
+    fix_event_start >= 0
+    and next_event_start > fix_event_start
+    and "- Stop forcing module-signature enforcement" in CHANGELOG[fix_event_start:next_event_start],
+    "The EAC specialisation boot-failure worklog entry must retain its complete bullet content after chronological relocation",
+)
+
+if __name__ == "__main__":
+    test_error_exit_contract()
+    exit_on_errors(errors)
+, HOST_SETTINGS)
+require(wallpaper is not None and wallpaper.group(1).split("/")[-1] in INSTALLATION, "INSTALLATION wallpaper default must match the exact host-settings.nix filename")
+require("installer backups are not automatically pruned" in CHANGELOG, "CHANGELOG must describe current backup retention rather than the historical five-backup policy")
+require("verified current kernel defaults" in CHANGELOG and "0c035b2c" in CHANGELOG and "91c4d58e" in CHANGELOG, "CHANGELOG must distinguish current kernel parameters and record the historical IOMMU transition")
+require(
+    "7.3.3" in CONFIG
+    and "historical" in CONFIG
+    and "current version is determined by nixos/flake.lock" in CONFIG
+    and "current flake.lock resolves 7.3.4" not in CONFIG,
+    "kernel comments must distinguish the historical 7.3.3 BTF failure from the current lock-derived version",
+)
+require("amdgpu.ppfeaturemask" in CHANGELOG and "amdgpu.featuremask" not in CHANGELOG, "CHANGELOG must use the documented amdgpu.ppfeaturemask parameter name")
+require("older `[1.2.0]` archive entry" in CHANGELOG and "`2a7a:8a47` is absent" in CHANGELOG and "f46b8ac8" in CHANGELOG and "fbd105c8" in CHANGELOG, "CHANGELOG must state current USB passthrough IDs and trace their history")
+latency_vars = re.search(r"environment\.sessionVariables\s*=\s*\{(.*?)\};", CONFIG, re.DOTALL)
+require(latency_vars is not None and re.search(r'(?m)^\s*LOW_LATENCY_LAYER\s*=\s*"1";', latency_vars.group(1)), "current configuration must opt in to low_latency_layer v0.2.0")
+require(latency_vars is not None and not re.search(r"(?m)^\s*LOW_LATENCY_LAYER_REFLEX\s*=", latency_vars.group(1)), "Reflex must remain unset globally")
+
+require("services.input-remapper.enable = true" in README and "input-remapper" in CONFIG and "services.input-remapper.enable" not in CONFIG, "README must disclose that input-remapper is installed but its daemon is not enabled")
+require("Inspect active layers with:" in README and README.find("VK_LOADER_DEBUG=layer vulkaninfo") > README.find("Inspect active layers with:") and README.find("**CS2 / Source 2 note:**") > README.find("VK_LOADER_DEBUG=layer vulkaninfo"), "README layer-inspection command must follow its introduction before the separate CS2 note")
+require("[0-9]+x[0-9]+(@[0-9.]+)?" in HOME_NIX, "WuWa monitor parser must accept resolutions with or without a refresh-rate suffix")
+mpvpaper_service = (
+    HOME_NIX.partition('mpvpaper = lib.mkIf (monitorOutput != "") {')[2]
+    .partition('mpvpaper-watchdog = lib.mkIf (monitorOutput != "") {')[0]
+)
+require(
+    re.search(r'"-l"\s+"bottom"', mpvpaper_service) is not None and '"-p"' in mpvpaper_service,
+    "mpvpaper must use layer-shell bottom above Serpantinum's background wallpaper surface while retaining auto-pause",
+)
+require(
+    'Description = "Stop the live wallpaper while Brave, Helium, or GameMode is active."' in HOME_NIX
+    and 'Description = "Send GameMode state changes through the desktop notification service."' in HOME_NIX,
+    "mpvpaper and GameMode unit descriptions must match the active Brave/Helium and desktop-notification integrations",
+)
+wuwa_auto_script = (
+    HOME_NIX.partition('"hypr/scripts/wuwa-auto.sh" = {')[2]
+    .partition('"hypr/scripts/auto-translate.sh" = {')[0]
+)
+auto_translate_script = (
+    HOME_NIX.partition('"hypr/scripts/auto-translate.sh" = {')[2]
+    .partition('home.file.".local/bin/waybar-temperature.sh" = {')[0]
+)
+require(
+    'CloseNotification u "$notification_id"' in wuwa_auto_script
+    and 'NOTIF_MAIN_ID=$(notify-send --print-id --replace-id "$NOTIF_MAIN_ID"' in wuwa_auto_script
+    and 'NOTIF_CHOICE_ID=$(notify-send --print-id --replace-id "$NOTIF_CHOICE_ID"' in wuwa_auto_script
+    and "dunstctl close" not in wuwa_auto_script
+    and 'NOTIF_ID=$(notify-send --print-id --replace-id "$NOTIF_ID"' in auto_translate_script,
+    "desktop notification scripts must use server-returned Freedesktop IDs, not Dunst-only commands or hard-coded IDs",
+)
+gamemode_notify_script = (
+    HOME_NIX.partition('gamemodeNotifyScript = pkgs.writeShellScriptBin "gamemode-notify"')[2]
+    .partition("'';")[0]
+)
+require(
+    "GameRegistered" in gamemode_notify_script
+    and "GameUnregistered" in gamemode_notify_script
+    and gamemode_notify_script.count("refresh_wallpaper_watchdog") == 3
+    and 'if [[ -n ${lib.escapeShellArg monitorOutput} ]]; then' in gamemode_notify_script
+    and "--no-block restart mpvpaper-watchdog.service" in gamemode_notify_script,
+    "GameMode D-Bus transitions must asynchronously refresh the live-wallpaper watchdog only when a monitor is configured",
+)
+hypridle_start = HOME_NIX.index("listener = [")
+hypridle_end = HOME_NIX.index("\n  */", hypridle_start)
+hypridle_listeners = HOME_NIX[hypridle_start:hypridle_end]
+
+
+def hypridle_listener_timeout(command: str) -> tuple[int, int] | None:
+    """Return the listener position and timeout for one exact action."""
+    matches: list[tuple[int, int]] = []
+    for listener in re.finditer(r"(?ms)^\s*\{\s*(.*?)^\s*\}", hypridle_listeners):
+        body = listener.group(1)
+        if command not in body:
+            continue
+        timeout = re.search(r"(?m)^\s*timeout\s*=\s*(\d+)\s*;", body)
+        if timeout is not None:
+            matches.append((listener.start(), int(timeout.group(1))))
+    return matches[0] if len(matches) == 1 else None
+
+
+brightness_listener = hypridle_listener_timeout(
+    "${pkgs.brightnessctl}/bin/brightnessctl -s set 70%"
+)
+lock_listener = hypridle_listener_timeout(
+    'on-timeout = "${pkgs.hyprlock}/bin/hyprlock";'
+)
+dpms_listener = hypridle_listener_timeout(
+    'on-timeout = "${pkgs.hyprland}/bin/hyprctl dispatch dpms off";'
+)
+suspend_listener = hypridle_listener_timeout(
+    'on-timeout = "${pkgs.systemd}/bin/systemctl suspend";'
+)
+require(
+    brightness_listener is not None and lock_listener is not None
+    and dpms_listener is not None and suspend_listener is not None
+    and brightness_listener[0] < lock_listener[0] < dpms_listener[0] < suspend_listener[0]
+    and brightness_listener[1] < lock_listener[1] < dpms_listener[1] < suspend_listener[1],
+    "Hypridle must dim, lock, power off, and suspend in strictly increasing timeout order",
+)
+require(
+    "gpu_device = 1;" in CONFIG and "gpu_device = 1" in CONTRIBUTING
+    and "/sys/class/drm/card[0-9]*" in CONTRIBUTING and "cardN" in CONTRIBUTING,
+    "GameMode's target-host DRM card index must stay documented and be verified on the target host before changing it",
+)
+require(
+    'name = "scratchterm-float"' in HOME_NIX
+    and 'match = { class = "^(pypr-term)$" }' in HOME_NIX
+    and 'command = "kitty --class pypr-term"' in HOME_NIX
+    and 'class = "pypr-term"' in HOME_NIX,
+    "Pypr terminal floating rule must match the configured scratchpad window class",
+)
+require(
+    'XCURSOR_THEME = "Plus-Cursor";' in CONFIG
+    and 'XCURSOR_THEME = "Plus-Cursor";' in HOME_NIX
+    and 'hl.exec_cmd("hyprctl setcursor Plus-Cursor 20")' in HOME_NIX,
+    "system, Home Manager, and Hyprland startup cursor themes must agree",
+)
+plus_cursor_start = HOME_NIX.find('  plusCursorTheme = pkgs.stdenvNoCC.mkDerivation {')
+plus_cursor_end = HOME_NIX.find("\n\n  pywal16Fixed", plus_cursor_start)
+plus_cursor_definition = (
+    HOME_NIX[plus_cursor_start:plus_cursor_end]
+    if plus_cursor_start >= 0 and plus_cursor_end > plus_cursor_start
+    else ""
+)
+require(
+    'pkgs.librsvg' in plus_cursor_definition
+    and 'pkgs.xcursorgen' in plus_cursor_definition
+    and '<path fill="#FFFFFF"' in plus_cursor_definition
+    and 'stroke=' not in plus_cursor_definition
+    and 'rsvg-convert -w "$size" -h "$size" "$work/plus.svg"' in plus_cursor_definition
+    and 'xcursorgen "$work/plus.conf" "$theme/cursors/plus"' in plus_cursor_definition
+    and 'ln -sfn plus "$theme/cursors/$alias"' in plus_cursor_definition
+    and "Name=Plus-Cursor" in plus_cursor_definition
+    and 'name = "Plus-Cursor";' in HOME_NIX
+    and 'package = plusCursorTheme;' in HOME_NIX
+    and "gtk.enable = true;" in HOME_NIX
+    and "x11.enable = true;" in HOME_NIX
+    and "pkgs.clickgen" not in plus_cursor_definition,
+    "every cursor state must use the same transparent, single-color white plus XCursor without Clickgen",
+)
+gamemode_renice_match = re.search(r"(?m)^\s*renice\s*=\s*(-?\d+);", CONFIG)
+gamemode_comment_start = CONFIG.find("# Three components can change CPU scheduling/priority")
+gamemode_comment_end = CONFIG.find("networking.hostName", gamemode_comment_start)
+gamemode_comment_raw = (
+    CONFIG[gamemode_comment_start:gamemode_comment_end]
+    if gamemode_comment_start >= 0 and gamemode_comment_end > gamemode_comment_start
+    else ""
+)
+# Join wrapped comment lines before checking the semantic description; source formatting
+# should not make the regression depend on where a comment happens to wrap.
+gamemode_comment = " ".join(
+    re.sub(r"^\s*#\s?", "", line).strip()
+    for line in gamemode_comment_raw.splitlines()
+)
+if gamemode_renice_match:
+    gamemode_renice = int(gamemode_renice_match.group(1))
+    applied_nice = -gamemode_renice
+    nice_direction = (
+        "lowering CPU scheduling priority" if applied_nice > 0
+        else "raising CPU scheduling priority" if applied_nice < 0
+        else "leaving CPU scheduling priority unchanged"
+    )
+    expected_nice = f"nice value ({applied_nice:+d})"
+else:
+    nice_direction = expected_nice = ""
+require(
+    gamemode_renice_match is not None
+    and expected_nice in gamemode_comment
+    and nice_direction in gamemode_comment,
+    "GameMode comment must match the configured renice value and its CPU-priority direction",
+)
+
+package_start = CONFIG.find("environment.systemPackages = with pkgs; [")
+package_end = CONFIG.find("\n  ];", package_start)
+require(package_start >= 0 and package_end > package_start, "system package list must remain discoverable for the Steam ownership check")
+if package_start >= 0 and package_end > package_start:
+    require("\n    steam\n" not in CONFIG[package_start:package_end], "Steam must not be redundantly listed in environment.systemPackages")
+    require("\n    bibata-cursors\n" not in CONFIG[package_start:package_end], "the original Bibata theme must not be separately exposed as a system cursor choice")
+require("programs.steam.enable = true;" in CONFIG, "Steam must remain enabled through programs.steam.enable")
+
+# 2026-11-24 host gaming and maintenance feature wave: pin the new settings so
+# later edits cannot silently regress them.
+require(
+    '"ntsync"' in CONFIG and 'KERNEL=="ntsync"' in CONFIG,
+    "NTSync kernel-module loading and its udev permission rule must remain enabled together",
+)
+require(
+    'MESA_SHADER_CACHE_MAX_SIZE = "12G";' in CONFIG,
+    "the Mesa shader-cache ceiling must stay pinned at 12G",
+)
+require(
+    "boot.loader.systemd-boot.configurationLimit = 20;" in CONFIG,
+    "the systemd-boot entry limit must stay bounded at 20",
+)
+require(
+    "services.smartd.enable = true;" in CONFIG
+    and "notifications.mail.enable = false;" in CONFIG,
+    "S.M.A.R.T. monitoring must stay enabled with journal-only notifications",
+)
+require("services.fwupd.enable = true;" in CONFIG, "fwupd must stay enabled for LVFS firmware updates")
+require(
+    "programs.steam.extraCompatPackages = [ pkgs.proton-ge-bin ];" in CONFIG,
+    "GE Proton must stay pinned declaratively through programs.steam.extraCompatPackages",
+)
+require(
+    "### Host gaming and maintenance feature wave — 2026-11-24" in CHANGELOG,
+    "the 2026-11-24 feature wave must stay recorded in the Unreleased changelog",
+)
+require(
+    "workflow_dispatch:" in FULL_SYSTEM_WORKFLOW and "cron: '0 5 * * 2'" in FULL_SYSTEM_WORKFLOW,
+    "the full-system build workflow must keep manual dispatch and the weekly Tuesday 05:00 UTC schedule",
+)
+require(
+    ".github/workflows/full-system-build.yml" in RELEASING,
+    "the full-system build workflow must be documented in the release allowlist",
+)
+
+# 2026-11-24 second feature wave: gamescope session, GameMode/PPD wrapper,
+# BBR3, I/O scheduler rules, wlsunset, VM backup, and the gaming guide.
+# Keep the unused LTS recovery specialisation out of the default system build.
+require(
+    "specialisation.lts-kernel.configuration" not in CONFIG
+    and "linuxPackages-cachyos-lts" not in CONFIG,
+    "the unnecessary CachyOS LTS recovery kernel specialisation must stay removed",
+)
+require(
+    "bbr3 = true;" in FLAKE
+    and '"tcp_bbr"' not in CONFIG
+    and '"net.ipv4.tcp_congestion_control" = "bbr";' in CONFIG
+    and '"net.core.default_qdisc" = "fq";' in CONFIG,
+    "BBRv3 must be built in by the pinned CachyOS derivation and selected with fq",
+)
+require(
+    "kernelKcfi = lib.mkOption" in HOST_SETTINGS
+    and "default = false;" in HOST_SETTINGS
+    and "inherit kcfi;" in FLAKE,
+    "KCFI must be opt-in while AutoFDO remains disabled",
+)
+require(
+    'ATTR{queue/rotational}=="1", ATTR{queue/scheduler}="bfq"' in CONFIG
+    and 'ATTR{queue/rotational}=="0", ATTR{queue/scheduler}="${config.kumutuk.host.nvmeScheduler}"' in CONFIG
+    and 'default = "none";' in HOST_SETTINGS
+    and '"adios"' in HOST_SETTINGS,
+    "NVMe must default to none while exposing the compiled ADIOS option",
+)
+require(
+    "programs.steam.gamescopeSession" in CONFIG and '"--immediate-flips"' in CONFIG,
+    "the Gamescope Steam session must remain an additional greetd session entry",
+)
+require(
+    "host-profile game-start" in CONFIG
+    and "host-profile game-end" in CONFIG
+    and "scxctl restore" in HOST_PROFILE
+    and "scxctl switch --mode gaming" in HOST_PROFILE
+    and "scxctl switch --mode lowlatency" in HOST_PROFILE
+    and "scxctl switch --mode server" in HOST_PROFILE
+    and "both the PPD profile and sched_ext policy" in CONFIG
+    and "game-start" in HOST_PROFILE_TEST
+    and "game-end" in HOST_PROFILE_TEST,
+    "GameMode must delegate to the tested shared PPD/scx-loader profile manager",
+)
+require(
+    '"priority.session" = 2200;' in CONFIG
+    and '"priority.session" = 1000;' in CONFIG
+    and "52-headphone-default-priority" in CONFIG
+    and "wpctl clear-default" in GAMING_DOC,
+    "WirePlumber must prefer analog headphones while preserving the monitor no-suspend rule",
+)
+require("nix-output-monitor" in CONFIG, "nix-output-monitor must remain in the system profile")
+require(
+    "services.wlsunset" in HOME_NIX
+    and "enable = false;" in HOME_NIX
+    and "temperature.night = 4000;" in HOME_NIX
+    and "Night-colour shifting is intentionally disabled" in HOME_NIX,
+    "the wlsunset declaration must remain disabled while retaining its documented opt-in values",
+)
+require(
+    "### LTS recovery kernel, gamescope session, and VM backup wave — 2026-11-24" in CHANGELOG,
+    "the 2026-11-24 second feature wave must stay recorded in the Unreleased changelog",
+)
+require(
+    "# Gaming guide" in GAMING_DOC
+    and "PROTON_NO_NTSYNC=1 %command%" in GAMING_DOC
+    and "programs.steam.extraCompatPackages = [ pkgs.proton-ge-bin ]" in GAMING_DOC,
+    "the gaming guide must keep the NTSync per-game opt-out and the declarative GE Proton reference",
+)
+require(
+    "scripts/backup-vm.sh" in GAMING_DOC
+    and "qemu-img check" in (ROOT / "scripts/backup-vm.sh").read_text(encoding="utf-8")
+    and "sha256sum -c" in (ROOT / "scripts/backup-vm.sh").read_text(encoding="utf-8")
+    and "BACKUP_RETENTION_COUNT" in (ROOT / "scripts/backup-vm.sh").read_text(encoding="utf-8")
+    and "findmnt" in AUTOMATED_VM_BACKUP
+    and "BACKUP_TARGET_UUID" in AUTOMATED_VM_BACKUP
+    and "test-automated-vm-backup.sh" in CHECK_WORKFLOW
+    and 'OnCalendar = "Sun 04:00";' in CONFIG,
+    "VM backup must verify offline qcow2 data and external disk identity before rotating copies",
+)
+require(
+    "benchmark-capture.sh" in GAMING_DOC
+    and "benchmark-report.py" in GAMING_DOC
+    and "frametime_p99_ms" in BENCHMARK_REPORT
+    and "one_percent_low_fps" in BENCHMARK_REPORT
+    and "python3 scripts/test-benchmark-report.py" in CHECK_WORKFLOW,
+    "benchmark capture and MangoHud FPS/1% low/frametime report must remain tested",
+)
+
+# 2026-11-24 third feature wave: VFIO health script, sched_ext policy option,
+# clipboard menu, and pre-commit hooks. Pin the wiring so later edits cannot
+# silently regress it.
+require(
+    "scripts/vfio-health.sh" in GAMING_DOC,
+    "the gaming guide must reference the VFIO health script",
+)
+require(
+    "sched_ext policy scx-loader starts by default" in HOST_SETTINGS
+    and '"scx_lavd"' in HOST_SETTINGS
+    and '"scx_cake"' in HOST_SETTINGS
+    and '"scx_p2pq"' in HOST_SETTINGS,
+    "the host-settings scheduler enum must keep the rustscheds policy names",
+)
+require(
+    "VFIO_HEALTH_SYS_ROOT" in VFIO_HEALTH
+    and "restoring the GPU to the host" in VFIO_HEALTH
+    and 'virsh domstate "$VM_NAME"' in VFIO_HEALTH
+    and 'elif [ "$vm_state" != "shut off" ]; then' in VFIO_HEALTH
+    and "qemu-img check skipped because VM" in VFIO_HEALTH
+    and "run_health running" in VFIO_HEALTH_TEST
+    and "run_health query-error" in VFIO_HEALTH_TEST
+    and "qemu-img must never inspect a disk while its VM is running" in VFIO_HEALTH_TEST,
+    "the VFIO health script must inspect qcow2 files only after virsh confirms the VM is shut off, with running/unknown-state regressions",
+)
+require(
+    # 2026-11-25 Serpantinum integration: the clipboard overlay replaced the
+    # Rofi cliphist picker; the same cliphist history is fed by the dual
+    # text/image wl-paste watchers the shell itself deploys.
+    'mainMod .. " + B"' in HOME_NIX
+    and "serpantinum msg toggle clipboard" in HOME_NIX
+    and "wl-paste --type text --watch cliphist store" in HOME_NIX
+    and "wl-paste --type image --watch cliphist store" in HOME_NIX
+    and "cliphist list | rofi" not in HOME_NIX,
+    "the Serpantinum clipboard overlay must stay bound (mainMod + B) with the dual cliphist watchers",
+)
+require(
+    "pre-commit run --all-files" in PRE_COMMIT_CONFIG
+    and "nixfmt" in PRE_COMMIT_CONFIG
+    and "shellcheck" in PRE_COMMIT_CONFIG
+    and "statix" in PRE_COMMIT_CONFIG
+    and 'for file; do bash -n "$file" || exit; done' in PRE_COMMIT_CONFIG,
+    "the pre-commit config must keep the dev-shell hook set",
+)
+require(
+    "### VFIO health, scheduler option, and pre-commit wave — 2026-11-24" in CHANGELOG,
+    "the 2026-11-24 third feature wave must stay recorded in the Unreleased changelog",
+)
+
+# 2026-11-24 fourth feature wave: Windows 11 template, read-only virtiofs share,
+# audit-safe USBGuard, and the Cachix activation path. Pin the wiring so later
+# edits cannot silently regress it.
+WIN11_XML_TEXT = (ROOT / "vm-xml/win11.xml").read_text(encoding="utf-8")
+win11_root = ET.parse(ROOT / "vm-xml/win11.xml").getroot()
+require(
+    (ROOT / "vm-xml/win11.xml").is_file()
+    and win11_root.findtext("name") == "win11"
+    and "baf3246e-2397-416f-836c-6c34dd219060" in WIN11_XML_TEXT
+    and "microsoft.com/win/11" in WIN11_XML_TEXT
+    and "edk2-x86_64-secure-code.fd" in WIN11_XML_TEXT
+    and "win11_VARS.fd" in WIN11_XML_TEXT
+    and "<smm state='on'/>" in WIN11_XML_TEXT
+    and "name='secure-boot'" in WIN11_XML_TEXT
+    and "Win11_24H2_English_x64.iso" in WIN11_XML_TEXT
+    and "win11.qcow2" in WIN11_XML_TEXT
+    and "win10.xml" not in WIN11_XML_TEXT.replace("win11", ""),
+    "the Windows 11 template must keep its distinct identity, Secure Boot firmware, SMM, and its own disk/ISO paths",
+)
+win10_xml_root = ET.fromstring(VM_XML_TEXT)
+win10_share_policy = {
+    filesystem.find("target").get("dir"): (
+        filesystem.find("source").get("dir"),
+        filesystem.find("readonly") is not None,
+    )
+    for filesystem in win10_xml_root.findall("./devices/filesystem[@type='mount']")
+}
+win11_share_policy = {
+    filesystem.find("target").get("dir"): (
+        filesystem.find("source").get("dir"),
+        filesystem.find("readonly") is not None,
+    )
+    for filesystem in win11_root.findall("./devices/filesystem[@type='mount']")
+}
+expected_win10_share_policy = {
+    "host-share": ("/mnt/media/win-share", False),
+    "home-localhost": ("/home/localhost", False),
+    "etc-root": ("/etc", True),
+    "etc-nixos": ("/etc/nixos", False),
+    "nix-store": ("/nix/store", True),
+}
+require(
+    win10_share_policy == expected_win10_share_policy
+    and win11_share_policy == {"host-share": ("/mnt/media/win-share", True)}
+    and "virtualisation.libvirtd.qemu.vhostUserPackages = [" in CONFIG
+    and "pkgs.virtiofsd" in CONFIG
+    and '"d /mnt/media/win-share 0755 root root -"' in CONFIG
+    and "home-localhost" in README
+    and "etc-nixos" in README
+    and "nix-store" in README
+    and "read-write" in README
+    and "read-only" in README
+    and "virtualisation.libvirtd.qemu.vhostUserPackages" in README
+    and "/mnt/media/win-share" in GAMING_DOC,
+    "Win10 five-share and Win11 read-only VirtIOFS contracts must match the host daemon configuration and docs",
+)
+require(
+    "services.usbguard = {" in CONFIG
+    and 'implicitPolicyTarget = if config.kumutuk.host.usbguardMode == "enforce" then "block" else "allow";' in CONFIG
+    and 'presentDevicePolicy = "keep";' in CONFIG
+    and 'default = "audit";' in HOST_SETTINGS
+    and "audit-safe" in README,
+    "USBGuard must stay in the audit-safe allow/keep mode with the README enforcement roadmap",
+)
+CACHE_WORKFLOW = (ROOT / ".github/workflows/cache.yml").read_text(encoding="utf-8")
+MAIN_KERNEL_CACHE_WORKFLOW = (ROOT / ".github/workflows/cache-main-kernel.yml").read_text(encoding="utf-8")
+CACHE_URL = "https://kumutuk-nixos-hyprland-vfio.cachix.org"
+CACHE_KEY = (
+    "kumutuk-nixos-hyprland-vfio.cachix.org-1:"
+    "wgWsd619A9+2Mj+iEDABPbnIB1YqJnVJWt2D7Bv9JTQ="
+)
+cache_doc_requirements = [
+    ("README maintainer-cache heading", "Maintainer binary cache (Cachix) activation" in README),
+    ("README write-token reference", "CACHIX_AUTH_TOKEN" in README),
+    ("README manual EAC cache workflow", "CachyOS EAC kernel binary cache (manual)" in README),
+    ("publisher cachix-action", "cachix-action" in CACHE_WORKFLOW),
+    ("publisher token secret", "secrets.CACHIX_AUTH_TOKEN" in CACHE_WORKFLOW),
+    ("publisher official-artifact description", "official CachyOS EAC artifacts" in CACHE_WORKFLOW),
+    ("publisher pinned EAC version", "EXPECTED_EAC_VERSION: 7.3.7-2" in CACHE_WORKFLOW),
+    ("publisher pinned EAC kernel filename", "EXPECTED_KERNEL_FILENAME: linux-cachyos-eac-7.3.7-2-x86_64.pkg.tar.zst" in CACHE_WORKFLOW),
+    ("publisher pinned EAC headers filename", "EXPECTED_HEADERS_FILENAME: linux-cachyos-eac-headers-7.3.7-2-x86_64.pkg.tar.zst" in CACHE_WORKFLOW),
+    ("publisher pinned EAC kernel SHA-256", "EXPECTED_KERNEL_HASH: sha256-F0tSYYjsobYz0JxiVoXHLpS7inQElZCSAFJGyK2CUT8=" in CACHE_WORKFLOW),
+    ("publisher pinned EAC headers SHA-256", "EXPECTED_HEADERS_HASH: sha256-KTaJTo9D6PPK6Am0BeDYnh1IfO2i34+rwHSuJUw6U4I=" in CACHE_WORKFLOW),
+    ("publisher upstream CachyOS updater User-Agent", 'user_agent = "https://github.com/xddxdd/nix-cachyos-kernel updater"' in CACHE_WORKFLOW),
+    ("publisher uses official CachyOS archive for pinned EAC kernel/header packages", 'repo_url = "https://archive.cachyos.org/archive/cachyos"' in CACHE_WORKFLOW),
+    ("publisher rejects HTML and validates both Zstandard archives", 'response.headers.get_content_type()' in CACHE_WORKFLOW and '120 * 1024 * 1024' in CACHE_WORKFLOW and '16 * 1024 * 1024' in CACHE_WORKFLOW and '128 * 1024 * 1024' in CACHE_WORKFLOW and 'magic=b' in CACHE_WORKFLOW),
+    ("publisher verifies both detached signatures before comparing hashes", 'gpg --batch --verify "$RUNNER_TEMP/$EXPECTED_KERNEL_FILENAME.sig"' in CACHE_WORKFLOW and 'gpg --batch --verify "$RUNNER_TEMP/$EXPECTED_HEADERS_FILENAME.sig"' in CACHE_WORKFLOW and CACHE_WORKFLOW.index('gpg --batch --verify "$RUNNER_TEMP/$EXPECTED_HEADERS_FILENAME.sig"') < CACHE_WORKFLOW.index('actual_kernel_hash="$(cat "$RUNNER_TEMP/cachyos-eac-kernel.sha256")"')),
+    ("publisher validates authenticated kernel hash", "Authentic CachyOS EAC kernel archive hash differs from the pinned Nix hash" in CACHE_WORKFLOW),
+    ("publisher validates authenticated headers hash", "Authentic CachyOS EAC headers archive hash differs from the pinned Nix hash" in CACHE_WORKFLOW),
+    ("publisher does not depend on mutable CachyOS package database", "cachyos.db" not in CACHE_WORKFLOW),
+    (
+        "read-only EAC verification workflow uses the same pinned header gate",
+        "EXPECTED_EAC_VERSION: 7.3.7-2" in KERNEL_BUILD
+        and "EXPECTED_KERNEL_HASH: sha256-F0tSYYjsobYz0JxiVoXHLpS7inQElZCSAFJGyK2CUT8=" in KERNEL_BUILD
+        and "EXPECTED_HEADERS_HASH: sha256-KTaJTo9D6PPK6Am0BeDYnh1IfO2i34+rwHSuJUw6U4I=" in KERNEL_BUILD
+        and 'user_agent = "https://github.com/xddxdd/nix-cachyos-kernel updater"' in KERNEL_BUILD
+        and 'repo_url = "https://archive.cachyos.org/archive/cachyos"' in KERNEL_BUILD
+        and 'response.headers.get_content_type()' in KERNEL_BUILD
+        and '16 * 1024 * 1024' in KERNEL_BUILD
+        and '128 * 1024 * 1024' in KERNEL_BUILD
+        and "Authentic CachyOS EAC kernel archive hash differs from the pinned Nix hash" in KERNEL_BUILD
+        and "Authentic CachyOS EAC headers archive hash differs from the pinned Nix hash" in KERNEL_BUILD
+        and 'gpg --batch --verify "$RUNNER_TEMP/$EXPECTED_KERNEL_FILENAME.sig"' in KERNEL_BUILD
+        and 'gpg --batch --verify "$RUNNER_TEMP/$EXPECTED_HEADERS_FILENAME.sig"' in KERNEL_BUILD
+        and "gpg --batch --verify" in KERNEL_BUILD
+        and KERNEL_BUILD.index('gpg --batch --verify "$RUNNER_TEMP/$EXPECTED_HEADERS_FILENAME.sig"') < KERNEL_BUILD.index('actual_kernel_hash="$(cat "$RUNNER_TEMP/cachyos-eac-kernel.sha256")"')
+        and "cachyos.db" not in KERNEL_BUILD,
+    ),
+    ("publisher EAC kernel outputs selector", ".#cachyos-eac-kernel^*" in CACHE_WORKFLOW),
+    ("publisher signed bootloader output", ".#cachyos-eac-systemd-boot" in CACHE_WORKFLOW),
+    ("publisher public CA output", ".#cachyos-eac-signing-key" in CACHE_WORKFLOW),
+    ("publisher EAC specialisation version", 'specialisation."eac-cachyos-signed".configuration.boot.kernelPackages.kernel.version' in CACHE_WORKFLOW),
+    ("publisher linux-cachyos-eac name", "linux-cachyos-eac" in CACHE_WORKFLOW),
+    ("publisher systemd-boot EFI filename", "systemd-bootx64.efi" in CACHE_WORKFLOW),
+    ("publisher upstream EFI signature verification", "sbverify --cert" in CACHE_WORKFLOW),
+    ("publisher kernel outputs", "kernel_outputs" in CACHE_WORKFLOW),
+    ("publisher kernel paths are whitespace-separated", "paste -sd ' ' -" in CACHE_WORKFLOW and "kernel_outputs=%s\\n" in CACHE_WORKFLOW and "kernel_outputs<<EOF" not in CACHE_WORKFLOW),
+    (
+        "publisher verifies every EAC path after Cachix post-push",
+        "verify-cache:" in CACHE_WORKFLOW
+        and "needs: push-kernel" in CACHE_WORKFLOW
+        and "KERNEL_OUTPUTS: ${{ needs.push-kernel.outputs.kernel_outputs }}" in CACHE_WORKFLOW
+        and "nix path-info --store" in CACHE_WORKFLOW,
+    ),
+    ("publisher pathsToPush", "pathsToPush" in CACHE_WORKFLOW),
+    ("verification workflow read-only Cachix", "Cachix EAC cache (read-only)" in KERNEL_BUILD),
+    ("README EAC_KERNEL command", "EAC_KERNEL" in README),
+    ("README EAC_BOOT command", "EAC_BOOT" in README),
+    ("README EAC_CA command", "EAC_CA" in README),
+    ("README EAC specialisation", 'specialisation."eac-cachyos-signed"' in README),
+    ("Cachix guide EAC package", "linux-cachyos-eac" in CACHE_GUIDE),
+    ("Cachix guide daily kernel", "daily kernel" in CACHE_GUIDE),
+    ("Cachix guide primary/default kernel", "primary/default kernel" in CACHE_GUIDE),
+    ("Cachix guide EAC version", "7.3.7-2" in CACHE_GUIDE),
+    ("Cachix guide EFI signature verification", "sbverify --cert" in CACHE_GUIDE),
+    ("Cachix guide documents separate main-kernel publisher", "CachyOS main kernel binary cache (manual)" in CACHE_GUIDE and "cache-main-kernel.yml" in CACHE_GUIDE),
+    ("Cachix guide documents the EAC-only publisher boundary", "build or publish the primary daily kernel" in CACHE_GUIDE),
+    ("Cachix store-path signature explanation", "Cachix signatures authenticate Nix store paths only" in CACHE_GUIDE),
+    ("README read-only Nix build command", "nix build --no-link --print-out-paths" in README),
+    ("publisher Cachix URL", CACHE_URL in CACHE_WORKFLOW),
+    ("publisher Cachix store signing key", CACHE_KEY in CACHE_WORKFLOW),
+    ("main-kernel publisher workflow is manual", "workflow_dispatch:" in MAIN_KERNEL_CACHE_WORKFLOW),
+    ("main-kernel publisher uses the default kernel output", ".#cachyos-main-kernel" in MAIN_KERNEL_CACHE_WORKFLOW and ".#cachyos-main-kernel^*" in MAIN_KERNEL_CACHE_WORKFLOW),
+    ("main-kernel publisher falls back to local builds for cache misses", MAIN_KERNEL_CACHE_WORKFLOW.count("nix --accept-flake-config build --fallback") == 2),
+    ("main-kernel publisher accepts configured Cachix substituters", MAIN_KERNEL_CACHE_WORKFLOW.count("--accept-flake-config") == 6),
+    ("main-kernel alias directly tracks the NixOS-selected kernel", "self," in FLAKE and "cachyos-main-kernel = self.nixosConfigurations.nixos.config.boot.kernelPackages.kernel;" in FLAKE),
+    ("main-kernel publisher proves it matches the evaluated default derivation", "cache_drv" in MAIN_KERNEL_CACHE_WORKFLOW and "selected_drv" in MAIN_KERNEL_CACHE_WORKFLOW and 'if [[ "$cache_drv" != "$selected_drv" ]]' in MAIN_KERNEL_CACHE_WORKFLOW),
+    ("main-kernel publisher pins the expected profile identity", "linux-cachyos-rt-bore-lto-scx-test" in MAIN_KERNEL_CACHE_WORKFLOW),
+    ("main-kernel publisher checks all three kernel outputs", '"${#kernel_output_paths[@]}" -ne 3' in MAIN_KERNEL_CACHE_WORKFLOW and "paste -sd ' ' -" in MAIN_KERNEL_CACHE_WORKFLOW),
+    ("main-kernel publisher excludes EAC and firmware artifacts", "cachyos-eac" not in MAIN_KERNEL_CACHE_WORKFLOW and "systemd-boot" not in MAIN_KERNEL_CACHE_WORKFLOW and "sbverify" not in MAIN_KERNEL_CACHE_WORKFLOW),
+    ("main-kernel publisher excludes full system build", "config.system.build.toplevel" not in MAIN_KERNEL_CACHE_WORKFLOW),
+    ("main-kernel publisher uses the configured Cachix token", "secrets.CACHIX_AUTH_TOKEN" in MAIN_KERNEL_CACHE_WORKFLOW and "cachix-action" in MAIN_KERNEL_CACHE_WORKFLOW),
+    ("main-kernel publisher verifies paths after the Cachix post-push", "verify-cache:" in MAIN_KERNEL_CACHE_WORKFLOW and "needs: push-kernel" in MAIN_KERNEL_CACHE_WORKFLOW and "nix path-info --store" in MAIN_KERNEL_CACHE_WORKFLOW),
+    ("main-kernel publisher protects flake.lock", "git diff --quiet -- nixos/flake.lock" in MAIN_KERNEL_CACHE_WORKFLOW),
+    ("publisher manual workflow label", "CachyOS EAC kernel binary cache (manual)" in CACHE_WORKFLOW),
+    ("publisher excludes full system toplevel", "config.system.build.toplevel" not in CACHE_WORKFLOW),
+    ("publisher excludes LSFG-VK", "lsfg-vk-v2" not in CACHE_WORKFLOW),
+    ("publisher excludes MAKO", "mako-renderer" not in CACHE_WORKFLOW),
+    ("changelog kernel-only publisher scope", "Cachix kernel-only push re-scope" in CHANGELOG),
+    ("changelog cache activation", "Cachix kernel cache activated" in CHANGELOG),
+    ("README Cachix URL", CACHE_URL in README),
+    ("Flake Cachix URL", CACHE_URL in FLAKE),
+    ("NixOS daemon Cachix URL", CACHE_URL in CONFIG),
+    ("README daemon-owned trusted-public-keys", "trusted-public-keys" in README),
+    ("Flake does not own Cachix signing trust", CACHE_KEY not in FLAKE),
+    ("Flake does not set restricted extra-trusted-public-keys", "extra-trusted-public-keys" not in FLAKE),
+    ("NixOS daemon owns Cachix signing key", CACHE_KEY in CONFIG),
+    ("verification workflow Cachix URL", CACHE_URL in KERNEL_BUILD),
+    ("verification workflow Cachix signing key", CACHE_KEY in KERNEL_BUILD),
+    ("full-system workflow Cachix URL", CACHE_URL in FULL_SYSTEM_WORKFLOW),
+    ("full-system workflow Cachix signing key", CACHE_KEY in FULL_SYSTEM_WORKFLOW),
+    ("verification workflow exact read-only cache label", "Cachix EAC cache (read-only)" in KERNEL_BUILD),
+    ("full-system workflow read-only main-kernel cache consumption", "Consume the project's Cachix main-kernel cache (read-only)" in FULL_SYSTEM_WORKFLOW and "cache-main-kernel.yml" in FULL_SYSTEM_WORKFLOW),
+    ("changelog read-only CI cache note", "CI read-only kernel cache consumption" in CHANGELOG),
+]
+cache_doc_failures = [name for name, passed in cache_doc_requirements if not passed]
+if cache_doc_failures:
+    print(
+        "DEBUG: failed Cachix/EAC documentation conditions: "
+        + "; ".join(cache_doc_failures),
+        file=sys.stderr,
+    )
+require(
+    not cache_doc_failures,
+    "the README and Cachix guide must describe official prebuilt EAC binaries, verify upstream EFI signatures before publishing, exclude the daily kernel, and preserve daemon-owned Cachix trust plus read-only CI consumption",
+)
+
+kernel_summary = next(
+    (line for line in README.splitlines() if line.startswith("| Kernel |")),
+    "",
+)
+validation_cache_note = next(
+    (
+        line
+        for line in README.splitlines()
+        if "Main RT-Bore-LTO kernel, official CachyOS EAC binary selection, and active Flake lock" in line
+    ),
+    "",
+)
+require(
+    "linux-cachyos-rt-bore-lto-scx-test" in kernel_summary
+    and "NR_CPUS=128" in kernel_summary
+    and "primary/default kernel" in kernel_summary
+    and "eac-cachyos-signed" in kernel_summary
+    and "Bpfland 1.1.5" in validation_cache_note
+    and "retried" in validation_cache_note
+    and "official upstream prebuilt" in validation_cache_note
+    and "Secure Boot key enrollment" in validation_cache_note,
+    "README kernel summary and current validation note must identify the boot-tested primary kernel and distinguish its host smoke test from the still-pending EAC build/cache",
+)
+require(
+    "### Windows 11 template and Windows VirtIOFS shares" in README
+    and "Windows 11 template" in INSTALLATION
+    and "win11.qcow2" in INSTALLATION
+    and "Windows 11 template" in GAMING_DOC
+    and "baf3246e-2397-416f-836c-6c34dd219060" in UUID_DOC,
+    "README, INSTALLATION, GAMING, and the UUID document must cover the Windows 11 template",
+)
+require(
+    "### Windows 11 template, virtiofs share, and USBGuard wave — 2026-11-24" in CHANGELOG,
+    "the 2026-11-24 fourth feature wave must stay recorded in the Unreleased changelog",
+)
+
+home_packages_match = re.search(
+    r"(?ms)^  home\.packages = with pkgs; \[(.*?)^  \];",
+    HOME_NIX,
+)
+require(
+    home_packages_match is not None
+    and re.search(r"(?m)^\s*eza\s*$", home_packages_match.group(1)) is None
+    and re.search(r"(?m)^    eza = \{\s*\n      enable = true;", HOME_NIX) is not None,
+    "eza must be owned by programs.eza.enable and must not be repeated in home.packages",
+)
+require(
+    "fzf, git, and Kitty intentionally remain available in the system profile too" in HOME_NIX,
+    "the system-profile fzf/git/Kitty entries must remain explicitly intentional",
+)
+require(
+    "records for audits 1–4 are not retained" in CHANGELOG
+    and "intentionally unnumbered" in CHANGELOG,
+    "CHANGELOG must explain the retained audit-numbering gap and unnumbered 3 November cross-check",
+)
+
+require("docs/OPTISCALER.md" in README and "OptiScaler" in README, "README must link the optional OptiScaler Proton guide")
+require("docs/OPTISCALER.md" in INSTALLATION, "installation guide must point to the optional per-game OptiScaler instructions")
+require("OptiScaler v0.9.4" in OPTISCALER_DOC and "575cb4df866116093df75af607e37fd70e10f5163e0f23fd5c804142e80ef0ad" in OPTISCALER_DOC, "OptiScaler guide must pin the official stable release asset and SHA-256")
+require('WINEDLLOVERRIDES="dxgi=n,b" %command%' in OPTISCALER_DOC, "OptiScaler guide must include the official Proton DXGI override")
+require("RX 6700 XT" in OPTISCALER_DOC and "RDNA2" in OPTISCALER_DOC and "FSR 4.1.1" in OPTISCALER_DOC, "OptiScaler guide must explain the target GPU FSR 4.1.1 limitation")
+require("anti-cheat" in OPTISCALER_DOC.lower() and "do not use" in OPTISCALER_DOC.lower(), "OptiScaler guide must retain the upstream anti-cheat warning")
+require("LSFG-VK" in OPTISCALER_DOC and "simultaneously" in OPTISCALER_DOC.lower(), "OptiScaler guide must warn against stacking frame-generation paths")
+require("OptiScaler" not in CONFIG and "OptiScaler" not in HOME_NIX, "OptiScaler must remain an optional game-local tool, not a global NixOS/Home Manager injection")
+require("docs/OPTISCALER-MANAGER.md" in README and "OptiScaler Manager" in README, "README must link the optional OptiScaler manager guide")
+require("docs/OPTISCALER-MANAGER.md" in INSTALLATION and "scripts/optiscaler_manager.py" in OPTISCALER_MANAGER_DOC, "installation and manager guides must point to the optional helper")
+require("scripts/optiscaler_manager.py" in OPTISCALER_MANAGER_DOC and "scripts/test-optiscaler-manager.py" in OPTISCALER_MANAGER_DOC, "manager guide must document the helper and its offline test")
+require("releases/latest" in OPTISCALER_MANAGER_SCRIPT and "prerelease" in OPTISCALER_MANAGER_SCRIPT.lower() and "draft" in OPTISCALER_MANAGER_SCRIPT.lower(), "OptiScaler manager must query only the official stable-release endpoint")
+require("PINNED_SHA256" in OPTISCALER_MANAGER_SCRIPT and "575cb4df866116093df75af607e37fd70e10f5163e0f23fd5c804142e80ef0ad" in OPTISCALER_MANAGER_SCRIPT, "OptiScaler manager must retain the pinned v0.9.4 SHA-256")
+require("validate_archive_member" in OPTISCALER_MANAGER_SCRIPT and "MAX_EXTRACTED_BYTES" in OPTISCALER_MANAGER_SCRIPT and "total_size" in OPTISCALER_MANAGER_SCRIPT, "OptiScaler manager must validate archive paths and preflight the extracted-size limit")
+require("require_regular_backup" in OPTISCALER_MANAGER_SCRIPT and "safe_backup_path" in OPTISCALER_MANAGER_SCRIPT, "OptiScaler manager must validate backup files and reject unsafe backup paths before mutation")
+require("def game_operation_lock" in OPTISCALER_MANAGER_SCRIPT and "fcntl.flock" in OPTISCALER_MANAGER_SCRIPT and "LOCK_EX | fcntl.LOCK_NB" in OPTISCALER_MANAGER_SCRIPT, "OptiScaler must use a fail-fast per-game file lock")
+for command_name in ("command_install", "command_status", "command_rollback", "command_remove"):
+    command_match = re.search(rf"(?ms)^def {command_name}\(.*?(?=^def |\Z)", OPTISCALER_MANAGER_SCRIPT)
+    require(command_match is not None and "with game_operation_lock(game_dir):" in command_match.group(0),
+            f"OptiScaler {command_name} must hold the per-game operation lock")
+require("Could not preserve original game-file backup" in OPTISCALER_MANAGER_SCRIPT and
+        OPTISCALER_MANAGER_SCRIPT.index("Could not preserve original game-file backup") <
+        OPTISCALER_MANAGER_SCRIPT.index('old_rollback = backup_dir / ".rollback-previous"'),
+        "OptiScaler must finish original-file backups before rotating the previous rollback")
+require("automatic restoration was " in OPTISCALER_MANAGER_SCRIPT and "incomplete" in OPTISCALER_MANAGER_SCRIPT and "remove-transaction-" in OPTISCALER_MANAGER_SCRIPT, "OptiScaler manager must retain recovery data and roll back partial install/removal failures")
+require("--confirm-offline-singleplayer" in OPTISCALER_MANAGER_SCRIPT and "Type INSTALL" in OPTISCALER_MANAGER_SCRIPT, "OptiScaler manager must require explicit offline-game and interactive install confirmation")
+require("--replace-existing" in OPTISCALER_MANAGER_SCRIPT and "rollback_available" in OPTISCALER_MANAGER_SCRIPT and "remove_installation" in OPTISCALER_MANAGER_SCRIPT, "OptiScaler manager must require explicit conflict replacement and provide rollback/removal")
+require("scripts/test-optiscaler-manager.py" in CONTRIBUTING and "scripts/test-optiscaler-manager.py" in CHECK_WORKFLOW, "OptiScaler manager regression tests must be documented and run in normal CI")
+require("python3 scripts/test-optiscaler-manager.py" in README, "README full validation sequence must run the OptiScaler manager regression suite")
+require("independent, nonofficial third-party helper" in OPTISCALER_DOC and "not developed by or affiliated with OptiScaler upstream" in OPTISCALER_DOC, "OptiScaler guide must identify the repository manager as independent and nonofficial")
+require("symbolic links, hard links, reparse points" in OPTISCALER_MANAGER_DOC and "Unix special files" in OPTISCALER_MANAGER_DOC and "state JSON root" in OPTISCALER_MANAGER_DOC, "manager guide must document pre-extraction member types and state validation")
+require("def parse_archive_listing" in OPTISCALER_MANAGER_SCRIPT and '"Symbolic Link"' in OPTISCALER_MANAGER_SCRIPT and '"Hard Link"' in OPTISCALER_MANAGER_SCRIPT and '"Reparse Point"' in OPTISCALER_MANAGER_SCRIPT and "def validate_state_document" in OPTISCALER_MANAGER_SCRIPT, "manager must preflight archive links and validate state")
+require(
+    "tempfile.NamedTemporaryFile" in OPTISCALER_MANAGER_SCRIPT
+    and "dir=destination_dir" in OPTISCALER_MANAGER_SCRIPT
+    and "os.replace(partial, destination)" in OPTISCALER_MANAGER_SCRIPT
+    and "test_concurrent_release_downloads_use_distinct_temporary_files" in OPTISCALER_MANAGER_TEST,
+    "OptiScaler downloads must use per-transfer cache temp files and a concurrent regression test",
+)
+require(all(name in OPTISCALER_MANAGER_TEST for name in ("test_archive_links_and_special_files_are_rejected_before_extraction", "test_load_state_rejects_non_object_json_roots", "test_load_state_validates_nested_schema_paths_hashes_and_flags")), "manager tests must cover archive entry types and malformed state JSON")
+require("def pci_class_code" in VM_XML_SYNC and "lspci" in VM_XML_SYNC and '"0300", "0302", "0380"' in VM_XML_SYNC and '"0401", "0403"' in VM_XML_SYNC and "same PCI domain:bus:slot" in VM_XML_SYNC, "manual VM XML sync must verify PCI classes and same-slot pairing")
+require('cat > "$MOCK_BIN/lspci"' in MANUAL_VM_BOOTSTRAP_TEST and "class=0300" in MANUAL_VM_BOOTSTRAP_TEST and "class=0403" in MANUAL_VM_BOOTSTRAP_TEST, "manual VM bootstrap regression must mock lspci after the sync helper gained PCI-class checks")
+require("different physical slots" in VM_XML_SYNC_TEST and "gpu_class=gpu_class" in VM_XML_SYNC_TEST and "audio_class=audio_class" in VM_XML_SYNC_TEST, "VM XML sync tests must reject wrong PCI classes and different slots")
+require("scripts/sync-vm-xml.py" in RELEASING and "scripts/test-vm-xml-sync.py" in RELEASING and "scripts/sync-vm-xml.py" in RELEASE_WORKFLOW and "scripts/test-vm-xml-sync.py" in RELEASE_WORKFLOW, "release policy must document the out-of-flake VM XML sync helper and test allowlist")
+manual_attestation_input = RELEASE_WORKFLOW.partition("      target_host_validated:")[2].partition("\npermissions:")[0]
+release_guard = RELEASE_WORKFLOW.partition("- name: Require successful CI and a current-enough full-system build")[2].partition("- name: Find previous version tag")[0]
+require(
+    "target_host_validated:" in RELEASE_WORKFLOW
+    and "type: boolean" in manual_attestation_input
+    and "default: false" in manual_attestation_input
+    and "TARGET_HOST_VALIDATED: ${{ inputs.target_host_validated }}" in RELEASE_WORKFLOW
+    and "GITHUB_REF" in release_guard
+    and '"refs/heads/main"' in release_guard
+    and 'TARGET_HOST_VALIDATED" == "true"' in release_guard
+    and "manual target-host validation attestation" in release_guard
+    and "including install.sh when changed" in manual_attestation_input
+    and "including an `install.sh` change" in RELEASING
+    and "non-allowlisted post-build changed-path" in RELEASING
+    and release_guard.index("--workflow check.yml") < release_guard.index('if [[ -z "$build_sha" ]]')
+    and release_guard.index('if [[ -z "$build_sha" ]]') < release_guard.index("manual_host_attestation=0")
+    and "target_host_validated" in RELEASING
+    and "Tag-triggered releases cannot" in RELEASING,
+    "manual target-host attestation must be explicit, main-only, and must not bypass exact CI or the successful ancestor build baseline",
+)
+vm_xml_input = RELEASE_WORKFLOW.partition("      vm_xml_validated:")[2].partition("\n\npermissions:")[0]
+vm_xml_guard = RELEASE_WORKFLOW.partition("- name: Require separate VM XML validation when the template changed")[2].partition("- name: Generate release notes with git-cliff")[0]
+require(
+    "vm_xml_validated:" in RELEASE_WORKFLOW
+    and "default: false" in vm_xml_input
+    and "VM_XML_VALIDATED: ${{ inputs.vm_xml_validated }}" in vm_xml_guard
+    and "PREVIOUS_TAG: ${{ steps.previous.outputs.tag }}" in vm_xml_guard
+    and 'git diff --quiet "$PREVIOUS_TAG" "$GITHUB_SHA" -- vm-xml' in vm_xml_guard
+    and 'GITHUB_EVENT_NAME" != "workflow_dispatch"' in vm_xml_guard
+    and 'GITHUB_REF" != "refs/heads/main"' in vm_xml_guard
+    and 'VM_XML_VALIDATED" != "true"' in vm_xml_guard
+    and "Tag-triggered releases cannot use this exception" in RELEASING
+    and "vm_xml_validated=true" in RELEASING
+    and "vm-xml/win10.xml" not in documented_release_paths
+    and "vm-xml/win11.xml" not in documented_release_paths,
+    "VM XML changes must require a separate manual-main attestation and remain outside the ancestor-build allowlist",
+)
+require(
+    "B5 exact-CI finding is resolved" in CHANGELOG
+    and "Normal CI #1609" in CHANGELOG
+    and "Normal CI #1619" in CHANGELOG
+    and "Normal CI #1643" in CHANGELOG
+    and "Full-system Build #21" in CHANGELOG
+    and "45 commits and 23 changed paths" in CHANGELOG,
+    "current-source release/CI records and the corrected Build #20 scope must remain documented",
+)
+require(
+    "docs/BTRFS-AND-KERNEL-MANAGEMENT.md" in README
+    and "docs/BTRFS-AND-KERNEL-MANAGEMENT.md" in RELEASING
+    and "docs/BTRFS-AND-KERNEL-MANAGEMENT.md" in RELEASE_WORKFLOW
+    and "docs/BTRFS-AND-KERNEL-MANAGEMENT.md" in verification_metadata_paths
+    and "docs/CACHIX-BINARY-CACHE.md" in README
+    and "docs/CACHIX-BINARY-CACHE.md" in RELEASING
+    and "docs/CACHIX-BINARY-CACHE.md" in RELEASE_WORKFLOW
+    and "docs/CACHIX-BINARY-CACHE.md" in verification_metadata_paths
+    and "docs/EAC-RT-BORE-LTO.md" in README
+    and "docs/EAC-RT-BORE-LTO.md" in RELEASING
+    and "docs/EAC-RT-BORE-LTO.md" in RELEASE_WORKFLOW
+    and "docs/EAC-RT-BORE-LTO.md" in verification_metadata_paths,
+    "Btrfs/kernel, Cachix, and EAC guides must be reflected in README and both matching documentation-only allowlists",
+)
+require(
+    "nixosKernelManager = pkgs.callPackage ../../kernel-manager.nix { };" in HOME_NIX
+    and 'xdg.desktopEntries."nixos-kernel-manager"' in HOME_NIX
+    and 'icon = "nixos-kernel-manager";' in HOME_NIX,
+    "Home Manager must install the native Qt Kernel Manager and expose its desktop entry",
+)
+
+require(
+    'specialisation."eac-cachyos-signed".configuration' in FLAKE
+    and 'cachyosEacPackages = cachyosPkgs.callPackage "${cachyos-kernel}/eac/default.nix" {' in FLAKE
+    and 'cachyosEacVersion = "7.3.7-2";' in FLAKE
+    and 'cachyosEacKernelHash = "sha256-F0tSYYjsobYz0JxiVoXHLpS7inQElZCSAFJGyK2CUT8=";' in FLAKE
+    and 'cachyosEacHeadersHash = "sha256-KTaJTo9D6PPK6Am0BeDYnh1IfO2i34+rwHSuJUw6U4I=";' in FLAKE
+    and 'cachyosEacLib =' in FLAKE
+    and 'sourceVersions."linux-cachyos-eac"' in FLAKE
+    and 'sourceVersions."linux-cachyos-eac-headers"' in FLAKE
+    and 'cachyosEacKernelPackages = cachyosEacPackages.linuxPackages-cachyos-eac;' in FLAKE
+    and 'boot.kernelPackages = lib.mkForce cachyosEacKernelPackages;' in FLAKE
+    and 'boot.kernelPatches = lib.mkForce [ ];' in FLAKE
+    and 'systemd-boot-cachyos-signed' in FLAKE
+    and 'cachyos-eac-signing-key' in FLAKE
+    and 'boot.loader.systemd-boot.extraInstallCommands' in FLAKE
+    and 'EFI/systemd/systemd-bootx64.efi' in FLAKE
+    and 'EFI/BOOT/BOOTX64.EFI' in FLAKE
+    and 'system.activationScripts.cachyosEacSbctlCustomCA' in FLAKE
+    and '/var/lib/sbctl/keys/custom/db/cachyos-eac-ca.der' in FLAKE
+    and 'install" -D -m 0644' in FLAKE
+    and 'ln" -sfn' not in FLAKE
+    and 'sbctl" sign "$kernel_image"' in FLAKE
+    and 'sbverify" --cert "$db_cert" "$kernel_image"' in FLAKE
+    and 'sbverify" --cert "$eac_ca_pem" "$signed_loader"' in FLAKE
+    and 'sbverify" --cert "$eac_ca_pem" "$kernel_image"' in FLAKE
+    and 'if [[ "$kernel_image" == *-eac-* ]]' in FLAKE
+    and 'nix_bin="${config.nix.package}/bin/nix"' in FLAKE
+    and 'flake_source="${self.outPath}"' in FLAKE
+    and '"$nix_bin" build --no-link --no-update-lock-file --print-out-paths' in FLAKE
+    and '"$flake_source#nixosConfigurations.nixos.config.system.build.uki"' in FLAKE
+    and 'eac_toplevel_store="$("$nix_bin" build --no-link --no-update-lock-file --print-out-paths' in FLAKE
+    and 'configuration.system.build.toplevel' in FLAKE
+    and 'eac_kernel_source="$eac_toplevel_store/kernel"' in FLAKE
+    and 'eac_initrd_source="$eac_toplevel_store/initrd"' in FLAKE
+    and 'eac_kernel_params="$("${pkgs.coreutils}/bin/cat" "$eac_toplevel_store/kernel-params")"' in FLAKE
+    and '${config.system.build.uki}' not in FLAKE
+    and 'eac_uki_store' not in FLAKE
+    and 'eac_uki_source' not in FLAKE
+    and 'daily_uki_source="$daily_uki_store/${config.system.boot.loader.ukiFile}"' in FLAKE
+    and 'eac_kernel_name="nixos-cachyos-eac-${cachyosEacVersion}-vmlinuz"' in FLAKE
+    and 'eac_initrd_name="nixos-cachyos-eac-${cachyosEacVersion}-initrd"' in FLAKE
+    and 'eac_entry_target="$esp/loader/entries/nixos-cachyos-eac.conf"' in FLAKE
+    and 'cleanup_eac_bootstrap()' in FLAKE
+    and 'if [[ ! -s "$eac_entry_tmp" ]]' in FLAKE
+    and 'EAC Type #1 entry failed validation' in FLAKE
+    and 'grep" -Fq intel_iommu=on "$eac_entry_tmp"' in FLAKE
+    and 'sbverify" --cert "$eac_ca_pem" "$eac_kernel_source"' in FLAKE
+    and 'sbverify" --cert "$eac_ca_pem" "$eac_kernel_target"' in FLAKE
+    and 'sbctl" sign --save "$daily_uki_target"' in FLAKE
+    and 'sbctl" sign --save "$eac_kernel_target"' not in FLAKE
+    and 'sbctl" remove-file "$tracked_file"' in FLAKE
+    and 'boot.initrd.secrets == { };' in FLAKE
+    and 'bootctl" --esp-path="$esp" set-default "$daily_uki_name"' in FLAKE
+    and "EAC kernel/initrd copies owned by this integration" in EAC_KERNEL_GUIDE
+    and 'EFI/Linux/nixos-cachyos-scx-test-' in EAC_KERNEL_GUIDE
+    and 'EFI/Linux/nixos-cachyos-eac-' in EAC_KERNEL_GUIDE
+    and 'Measured UKI: yes' in EAC_KERNEL_GUIDE
+    and 'Measured OS: yes' in EAC_KERNEL_GUIDE
+    and 'daily SCX UKI was separately' in EAC_KERNEL_GUIDE
+    and 'confirmed to boot correctly' in EAC_KERNEL_GUIDE
+    and 'CachyOS EAC CA' in EAC_KERNEL_GUIDE
+    and 'NixOS Type #1 generation' in EAC_KERNEL_GUIDE
+    and 'recovery choices' in EAC_KERNEL_GUIDE
+    and 'direct Type #1 systemd-boot entry' in README
+    and 'Fortnite launched successfully on the reference host on 2026-12-05' in README
+    and 'EAC selection is one-shot' in README
+    and 'EFI/cachyos-eac/systemd-bootx64.efi' not in FLAKE
+    and '"module.sig_enforce=1"' in FLAKE
+    and '"lockdown=integrity"' in FLAKE
+    and '"lsm=landlock,lockdown,yama,integrity,bpf"' in FLAKE
+    and FLAKE.count('"intel_iommu=on"') == 2
+    and '`intel_iommu=on`' in EAC_KERNEL_GUIDE
+    and "both AMD and Intel hosts" in EAC_KERNEL_GUIDE
+    and "Boot selection and daily-default behavior" in EAC_KERNEL_GUIDE
+    and "sudo bootctl set-oneshot nixos-cachyos-eac.conf" in EAC_KERNEL_GUIDE
+    and "The one-shot selection is consumed by the next boot" in EAC_KERNEL_GUIDE
+    and "Fortnite launched successfully" in EAC_KERNEL_GUIDE
+    and "generation-specific Type #1" in EAC_KERNEL_GUIDE
+    and "entry created by the current post-install hook" in EAC_KERNEL_GUIDE
+    and 'rtBoreLtoV3EacKernelFor' not in FLAKE
+    and 'eacKernelStructuredExtraConfig' not in FLAKE
+    and "docs/EAC-RT-BORE-LTO.md" in README
+    and 'specialisation."eac-cachyos-signed"' in KERNEL_BUILD
+    and 'specialisation."eac-cachyos-signed"' in CACHE_WORKFLOW
+    and 'specialisation."eac-rt-bore-lto"' not in KERNEL_BUILD
+    and 'specialisation."eac-rt-bore-lto"' not in CACHE_WORKFLOW
+    and ".#cachyos-eac-kernel^*" in KERNEL_BUILD
+    and ".#cachyos-eac-systemd-boot" in KERNEL_BUILD
+    and "sbverify --cert" in KERNEL_BUILD
+    and "sbverify --cert" in CACHE_WORKFLOW
+    and "Verify the official CachyOS EAC kernel and headers package signatures" in CACHE_WORKFLOW
+    and "Verify the official CachyOS EAC kernel and headers package signatures" in KERNEL_BUILD
+    and "EXPECTED_EAC_VERSION: 7.3.7-2" in CACHE_WORKFLOW
+    and "EXPECTED_EAC_VERSION: 7.3.7-2" in KERNEL_BUILD
+    and "Authentic CachyOS EAC kernel archive hash differs from the pinned Nix hash" in CACHE_WORKFLOW
+    and "Authentic CachyOS EAC headers archive hash differs from the pinned Nix hash" in CACHE_WORKFLOW
+        and "Authentic CachyOS EAC kernel archive hash differs from the pinned Nix hash" in KERNEL_BUILD
+    and "Authentic CachyOS EAC headers archive hash differs from the pinned Nix hash" in KERNEL_BUILD
+        and 'gpg --batch --verify "$RUNNER_TEMP/$EXPECTED_KERNEL_FILENAME.sig"' in KERNEL_BUILD
+        and 'gpg --batch --verify "$RUNNER_TEMP/$EXPECTED_HEADERS_FILENAME.sig"' in KERNEL_BUILD
+    and CACHE_WORKFLOW.index('gpg --batch --verify "$RUNNER_TEMP/$EXPECTED_HEADERS_FILENAME.sig"') < CACHE_WORKFLOW.index('actual_kernel_hash="$(cat "$RUNNER_TEMP/cachyos-eac-kernel.sha256")"')
+        and KERNEL_BUILD.index('gpg --batch --verify "$RUNNER_TEMP/$EXPECTED_HEADERS_FILENAME.sig"') < KERNEL_BUILD.index('actual_kernel_hash="$(cat "$RUNNER_TEMP/cachyos-eac-kernel.sha256")"')
+    and "cachyos.db" not in CACHE_WORKFLOW
+    and "cachyos.db" not in KERNEL_BUILD
+    and 'cachyosEacMirrorRepo = "https://cdn77.cachyos.org/repo/x86_64/cachyos/"' in FLAKE
+    and 'cachyosEacArchiveRepo = "https://archive.cachyos.org/archive/cachyos/"' in FLAKE
+    and 'url = "${cachyosEacArchiveRepo}linux-cachyos-eac-${cachyosEacVersion}-x86_64.pkg.tar.zst";' in FLAKE
+    and 'url = "${cachyosEacArchiveRepo}linux-cachyos-eac-headers-${cachyosEacVersion}-x86_64.pkg.tar.zst";' in FLAKE
+    and "if args ? urls then" in FLAKE
+    and "urls = map mapCachyosEacUrl args.urls;" in FLAKE
+    and "else if args ? url then" in FLAKE
+    and "url = mapCachyosEacUrl args.url;" in FLAKE
+    and 'CACHYOS_PACKAGE_SIGNING_FINGERPRINT: 882DCFE48E2051D48E2562ABF3B607488DB35A47' in CACHE_WORKFLOW
+    and 'CACHYOS_PACKAGE_SIGNING_FINGERPRINT: 882DCFE48E2051D48E2562ABF3B607488DB35A47' in KERNEL_BUILD
+    and "gpg --batch --verify" in CACHE_WORKFLOW
+    and "gpg --batch --verify" in KERNEL_BUILD
+    and "CachyOS EAC CA" in EAC_KERNEL_GUIDE
+    and "7.3.7-2" in EAC_KERNEL_GUIDE
+    and "Do not enable Secure Boot" in EAC_KERNEL_GUIDE
+    and "sbctl enroll-keys --microsoft --custom" in EAC_KERNEL_GUIDE
+    and "ASUS-specific rule" in EAC_KERNEL_GUIDE
+    and "EFI/BOOT/BOOTX64.EFI" in EAC_KERNEL_GUIDE
+    and "sign/re-sign either binary" in EAC_KERNEL_GUIDE
+    and "does not compile a custom EAC kernel" in EAC_KERNEL_GUIDE
+    and "does not enroll" in EAC_KERNEL_GUIDE
+    and "linux-cachyos-rt-bore-lto-scx-test" in EAC_KERNEL_GUIDE
+    and "build or publish the primary daily kernel" in CACHE_GUIDE
+    and "Cachix signatures authenticate Nix store paths only" in CACHE_GUIDE,
+    "the EAC profile must use the official pinned CachyOS signed kernel/bootloader/CA artifacts, install the signed loader at the standard paths, sign normal kernels with the local DB key, preserve the EAC signature, and keep firmware enrollment as an explicit host-side step",
+)
+
+require(
+    "Optional Secure Boot and EAC direct-kernel boot" in INSTALLATION
+    and "the host does not yet have its own sbctl DB key pair" in INSTALLATION
+    and "skips the daily UKI and EAC" in INSTALLATION
+    and "BACKUP_MOUNT" in INSTALLATION
+    and "PK`, `KEK`, `db`, and `dbx`" in INSTALLATION
+    and "sudo sbctl create-keys" in INSTALLATION
+    and "sudo sbctl enroll-keys --microsoft --custom" in INSTALLATION
+    and "--firmware-builtin" in INSTALLATION
+    and "bootctl set-oneshot nixos-cachyos-eac.conf" in INSTALLATION
+    and "nixos-cachyos-scx-test-*.efi" in INSTALLATION
+    and "nixos-cachyos-eac-7.3.7-2-vmlinuz" in INSTALLATION
+    and "Type #1 entry" in INSTALLATION
+    and "boot.initrd.secrets" in INSTALLATION
+    and "Measured OS: yes" in INSTALLATION
+    and "The one-shot selection is consumed by that boot" in INSTALLATION
+    and "both `iommu.passthrough=0` and `intel_iommu=on`" in INSTALLATION
+    and "generation-specific `(eac-cachyos-signed)` Type #1 entry" in INSTALLATION
+    and "Fortnite launched successfully" in INSTALLATION
+    and "do not restore factory keys" in INSTALLATION.lower()
+    and "Optional Secure Boot on a fresh install" in README
+    and "first boot uses the normal NixOS generation entry" in README,
+    "the clean-install guide must document the two-stage first boot, ESP/UEFI/local-key backups, ASUS-safe enrollment, daily UKI plus direct EAC kernel/initrd install, signature and one-shot boot tests, Secure Boot activation, and recovery",
+)
+
+require(
+    'fallback_loader="$esp/EFI/systemd/systemd-boot-fallbackx64.efi"' in FLAKE
+    and 'sbctl" sign "$fallback_loader"' in FLAKE
+    and 'sbverify" --cert "$db_cert" "$fallback_loader"' in FLAKE
+    and 'sbverify" --cert "$eac_ca_pem" "$fallback_loader"' in FLAKE
+    and "systemd-boot-fallbackx64.efi" in EAC_KERNEL_GUIDE
+    and "previous-loader recovery copy" in EAC_KERNEL_GUIDE
+    and "EFI/BOOT/BOOTX64.EFI" in EAC_KERNEL_GUIDE,
+    "the retained systemd-boot recovery copy must be preserved and locally signed without replacing the CachyOS loader or removable-media fallback",
+)
+
+
+# Audit remediation: keep release history, live lock provenance, and UI labels in sync.
+serpantinum_node_name = root_inputs.get("serpantinum")
+serpantinum_node = lock_nodes.get(serpantinum_node_name, {}) if isinstance(serpantinum_node_name, str) else {}
+serpantinum_inputs = serpantinum_node.get("inputs", {})
+
+
+def locked_input_revision(node_name: object) -> str | None:
+    if not isinstance(node_name, str):
+        return None
+    return lock_nodes.get(node_name, {}).get("locked", {}).get("rev")
+
+
+serpantinum_revisions = {
+    "source": serpantinum_node.get("locked", {}).get("rev"),
+    "nixpkgs": locked_input_revision(serpantinum_inputs.get("nixpkgs")),
+    "ski": locked_input_revision(serpantinum_inputs.get("ski")),
+    "wallpapers": locked_input_revision(serpantinum_inputs.get("serpantinum-wallpapers")),
+}
+require(
+    'serpantinumBasePackage = serpantinum.packages.${system}.default;' in FLAKE
+    and 'cargoHash = "sha256-Pm/Y38SiYvKLRLNJkzmhPFvm+zlK0uRZMvxG+nSIIOs=";' in FLAKE
+    and 'serpantinumPackage = serpantinumBasePackage.override {' in FLAKE
+    and 'inherit serpantinum serpantinumPackage;' in FLAKE
+    and 'serpantinumPackage ? null' in HOME_NIX
+    and 'package = lib.mkIf (serpantinumPackage != null) serpantinumPackage;' in HOME_NIX,
+    "the pinned Serpantinum package must use the verified Gamma vendor hash through Home Manager",
+)
+
+require(
+    all(isinstance(revision, str) and revision in SERPANTINUM_DOC for revision in serpantinum_revisions.values())
+    and all(stale not in SERPANTINUM_DOC for stale in (
+        "39664d3a6e974c60466c3d4b39320ea105cc8d0f",
+        "e713fda5ec9fad59317d86214b1ee646a11896ea",
+        "da86be971132601ab1ac3ea39600fc4c002dac2d",
+    )),
+    "Serpantinum guide must match its source, nested Nixpkgs, Ski, and wallpaper revisions in flake.lock",
+)
+
+require(
+    "rtBoreLtoV3ScxTestKernelPackagesFor config.kumutuk.host.kernelKcfi" in KERNEL_MANAGER_GUI
+    and "rtBoreLtoV3ScxTestKernelPackagesFor" in KERNEL_MANAGER_SCRIPT
+    and "rtBoreLtoV3KernelPackagesFor" not in KERNEL_MANAGER_GUI
+    and "rtBoreLtoV3KernelPackagesFor" not in KERNEL_MANAGER_SCRIPT,
+    "Qt and terminal Kernel Manager profile detection must match the active Flake kernel expression",
+)
+require(
+    "return kDefaultFlake;" in KERNEL_MANAGER_GUI
+    and "NIXOS_CONFIG_FLAKE" not in KERNEL_MANAGER_GUI
+    and 'allowed_flake="/etc/nixos/nixos"' in KERNEL_MANAGER_PACKAGE,
+    "Kernel Manager GUI and privileged Polkit helper must inspect/update the same fixed deployed Flake",
+)
+require(
+    'if [ "$GUEST" = "win11" ]; then' in VFIO_HOOK
+    and "prepare|restore)" in VFIO_HOOK
+    and "Refusing $ACTION for win11" in VFIO_HOOK
+    and "Do not define or start this as a GPU-passthrough VM" in README
+    and "do not define or start this template as a GPU-passthrough VM" in INSTALLATION,
+    "the unbooted Win11 template must remain blocked from the Win10-only VFIO hook and be documented as experimental",
+)
+
+test_files = sorted(path for path in (ROOT / "scripts").glob("test-*") if path.is_file())
+test_files_in_normal_ci = [
+    path for path in test_files
+    if path.relative_to(ROOT).as_posix() in CHECK_WORKFLOW
+]
+require(
+    len(test_files) == 26
+    and len(test_files_in_normal_ci) == len(test_files)
+    and "**63 matching unique literal paths**" in MIGRATION_GUIDE
+    and f"the {len(test_files)} `scripts/test-*` files run by normal" in MIGRATION_GUIDE,
+    "Migration guide must report the 63-path release allowlist and the complete normal-CI regression-test count",
+)
+
+require(
+    'specialisation."eac-cachyos-signed"' in BTRFS_KERNEL_GUIDE
+    and "eac-rt-bore-lto" not in BTRFS_KERNEL_GUIDE,
+    "Btrfs/kernel guide must name the current official signed EAC specialisation, not its removed predecessor",
+)
+
+kernel_workflow_name = next(
+    (line.split(":", 1)[1].strip() for line in KERNEL_BUILD.splitlines() if line.startswith("name:")),
+    "",
+)
+require(
+    kernel_workflow_name == "CachyOS EAC kernel verification (manual)"
+    and kernel_workflow_name in EAC_KERNEL_GUIDE
+    and kernel_workflow_name in CACHE_GUIDE
+    and "CachyOS Kernel Build (manual)" not in EAC_KERNEL_GUIDE
+    and "CachyOS Kernel Build (manual)" not in CACHE_GUIDE,
+    "EAC and Cachix guides must use the actual kernel-build.yml display name",
+)
+
+require(
+    "serpantinum msg toggle settings" in HOME_NIX
+    and "volume slider / settings overlay" in README
+    and "volume slider / settings overlay" in SERPANTINUM_DOC
+    and "keybind cheat sheet" not in README
+    and "keybind cheat sheet" not in SERPANTINUM_DOC,
+    "SUPER+T documentation must describe the settings overlay bound in Home Manager",
+)
+
+require(
+    "### Current hypridle thresholds — 2026-12-04" in CHANGELOG
+    and all(f"{seconds} seconds" in CHANGELOG for seconds in (600, 1200, 1205, 3600))
+    and "300/305-second lock/DPMS values; it is historical" in CHANGELOG,
+    "Changelog must distinguish current 600/1200/1205/3600-second hypridle values from the historical 300/305-second note",
+)
+
+require(
+    "hyprlandMonitorMode" not in HOME_NIX
+    and "hyprlandMonitorMode" not in HOST_SETTINGS
+    and "monitorMode" in HOST_SETTINGS,
+    "Host settings and Home Manager must use the current monitorMode option/local name consistently",
+)
+
+require(
+    "Both profiles inherit the" not in EAC_KERNEL_GUIDE,
+    "EAC UKI guide must not contain the truncated 'Both profiles inherit the' sentence",
+)
+
+historical_audit_phrase = "Historical audit comparison (superseded by subsequent main commits and releases)"
+require(
+    all(historical_audit_phrase in document for document in (INSTALLATION, CONTRIBUTING, DISCLAIMER, MIGRATION_GUIDE)),
+    "Repeated six-commit/15-path installer comparison must be clearly labelled as a historical audit snapshot",
+)
+
+latest_release_line = next(
+    (line for line in INSTALLATION.splitlines() if line.startswith("> **Latest published release:**")),
+    "",
+)
+require(
+    "/releases/latest" in latest_release_line
+    and "v1." not in latest_release_line,
+    "Installation guide must link to the live latest release instead of hard-coding a stale tag",
+)
+
+expected_release_records = {
+    "v1.7.3": ("181404f16e11b8b742f7933bcd48bc4b01c18acd", "ce5af67b05905828580cd0320959b85683a7345344b5dc82daba985bdc3649c8"),
+    "v1.7.2": ("8894a8480044c28e331a1816e8589a2e95b076e4", "1993ae57680b3b338737e3e17ad3bc2bf2f959a084c9b2fc0f73c657ceba75c0"),
+    "v1.7.1": ("8a3efc1aa5a56cb3f6c5875e2f4546a496f544b6", "06a45d40238c65029553cb85a813848a6afe4656376585f1c5eb8beafa404b86"),
+    "v1.7.0": ("e2dd90d025312c4467728e40cb55a750b8dcb6db", "b1bfa96dfbecada0b2f992d96fe8f436fa33405a1ab9d3764a05f9b4a3bb21e6"),
+    "v1.6.9": ("201270316be6bd393a524f42945f010c94bfbcdb", "22db8e4e24882ca9f7383c7964860360cacb449e481e0bea74bb57e9a64a1d1c"),
+    "v1.6.8": ("ba9481f7617fd97f62624b33bc68d8295fe89593", "4b989936e24a0af09abbd52303cc7b53a5156f030404d80058127f0dbe524e7a"),
+    "v1.6.7": ("fe263dcf5cf5435c10ea0b0debfa15c8b1605a2e", "25ec9b80f89770af6a3f483004395b81a0311cfc43eba67b31ecb74488c82a5a"),
+    "v1.6.6": ("9756540f7fc8f33915e4eb7df576ded7580514fb", "7d3af2e83e986ebe223ac1267455315ac42112f79124084302cfb7a80bc74e49"),
+    "v1.6.5": ("4d8f2fad6a6a058a9afd2d67c465749e54b0424d", "ea49cc61f77ce4655aed9924096e3ea456d5d3fb6b5c5be06cd42c6ffa8f3ed1"),
+    "v1.6.4": ("b0e33d963ce4996104e1414cdce60c57fdebeebf", "f3d634da6d8f53c1c8f74126764a7fe5bcc64292505140387e235bf168960719"),
+}
+# Runs #88 and #89 published and removed earlier v1.7.3 instances.
+# Release run #90 re-published the currently active tag/release; validate its
+# exact source commit and GitHub-reported source ZIP digest below.
+release_index = CHANGELOG.find("## [v1.7.3] - 2026-12-04")
+older_release_index = CHANGELOG.find("## [v1.6.3] - 2026-11-26")
+require(
+    release_index >= 0
+    and older_release_index > release_index
+    and all(f"## [{version}]" in CHANGELOG and source_sha in CHANGELOG and zip_sha in CHANGELOG
+            for version, (source_sha, zip_sha) in expected_release_records.items()),
+    "Changelog must include exact provenance for every published release from v1.6.4 through v1.7.3",
+)
+
+published_section = CHANGELOG[release_index:CHANGELOG.find("## [v1.7.2] - 2026-12-04")]
+require(
+    "Release run #90" in published_section
+    and "469531435" in published_section
+    and expected_release_records["v1.7.3"][0] in published_section
+    and expected_release_records["v1.7.3"][1] in published_section
+    and "517,282 bytes" in published_section,
+    "The active v1.7.3 section must record Release #90 and its exact source/ZIP provenance",
+)
+
+require(
+    "The latest published release is" not in RELEASING
+    and "Release ID `469531435`" in RELEASING
+    and expected_release_records["v1.7.3"][0] in RELEASING
+    and expected_release_records["v1.7.3"][1] in RELEASING,
+    "RELEASING must use the dynamic latest-release link and document the active v1.7.3 provenance",
+)
+
+
+# Guard against release records that reference tags the repository does not actually have.
+# Skipped in archive-only runs (for example the extracted source-ZIP regression), which
+# have no .git directory; CI runs from a full checkout with fetch-depth 0.
+def _local_git_tags():
+    try:
+        result = subprocess.run(
+            ["git", "-C", str(ROOT), "tag", "--list", "v[0-9]*"],
+            capture_output=True,
+            text=True,
+            check=True,
+        )
+    except (OSError, subprocess.CalledProcessError):
+        return None
+    return set(result.stdout.split())
+
+if (ROOT / ".git").exists():
+    _tags = _local_git_tags()
+    if _tags is not None:
+        require(
+            all(version in _tags for version in expected_release_records),
+            "Every published-release changelog record must reference an existing local Git tag",
+        )
+
+require(
+    CHANGELOG.startswith("# Changelog")
+    and CHANGELOG.find("## [Unreleased]") < CHANGELOG.find("### Break the daily/EAC UKI derivation cycle")
+    and CHANGELOG.find("### Fix EAC specialisation boot failure — 2026-12-03")
+        < CHANGELOG.find("### Experimental EAC RT-Bore-LTO kernel profile — 2026-12-02"),
+    "Changelog event notes must remain beneath [Unreleased] and retain descending chronology",
+)
+
+fix_event_start = CHANGELOG.find("### Fix EAC specialisation boot failure — 2026-12-03")
+next_event_start = CHANGELOG.find("### Weekly flake lock refresh — 2026-12-03", fix_event_start)
+require(
+    fix_event_start >= 0
+    and next_event_start > fix_event_start
+    and "- Stop forcing module-signature enforcement" in CHANGELOG[fix_event_start:next_event_start],
+    "The EAC specialisation boot-failure worklog entry must retain its complete bullet content after chronological relocation",
+)
+
+if __name__ == "__main__":
+    test_error_exit_contract()
+    exit_on_errors(errors)
+ and "easyanticheat-eos-module.nix easyanticheat-eos-package.nix" in README and "copy all twelve required Nix/flake and native application source files" not in README and "copy all eight required Nix/flake files" not in README and "copy all seven required Nix/flake files" not in README and "copy all six required Nix/flake files" not in README and "copy all five required Nix/flake files" not in README and "four flake files" not in README, "README must describe the thirteen-source migration accurately (hosts/ layout, Qt applications, RADV package, and the two local EAC module sources)")
 require("host-settings.nix" in INSTALLATION, "INSTALLATION must point to the host-settings.nix customization module")
 require(
     "scriptsDir =" in CONFIG
