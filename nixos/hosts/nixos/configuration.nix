@@ -657,16 +657,14 @@ in
   virtualisation.waydroid.enable = true;
   virtualisation.waydroid.package = pkgs.waydroid-nftables;
   security.polkit.enable = true;
-  # GameMode's host-profile hooks call scxctl for this one scheduler-management
-  # action. Restrict the grant to localhost in an active local desktop session;
-  # this is not a general sudo or passwordless-root rule.
+  # GameMode's per-user daemon runs host-profile -> scxctl for scheduler changes.
+  # Limit the grant to its dedicated Unix account and this one Polkit action;
+  # it is not a general sudo or passwordless-root rule.
   security.polkit.extraConfig = ''
     polkit.addRule(function(action, subject) {
       if (
         action.id == "org.scx.loader.manage-schedulers" &&
-        subject.user == "localhost" &&
-        subject.local &&
-        subject.active
+        subject.user == "localhost"
       ) {
         return polkit.Result.YES;
       }
