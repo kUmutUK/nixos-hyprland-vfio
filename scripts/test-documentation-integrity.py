@@ -1325,6 +1325,20 @@ require(
     and "source checkout clean" in CHECK_WORKFLOW,
     "normal CI must reject untracked or modified files left by validation",
 )
+require(
+    all(
+        f"nix eval --raw --no-update-lock-file --show-trace '{output}.drvPath'" in CHECK_WORKFLOW
+        for output in (
+            ".#packages.x86_64-linux.lsfg-vk-v2",
+            ".#packages.x86_64-linux.mako-renderer",
+            ".#packages.x86_64-linux.helium",
+            ".#packages.x86_64-linux.kernel-manager",
+        )
+    )
+    and "easyanticheat-eos.package.drvPath" in CHECK_WORKFLOW
+    and not re.search(r"(?m)^\s*nix build\b", CHECK_WORKFLOW),
+    "normal CI must evaluate pinned package derivations without invoking Nix package builds",
+)
 require("packages.${system} = {" in FLAKE and "lsfg-vk-v2 = lsfgVkV2Package;" in FLAKE and "helium = heliumPackage;" in FLAKE and "kernel-manager = kernelManagerPackage;" in FLAKE and "cachyos-main-kernel = self.nixosConfigurations.nixos.config.boot.kernelPackages.kernel;" in FLAKE and "packages.${system}.lsfg-vk =" not in FLAKE, "README package commands must match the declared grouped flake outputs")
 require(
     'version = "0.22.4.1";' in HELIUM_PACKAGE
@@ -1334,8 +1348,9 @@ require(
     and "NIXOS_OZONE_WL" in HELIUM_PACKAGE
     and "--no-sandbox" not in HELIUM_PACKAGE
     and "heliumBrowser = pkgs.callPackage ../../helium.nix { };" in CONFIG
-    and "nix build --no-link --no-update-lock-file .#helium" in CHECK_WORKFLOW,
-    "Helium must use the pinned upstream AppImage, preserve Chromium sandbox flags, install system-wide, and build in CI",
+    and "nix eval --raw --no-update-lock-file --show-trace '.#packages.x86_64-linux.helium.drvPath'" in CHECK_WORKFLOW
+    and "nix build --no-link --no-update-lock-file .#helium" not in CHECK_WORKFLOW,
+    "Helium must use the pinned upstream AppImage, preserve Chromium sandbox flags, install system-wide, and have its derivation evaluated without compiling in normal CI",
 )
 require(watchdog is not None and watchdog.get("model", "").lower() == "itco" and watchdog.get("action") == "reset", "VM XML watchdog no longer matches the README")
 require(network_model is not None and network_model.get("type") == "e1000e", "VM XML network model no longer matches the README")
