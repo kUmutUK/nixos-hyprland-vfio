@@ -10,16 +10,16 @@ from pathlib import Path
 SOURCE_PATH = Path("src/amd/vulkan/radv_cs.c")
 PATCH_MARKER = "/* Restore PFP_SYNC_ME for RDNA 2 cache-flush synchronization. */"
 FUNCTION_PATTERN = re.compile(
-    r"(void\\s+radv_cs_emit_cache_flush\\s*\\([^)]*\\)\\s*\\{)"
+    r"(void\s+radv_cs_emit_cache_flush\s*\([^)]*\)\s*\{)"
 )
 
 PATCH = (
-    "   /* Restore PFP_SYNC_ME for RDNA 2 cache-flush synchronization. */\\n"
-    "   if (cs->hw_ip == AMD_IP_GFX &&\\n"
-    "       (flush_bits & (AC_BARRIER_SYNC_AND_INV_CB | AC_BARRIER_SYNC_AND_INV_DB |\\n"
-    "                      AC_BARRIER_SYNC_VS | AC_BARRIER_SYNC_PS |\\n"
-    "                      AC_BARRIER_SYNC_CS)))\\n"
-    "      flush_bits |= AC_BARRIER_PFP_SYNC_ME;\\n\\n"
+    "   /* Restore PFP_SYNC_ME for RDNA 2 cache-flush synchronization. */\n"
+    "   if (cs->hw_ip == AMD_IP_GFX &&\n"
+    "       (flush_bits & (AC_BARRIER_SYNC_AND_INV_CB | AC_BARRIER_SYNC_AND_INV_DB |\n"
+    "                      AC_BARRIER_SYNC_VS | AC_BARRIER_SYNC_PS |\n"
+    "                      AC_BARRIER_SYNC_CS)))\n"
+    "      flush_bits |= AC_BARRIER_PFP_SYNC_ME;\n\n"
 )
 
 
