@@ -894,7 +894,7 @@ The repeated missing `.ko.BTF.1` failure across two different Rust modules shows
 
 ## Repository map (selected entry points; non-exhaustive)
 
-This is a curated map of selected entry points, not a complete inventory of the 97 tracked files. Use the repository file browser for the full source tree.
+This is a curated map of selected entry points, not a complete inventory of the 98 tracked files. Use the repository file browser for the full source tree.
 
 ```text
 .
@@ -928,6 +928,8 @@ This is a curated map of selected entry points, not a complete inventory of the 
 │   ├── win10.xml
 │   └── win11.xml
 ├── scripts/
+│   ├── apply-radv-pfp.py
+│   ├── test-radv-config.py
 │   ├── backup-vm.sh
 │   ├── vfio-health.sh
 │   ├── optiscaler_manager.py
@@ -949,6 +951,7 @@ The root files provide the project entry point, installation guidance, contribut
 - `nixos/hosts/nixos/configuration.nix`, `nixos/hosts/nixos/home.nix`, `nixos/flake.nix`, and `nixos/flake.lock`: NixOS modules, Home Manager configuration, flake outputs, and locked inputs.
 - `nixos/easyanticheat-eos-package.nix` and `nixos/easyanticheat-eos-module.nix`: pinned Epic EAC Linux v2 service package and socket-activated NixOS module, enabled only by the signed EAC specialisation.
 - `nixos/mesa-radv-pfp.nix`: SHA-256-pinned Mesa 26.3.1 package with the custom RADV PFP_SYNC_ME restoration for both 64-bit and 32-bit system graphics; `nixos/lsfg-vk-v2.nix`: pinned LSFG-VK v2 package; `nixos/mako-renderer.nix`: MAKO Renderer package; `nixos/helium.nix`: hash-pinned Helium AppImage package; `nixos/kernel-manager.nix` and `nixos/kernel-manager.cpp`: native Qt 6 Kernel Manager application.
+- `scripts/apply-radv-pfp.py` is the shared Mesa source-transform helper used by the Nix derivation and `scripts/test-radv-config.py`; the regression suite verifies insertion and fail-closed behavior against temporary source fixtures.
 - `nixos/hosts/nixos/hooks/qemu` and `vm-xml/win10.xml`: VFIO handoff hook and Windows guest template.
 - `scripts/optiscaler_manager.py` and `scripts/test-optiscaler-manager.py`: optional per-game manager and its offline regression suite; see [the manager guide](docs/OPTISCALER-MANAGER.md).
 - `nixos/kernel-manager.cpp`: compact Qt 6 desktop UI with a single kernel table and read-only system/Flake detail dialogs. Privileged updates and switches use one scoped Polkit session; mutating command output opens in Kitty. `nixos/kernel-manager.sh` remains a legacy terminal/Rofi fallback source and is no longer the desktop launcher; it lives in repository checkouts only and is not part of the deployed flake tree.

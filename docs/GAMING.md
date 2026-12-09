@@ -26,6 +26,8 @@ sha256-Tk5Djqx7hAqTg5iMu3wI2tgEHaVEuTGfwm0xn6c0iWE=
 
 The patch restores `AC_BARRIER_PFP_SYNC_ME` for GFX-engine cache flushes when the flush includes the color/depth, vertex, pixel, or compute synchronization bits. The patch is restricted to the cache-flush function and is applied identically to the 64-bit and 32-bit Mesa derivations. The original local source directory had no Git metadata or upstream commit identity; the pinned release archive hash and the exact patch logic are therefore the reproducible provenance recorded here.
 
+The source transformation is maintained in `scripts/apply-radv-pfp.py` and invoked by the Mesa derivation. The existing `scripts/test-radv-config.py` regression test executes that exact helper against temporary Mesa-like source trees: it verifies a single successful insertion and fail-closed behavior for an already-patched file, a missing target function, and duplicate target definitions. These fixture tests validate the patching logic; they do not replace building either Mesa ABI or testing the resulting driver with the live Vulkan loader.
+
 The Flake exposes the exact host-selected packages for explicit builds:
 
 ```bash
