@@ -144,11 +144,14 @@ verification proves only that the binaries match the CachyOS CA—not that Epic
 accepts that CA or that a protected game will pass EAC.
 
 The current `nixos/flake.lock` pins CachyOS source
-`51547019bd1763a699d58094eb390b00958a25a9` and its nested Nixpkgs package
-set `0324824d391a4e41433870897588d2e97cd8b812`. The local flake pins official
-EAC kernel `7.3.7-2`, signed systemd-boot `262.2_1-1`, and public CA
-package `1-2`; its explicit kernel/header overrides are intentional because
-the locked upstream metadata is currently `7.3.5-2`.
+`478b9f7d63f69c4db8a502626db02bd6c457cfbc` and its nested Nixpkgs package
+set `d9de78928f73d383d88bf4a88ed919277fad33fb`. The root system/userland
+Nixpkgs is the separate revision
+`c555305170f8bdcc9d420912c04cdf3d6d61d08c`. Resolve each package set through
+the input that owns it. The local flake pins official EAC kernel `7.3.7-2`,
+signed systemd-boot `262.2_1-1`, and public CA package `1-2`; its explicit
+kernel/header overrides are intentional because the locked upstream metadata
+reports `7.3.5-2`.
 These are distinct from the boot-tested primary/default kernel: CachyOS 7.3.7
 `linux-cachyos-rt-bore-lto-scx-test` (`MAXSMP` disabled, `NR_CPUS=128`).
 The daily kernel remains the default and is not a target of this publisher.

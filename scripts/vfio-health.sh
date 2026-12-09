@@ -13,10 +13,10 @@
 # Environment overrides (used by the regression test to fake a /sys tree):
 #   VFIO_HEALTH_SYS_ROOT (default /sys)
 #   VFIO_HEALTH_LOG      (default /var/log/libvirt/vfio.log)
-#   VFIO_HEALTH_DISK     (default /mnt/media/win10new.qcow2)
-#   VFIO_HEALTH_VM_NAME  (default win10; qemu-img check requires state "shut off")
-#   VFIO_HEALTH_GPU_PCI  (default 0000:0b:00.0, hook GPU_PCI)
-#   VFIO_HEALTH_GPU_AUDIO (default 0000:0b:00.1, hook GPU_AUDIO)
+#   VFIO_HEALTH_DISK      (optional override; otherwise resolved from inactive VM XML vda)
+#   VFIO_HEALTH_VM_NAME   (default win10; qemu-img check requires state "shut off")
+#   VFIO_HEALTH_GPU_PCI   (optional override; otherwise resolved from the deployed hook)
+#   VFIO_HEALTH_GPU_AUDIO (optional override; otherwise resolved from the deployed hook)
 set -euo pipefail
 
 SYS_ROOT="${VFIO_HEALTH_SYS_ROOT:-/sys}"

@@ -508,8 +508,14 @@ require(
     and "/var/lib/libvirt/images/win10new.qcow2" in INSTALLATION
     and "/mnt/media/" in INSTALLATION
     and "/var/lib/libvirt/images/win10new.qcow2" in INSTALLER
-    and "/mnt/media/" in INSTALLER,
-    "installation and installer guidance must distinguish host-specific VM template paths from the fresh-VM bootstrap disk path",
+    and "/mnt/media/" in INSTALLER
+    and "/mnt/media/win10new.qcow2" not in INSTALLER
+    and "/mnt/media/win10new.qcow2" not in BACKUP_VM
+    and 'SOURCE_DISK="${2:-}"' in BACKUP_VM
+    and "virsh dumpxml --inactive" in BACKUP_VM
+    and 'target.get("dev") == "vda"' in BACKUP_VM
+    and "inactive XML vda" in BACKUP_VM,
+    "installer and manual VM backup must use the canonical XML disk path or resolve the registered vda dynamically; stale media-path fallbacks are forbidden",
 )
 require(
     "c4e93db604904529654d3b1b8c53db0754ee3dd9" in CHANGELOG
@@ -2426,6 +2432,9 @@ require(
     and FLAKE.count('"intel_iommu=on"') == 2
     and '`intel_iommu=on`' in EAC_KERNEL_GUIDE
     and "both AMD and Intel hosts" in EAC_KERNEL_GUIDE
+    and "the command-line token is not evidence" in EAC_KERNEL_GUIDE
+    and "deliberately leaves `amd_iommu=on` and `iommu=pt` unset" in EAC_KERNEL_GUIDE
+    and "intel_iommu=on` is retained as an EAC command-line compatibility token" in INSTALLATION
     and "Boot selection and daily-default behavior" in EAC_KERNEL_GUIDE
     and "sudo bootctl set-oneshot nixos-cachyos-eac.conf" in EAC_KERNEL_GUIDE
     and "The one-shot selection is consumed by the next boot" in EAC_KERNEL_GUIDE
@@ -2539,6 +2548,23 @@ serpantinum_revisions = {
     "ski": locked_input_revision(serpantinum_inputs.get("ski")),
     "wallpapers": locked_input_revision(serpantinum_inputs.get("serpantinum-wallpapers")),
 }
+cachyos_revisions = {
+    "source": cachyos_revision,
+    "nested_nixpkgs": cachyos_nixpkgs_revision,
+    "root_nixpkgs": root_nixpkgs_revision,
+}
+require(
+    all(isinstance(revision, str) and revision in document
+        for document in (EAC_KERNEL_GUIDE, CACHE_GUIDE)
+        for revision in cachyos_revisions.values())
+    and all(stale not in document
+            for document in (EAC_KERNEL_GUIDE, CACHE_GUIDE)
+            for stale in (
+                "51547019bd1763a699d58094eb390b00958a25a9",
+                "0324824d391a4e41433870897588d2e97cd8b812",
+            )),
+    "EAC and Cachix guides must match the active CachyOS, nested Nixpkgs, and root Nixpkgs revisions in flake.lock",
+)
 require(
     'serpantinumBasePackage = serpantinum.packages.${system}.default;' in FLAKE
     and 'cargoHash = "sha256-Pm/Y38SiYvKLRLNJkzmhPFvm+zlK0uRZMvxG+nSIIOs=";' in FLAKE
@@ -2616,6 +2642,15 @@ require(
     and "Do not define or start this as a GPU-passthrough VM" in README
     and "do not define or start this template as a GPU-passthrough VM" in INSTALLATION,
     "the unbooted Win11 template must remain blocked from the Win10-only VFIO hook and be documented as experimental",
+)
+
+require(
+    "does not compile those package outputs" in README
+    and "evaluates the `.#mako-renderer` derivation path; it does not compile the package" in (ROOT / "docs/MAKO.md").read_text(encoding="utf-8")
+    and "LSFG-VK/MAKO" in MIGRATION_GUIDE
+    and "derivation-path evaluation" in MIGRATION_GUIDE
+    and "Actual package and complete-system compilation belongs" in MIGRATION_GUIDE,
+    "README, MAKO, and migration guidance must distinguish Normal CI derivation evaluation from actual package compilation",
 )
 
 test_files = sorted(path for path in (ROOT / "scripts").glob("test-*") if path.is_file())

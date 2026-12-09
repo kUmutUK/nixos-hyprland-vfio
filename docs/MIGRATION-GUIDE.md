@@ -137,8 +137,11 @@ path is intentionally absent).
 
 1. Push to `main` and let **Normal CI** run on the exact merge commit. All 27
    workflow-defined steps must pass. The Nix evaluation steps
-   (`nix flake check --no-build`, generated-Lua `luac -p`, LSFG-VK/MAKO builds,
-   statix/deadnix, nixfmt) are the real gate for the moved files.
+   (`nix flake check --no-build`, generated-Lua `luac -p`, LSFG-VK/MAKO
+   derivation-path evaluation, statix/deadnix, nixfmt) are the fast gate for the
+   moved files; Normal CI does not compile the LSFG-VK or MAKO package outputs.
+   Actual package and complete-system compilation belongs to the separate
+   Full NixOS System Build workflow.
 2. Trigger the **Full NixOS System Build** workflow on the merge commit. Every
    moved path is a pending-build path, so a release before this build requires
    the manual `target_host_validated` attestation; the normal path is to wait

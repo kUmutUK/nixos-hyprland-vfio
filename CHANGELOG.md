@@ -4,6 +4,14 @@ This file summarizes notable changes in English. The separate Turkish release-by
 
 ## [Unreleased]
 
+### Reconcile VM backup source, lock provenance, and CI documentation — 2026-12-09
+
+- Make manual VM backups resolve the unique file-backed Windows `vda` source from the registered inactive libvirt XML when no source path is supplied; keep explicit source overrides and the shared VM lifecycle lock.
+- Correct the installer's checked-in Windows disk path and the VFIO health script's dynamic-discovery usage comments. Add regression coverage for XML-derived backup paths and fail-closed handling when the expected `vda` is missing.
+- Refresh the EAC and Cachix guides to match the active CachyOS, nested Nixpkgs, and root Nixpkgs lock revisions. Clarify that the retained `intel_iommu=on` EAC token does not enable AMD-Vi on the AMD reference host.
+- Align README, MAKO, and migration guidance with the current CI boundary: derivation paths are evaluated in Normal CI; package compilation remains in the Full NixOS System Build workflow. Describe pre-commit as selected local lint gates, not a mirror of all CI checks.
+- Validation boundary: repository source and regression assertions are updated. The exact-source Normal CI, complete NixOS system build, and target-host VM/GPU lifecycle checks remain separate validation steps; no new build or physical-host result is claimed.
+
 ### Publish both system Mesa/RADV ABIs to Cachix — 2026-12-09
 
 - Add a separate manual, main-branch-only publisher for the exact 64-bit and 32-bit Mesa derivations selected by the NixOS graphics module.

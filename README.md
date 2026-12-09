@@ -766,7 +766,7 @@ It replaces Waybar, Dunst, Rofi, and `nm-applet` as the running shell; those pac
 
 ### LSFG-VK schema
 
-**LSFG-VK schema:** Home Manager generates the v2 `conf.toml` configuration using the `version = 2` declaration, the `[global]` table, and the v2 `[[profile]]` profile format. Keep per-game profiles in that v2 structure; do not copy legacy v1 profile syntax into the generated file. The `scripts/test-lsfg-vk-v2.py` regression checks the package, pinned source, Vulkan manifest, and generated TOML, and normal CI also builds the pinned LSFG-VK v2 and MAKO packages. This schema validation does not change or rewrite the existing per-game profile choices.
+**LSFG-VK schema:** Home Manager generates the v2 `conf.toml` configuration using the `version = 2` declaration, the `[global]` table, and the v2 `[[profile]]` profile format. Keep per-game profiles in that v2 structure; do not copy legacy v1 profile syntax into the generated file. The `scripts/test-lsfg-vk-v2.py` regression checks the package declaration, pinned source, Vulkan manifest, and generated TOML. Normal CI evaluates the LSFG-VK v2 and MAKO derivation paths but does not compile those package outputs; package compilation belongs to the separate Full NixOS System Build workflow. This schema validation does not change or rewrite the existing per-game profile choices.
 
 ### MAKO Renderer for Proton games
 

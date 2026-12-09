@@ -16,13 +16,18 @@ export VIRSH_LOG
 : > "$VIRSH_LOG"
 mkdir -m 700 -- "$BIN_DIR"
 
-# virsh stub: only `domstate <name>` is supported; the state is injected via
-# VIRSH_STATE and every invocation is recorded for call-order assertions.
+# virsh stub: domstate and inactive dumpxml are supported; VM state and XML
+# are injected through the test environment and every invocation is recorded.
 cat > "$BIN_DIR/virsh" <<'STUB'
 #!/usr/bin/env bash
 printf '%s\n' "$*" >> "$VIRSH_LOG"
 if [ "${1-}" = "domstate" ] && [ $# -eq 2 ]; then
   printf '%s\n' "${VIRSH_STATE:-shut off}"
+  exit 0
+fi
+if [ "${1-}" = "dumpxml" ] && [ "${2-}" = "--inactive" ] && [ $# -eq 3 ]; then
+  [ -r "${BACKUP_VM_TEST_DOMAIN_XML:-}" ] || exit 1
+  cat "$BACKUP_VM_TEST_DOMAIN_XML"
   exit 0
 fi
 echo "virsh-stub: unsupported invocation: $*" >&2
@@ -51,6 +56,9 @@ chmod 700 -- "$BIN_DIR/virsh" "$BIN_DIR/qemu-img"
 
 SOURCE_DISK="$TMP_DIR/win10new.qcow2"
 printf 'fake-live-disk\n' > "$SOURCE_DISK"
+DOMAIN_XML="$TMP_DIR/win10.xml"
+printf '<domain><devices><disk type="file" device="disk"><source file="%s"/><target dev="vda"/></disk></devices></domain>\n' "$SOURCE_DISK" > "$DOMAIN_XML"
+export BACKUP_VM_TEST_DOMAIN_XML="$DOMAIN_XML"
 DOMAIN_LOCK="$TMP_DIR/win10-domain.lock"
 : > "$DOMAIN_LOCK"
 export BACKUP_VM_DOMAIN_LOCK_FILE="$DOMAIN_LOCK"
@@ -95,7 +103,27 @@ fi
 [ "$(grep -c '^domstate win10$' "$VIRSH_LOG")" -eq 2 ] \
   || fail_test "overwrite refusal must reuse exactly the domstate check, nothing more"
 
-# 3. Refuse when the VM is running; no destination files may appear.
+# 3. With no source argument, resolve the unique file-backed vda from inactive XML.
+DEFAULT_DEST="$TMP_DIR/xml-default-backups"
+mkdir -m 700 -- "$DEFAULT_DEST"
+OUTPUT="$(run_script "$DEFAULT_DEST")" || fail_test "XML-derived default source must succeed"
+DEFAULT_FINAL="$DEFAULT_DEST/win10-$(date +%F).qcow2"
+[ -f "$DEFAULT_FINAL" ] || fail_test "XML-derived backup file missing: $DEFAULT_FINAL"
+grep -qxF "dumpxml --inactive win10" "$VIRSH_LOG" || fail_test "missing source argument must resolve inactive VM XML"
+
+# A missing or ambiguous vda definition must fail closed without creating output.
+NO_VDA_XML="$TMP_DIR/no-vda.xml"
+printf '<domain><devices><disk type="file" device="disk"><source file="%s"/><target dev="vdb"/></disk></devices></domain>\n' "$SOURCE_DISK" > "$NO_VDA_XML"
+BAD_XML_DEST="$TMP_DIR/bad-xml-backups"
+mkdir -m 700 -- "$BAD_XML_DEST"
+export BACKUP_VM_TEST_DOMAIN_XML="$NO_VDA_XML"
+if OUTPUT="$(run_script "$BAD_XML_DEST" 2>/dev/null)"; then
+  fail_test "an XML definition without vda must fail closed"
+fi
+[ -z "$(ls -A "$BAD_XML_DEST")" ] || fail_test "invalid vda XML must not produce backup files"
+export BACKUP_VM_TEST_DOMAIN_XML="$DOMAIN_XML"
+
+# 4. Refuse when the VM is running; no destination files may appear.
 RUNNING_DEST="$TMP_DIR/running-backups"
 mkdir -m 700 -- "$RUNNING_DEST"
 export VIRSH_STATE="running"
