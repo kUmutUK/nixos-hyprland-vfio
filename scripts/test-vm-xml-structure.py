@@ -241,9 +241,9 @@ class VmXmlStructureTests(unittest.TestCase):
 
 
 class Win11TemplateTests(unittest.TestCase):
-    """The Windows 11 template must stay a Secure Boot + TPM 2.0 variant of the
-    validated win10 topology: same GPU/disk arrangement, one USB host address, but the
-    MS-keys OVMF firmware, SMM, its own identity, and its own NVRAM image."""
+    """The Windows 11 template keeps the Win10 GPU/disk and USB device roles,
+    using the two required VID/PID selectors plus two optional USB selectors,
+    but has MS-keys OVMF firmware, SMM, a distinct identity, and its own NVRAM."""
 
     def setUp(self) -> None:
         self.win10_root = ET.parse(TEMPLATE).getroot()
