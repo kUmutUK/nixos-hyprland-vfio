@@ -19,6 +19,11 @@ This file summarizes notable changes in English. The separate Turkish release-by
 - Refresh README and INSTALLATION guidance to map the reference-host Razer/Apple devices to their current bus/device values while warning that these locators change on other hosts and after USB re-enumeration.
 - Preserve both VM XML payloads unchanged; this is validation and documentation reconciliation only.
 
+### Reconcile VM disk-path, repository inventory, and regression-test documentation — 2026-12-09
+
+- Align the checked-in Win10 `vda` path in README and INSTALLATION with the actual `/var/lib/libvirt/images/win10new.qcow2` source in `vm-xml/win10.xml`; keep `/mnt/media` for the Windows/VirtIO installer media and host share.
+- Refresh the README source-tree inventory to 96 tracked files and the normal-CI suite count to 26; retain the independent release allowlist at 63 literal paths.
+
 ### Align VM VirtIOFS validation with the current multi-share templates — 2026-12-09
 
 - Update the Windows 10 VirtIOFS validator and regression suite for the five checked-in tags (`host-share`, `home-localhost`, `etc-root`, `etc-nixos`, `nix-store`) and their explicit read/write modes; retain the separate single read-only `host-share` policy for the unbooted Windows 11 template.

@@ -155,7 +155,7 @@ path is intentionally absent).
 
 - The `nix develop`-based checks (nixfmt, statix, deadnix, Lua validation)
   could not run in the environment where this change was prepared (no Nix).
-  All offline regression suites (the 25 `scripts/test-*` files run by normal
+  All offline regression suites (the 26 `scripts/test-*` files run by normal
   CI) pass; the Nix-side gates run in CI.
 - `install.sh` remains experimental. Release #52 accepted a maintainer
   `TARGET_HOST_VALIDATED=true` declaration for exact v1.6.0 tag commit

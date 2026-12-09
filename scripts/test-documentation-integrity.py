@@ -454,7 +454,7 @@ require(
     and len(usb_hostdevs) == 2
     and all(node.find("address") is not None for node in usb_hostdevs)
     and all(address is not None and address.get("bus", "").isdigit() and address.get("device", "").isdigit() for address in usb_source_addresses)
-    and "two USB `hostdev` entries" in README
+    and "two required USB `hostdev` entries" in README
     and "guest-side USB port assignment" in README
     and "host bus/device" in README and "per-host" in README,
     "README must document the TPM profile floor and distinguish guest-side USB ports from per-host USB source addresses",
@@ -498,14 +498,13 @@ require(
     "installer must fail closed when the CPU/OS cannot run the selected x86-64-v3 kernel",
 )
 require(
-    "/mnt/media/win10new.qcow2" in VM_XML_TEXT
+    "/var/lib/libvirt/images/win10new.qcow2" in VM_XML_TEXT
     and "/mnt/media/Win10_22H2_English_x64v1.iso" in VM_XML_TEXT
     and "/mnt/media/virtio-win-0.1.285.iso" in VM_XML_TEXT
-    and "/mnt/media/win10new.qcow2" in INSTALLATION
-    and "/mnt/media/" in INSTALLATION
     and "/var/lib/libvirt/images/win10new.qcow2" in INSTALLATION
-    and "/mnt/media/" in INSTALLER
-    and "/var/lib/libvirt/images/win10new.qcow2" in INSTALLER,
+    and "/mnt/media/" in INSTALLATION
+    and "/var/lib/libvirt/images/win10new.qcow2" in INSTALLER
+    and "/mnt/media/" in INSTALLER,
     "installation and installer guidance must distinguish host-specific VM template paths from the fresh-VM bootstrap disk path",
 )
 require(
@@ -2169,7 +2168,7 @@ require(
     "README kernel summary and current validation note must identify the boot-tested primary kernel and distinguish its host smoke test from the still-pending EAC build/cache",
 )
 require(
-    "### Windows 11 template and the read-only host file share" in README
+    "### Windows 11 template and Windows VirtIOFS shares" in README
     and "Windows 11 template" in INSTALLATION
     and "win11.qcow2" in INSTALLATION
     and "Windows 11 template" in GAMING_DOC
@@ -2547,7 +2546,7 @@ test_files_in_normal_ci = [
     if path.relative_to(ROOT).as_posix() in CHECK_WORKFLOW
 ]
 require(
-    len(test_files) == 25
+    len(test_files) == 26
     and len(test_files_in_normal_ci) == len(test_files)
     and "**63 matching unique literal paths**" in MIGRATION_GUIDE
     and f"the {len(test_files)} `scripts/test-*` files run by normal" in MIGRATION_GUIDE,

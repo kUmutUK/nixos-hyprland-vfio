@@ -1240,11 +1240,11 @@ VM only after the first successful boot.
 > **Check ISO prerequisites before defining or starting the VM.** The default XML expects
 > `Win10_22H2_English_x64v1.iso` and `virtio-win-0.1.285.iso` under
 > `/mnt/media/` in the checked-in reference-host template. The Windows primary disk (`vda`)
-> also points to `/mnt/media/win10new.qcow2`; all three paths are host-specific. Confirm that
-> the files exist at the exact paths shown by the deployed XML, or deliberately edit the XML
-> source paths before defining the VM. The fresh-VM bootstrap auto-creates only
-> `/var/lib/libvirt/images/win10new.qcow2`; it does not relocate the template's `/mnt/media`
-> disk or ISO paths automatically.
+> points to `/var/lib/libvirt/images/win10new.qcow2`, which is also the canonical path the
+> fresh-VM bootstrap creates for a genuinely new VM. Confirm that the disk path and both ISO
+> paths match the deployed XML before defining the VM. The bootstrap does not download or
+> copy the Windows/VirtIO ISO files into `/mnt/media`; place them there or deliberately edit
+> the deployed XML's CD-ROM source paths.
 > The Windows 11 template (`vm-xml/win11.xml`) follows the same rule with its own
 > host-specific paths: `/mnt/media/win11.qcow2` and `/mnt/media/Win11_24H2_English_x64.iso`
 > (create the disk with `qemu-img create` and download the ISO yourself; the bootstrap
@@ -1392,15 +1392,13 @@ if [ "$EXISTING_VM_XML" -eq 1 ]; then
   echo "Verify that the configured libvirt/QEMU service can read and write this file before starting the VM."
 else
   # Only auto-create the reviewed default disk for a genuinely new deployment.
-  # The checked-in template's vda path (/mnt/media/win10new.qcow2) is host-specific
-  # and intentionally NOT auto-created: /mnt/media must already hold the Windows
-  # disk on the reference host. For a genuinely new VM that keeps the template's
-  # /mnt/media path, create that directory tree and disk yourself BEFORE this
-  # step (e.g. sudo mkdir -p /mnt/media && sudo qemu-img create -f qcow2
-  # /mnt/media/win10new.qcow2 120G && sudo chown qemu-libvirtd:qemu-libvirtd
-  # /mnt/media/win10new.qcow2), or edit the template's <source file='...'> path in
-  # $REPO/vm-xml/win10.xml first so DISK_PATH equals the default below. The
-  # bootstrap refuses to guess the size or ownership of a non-default disk path.
+  # The checked-in template's vda path is the canonical default:
+  # /var/lib/libvirt/images/win10new.qcow2. For a genuinely new VM the
+  # bootstrap creates this path after validating the reviewed XML. For an
+  # existing VM it requires the original disk file and never replaces it.
+  # If you deliberately change vda to a non-default path, create and own that
+  # disk yourself, then verify DISK_PATH before running the bootstrap. The
+  # helper refuses to guess the size or ownership of custom disk paths.
   if [ "$DISK_PATH" != "/var/lib/libvirt/images/win10new.qcow2" ]; then
     echo "ERROR: New XML references a non-default disk path: $DISK_PATH" >&2
     echo "Create/configure that disk manually first (see the note above this gate), or edit the template's disk path; refusing to guess." >&2

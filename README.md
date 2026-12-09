@@ -331,9 +331,9 @@ OpenSSH is enabled on TCP port 22 and the host firewall allows that port, but pa
 
 ## Preparing and starting the VM
 
-The VM domain is named `win10`. In the checked-in `vm-xml/win10.xml`, the Windows system disk is the machine-specific file `/mnt/media/win10new.qcow2`, exposed as VirtIO `vda` with boot priority 1. The optional NixOS test disk is `/var/lib/libvirt/images/nixos-test.qcow2`, exposed as VirtIO `vdb` with `startupPolicy="optional"` and boot priority 2; if it is absent, libvirt drops that optional disk rather than failing the Windows VM startup. The Windows installer and VirtIO driver CD-ROMs also use host-local paths under `/mnt/media`; verify or adapt all disk and ISO paths before defining the XML on another host. A third SATA CD-ROM target `sdd` (boot priority 5) starts as an empty tray for an optional NixOS installer ISO. The XML tests verify these roles and the empty tray; `scripts/check-vm-iso-paths.py` checks file-backed media paths and intentionally accepts the unused empty tray.
+The VM domain is named `win10`. In the checked-in `vm-xml/win10.xml`, the Windows system disk is `/var/lib/libvirt/images/win10new.qcow2`, exposed as VirtIO `vda` with boot priority 1. The optional NixOS test disk is `/var/lib/libvirt/images/nixos-test.qcow2`, exposed as VirtIO `vdb` with `startupPolicy="optional"` and boot priority 2; if it is absent, libvirt drops that optional disk rather than failing the Windows VM startup. The Windows installer and VirtIO driver CD-ROMs also use host-local paths under `/mnt/media`; verify or adapt all disk and ISO paths before defining the XML on another host. A third SATA CD-ROM target `sdd` (boot priority 5) starts as an empty tray for an optional NixOS installer ISO. The XML tests verify these roles and the empty tray; `scripts/check-vm-iso-paths.py` checks file-backed media paths and intentionally accepts the unused empty tray.
 
-The documented fresh-VM bootstrap only auto-creates the canonical Windows disk path `/var/lib/libvirt/images/win10new.qcow2`. It deliberately refuses to create a new disk at a different template path such as `/mnt/media/win10new.qcow2`. The checked-in `/mnt/media` path is therefore for an existing VM whose disk already exists and whose registered or deployed XML is being preserved; for a genuinely new VM, review and set the intended disk path before using the fresh-bootstrap procedure.
+The documented fresh-VM bootstrap auto-creates the canonical Windows disk path `/var/lib/libvirt/images/win10new.qcow2` when creating a genuinely new VM. This matches the checked-in `vda` source path. The bootstrap deliberately refuses to create a disk at a different custom path such as `/mnt/media/win10new.qcow2`; review any locally edited XML and create/manage a non-default disk explicitly rather than assuming the helper will guess its size or ownership.
 
 > **Automated VM test result — 16 November 2026:** The full Normal CI [#1599](https://github.com/kUmutUK/nixos-hyprland-vfio/actions/runs/43934512654) completed successfully on exact source commit `95930e6a41935f7c7fd64cf5bce2d3543f66891b`. Its VM XML/invariant and manual VM bootstrap retry steps passed, covering XML structure, USB IDs, GPU/audio PCI mapping and synchronization, custom XML paths, diagnostic/ISO checks, and bootstrap retry/cleanup behavior. This automated regression result is separate from the owner-reported live VM start/shutdown check above; it does not validate the NixOS `vdb` guest boot, guest networking, or saved-state restore.
 
@@ -475,15 +475,13 @@ if [ "$EXISTING_VM_XML" -eq 1 ]; then
   echo "Verify that the configured libvirt/QEMU service can read and write this file before starting the VM."
 else
   # Only auto-create the reviewed default disk for a genuinely new deployment.
-  # The checked-in template's vda path (/mnt/media/win10new.qcow2) is host-specific
-  # and intentionally NOT auto-created: /mnt/media must already hold the Windows
-  # disk on the reference host. For a genuinely new VM that keeps the template's
-  # /mnt/media path, create that directory tree and disk yourself BEFORE this
-  # step (e.g. sudo mkdir -p /mnt/media && sudo qemu-img create -f qcow2
-  # /mnt/media/win10new.qcow2 120G && sudo chown qemu-libvirtd:qemu-libvirtd
-  # /mnt/media/win10new.qcow2), or edit the template's <source file='...'> path in
-  # $REPO/vm-xml/win10.xml first so DISK_PATH equals the default below. The
-  # bootstrap refuses to guess the size or ownership of a non-default disk path.
+  # The checked-in template's vda path is the canonical default:
+  # /var/lib/libvirt/images/win10new.qcow2. For a genuinely new VM the
+  # bootstrap creates this path after validating the reviewed XML. For an
+  # existing VM it requires the original disk file and never replaces it.
+  # If you deliberately change vda to a non-default path, create and own that
+  # disk yourself, then verify DISK_PATH before running the bootstrap. The
+  # helper refuses to guess the size or ownership of custom disk paths.
   if [ "$DISK_PATH" != "/var/lib/libvirt/images/win10new.qcow2" ]; then
     echo "ERROR: New XML references a non-default disk path: $DISK_PATH" >&2
     echo "Create/configure that disk manually first (see the note above this gate), or edit the template's disk path; refusing to guess." >&2
@@ -671,10 +669,10 @@ only the read-only `host-share` entry:
 
 | Guest tag | Host source | Access from Windows 10 |
 |---|---|---|
-| `host-share` | `/mnt/media/win-share` | Read/write |
-| `home-localhost` | `/home/localhost` | Read/write |
+| `host-share` | `/mnt/media/win-share` | Read-write |
+| `home-localhost` | `/home/localhost` | Read-write |
 | `etc-root` | `/etc` | Read-only |
-| `etc-nixos` | `/etc/nixos` | Read/write |
+| `etc-nixos` | `/etc/nixos` | Read-write |
 | `nix-store` | `/nix/store` | Read-only |
 
 The host-share directory is created at boot by a tmpfiles rule when missing.
@@ -682,8 +680,8 @@ On Windows, install the virtio-fs driver from the VirtIO driver ISO and mount
 each tag from the guest. Drive-letter assignment is guest-side configuration;
 the host XML defines the tags and access modes.
 
-**Trust boundary:** `home-localhost` exposes the host user's home directory
-read/write, and `etc-nixos` lets the guest modify the host NixOS checkout.
+**Trust boundary:** `home-localhost` grants read-write access to the host user's
+home directory, and `etc-nixos` grants read-write access to the host NixOS checkout.
 Use these writable shares only with a trusted Windows guest; a compromised
 guest can change files in those host directories. The `/etc` and `/nix/store`
 shares are explicitly read-only.
@@ -896,7 +894,7 @@ The repeated missing `.ko.BTF.1` failure across two different Rust modules shows
 
 ## Repository map (selected entry points; non-exhaustive)
 
-This is a curated map of selected entry points, not a complete inventory of the 94 tracked files. Use the repository file browser for the full source tree.
+This is a curated map of selected entry points, not a complete inventory of the 96 tracked files. Use the repository file browser for the full source tree.
 
 ```text
 .
