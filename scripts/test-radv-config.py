@@ -144,12 +144,17 @@ require(
 )
 
 require(
-    "nix build --no-link --no-update-lock-file .#mesa-radv .#mesa-radv-32" not in CHECK_WORKFLOW
+    not re.search(r"(?m)^\s*nix build\b", CHECK_WORKFLOW)
     and "'.#packages.x86_64-linux.mesa-radv.drvPath'" in CHECK_WORKFLOW
     and "'.#packages.x86_64-linux.mesa-radv-32.drvPath'" in CHECK_WORKFLOW
+    and "'.#packages.x86_64-linux.lsfg-vk-v2.drvPath'" in CHECK_WORKFLOW
+    and "'.#packages.x86_64-linux.mako-renderer.drvPath'" in CHECK_WORKFLOW
+    and "'.#packages.x86_64-linux.helium.drvPath'" in CHECK_WORKFLOW
+    and "'.#packages.x86_64-linux.kernel-manager.drvPath'" in CHECK_WORKFLOW
+    and "easyanticheat-eos.package.drvPath" in CHECK_WORKFLOW
     and "nix build --no-link --show-trace --no-update-lock-file" in FULL_SYSTEM_BUILD
     and ".#nixosConfigurations.nixos.config.system.build.toplevel" in FULL_SYSTEM_BUILD,
-    "normal CI evaluates both RADV ABIs without compiling Mesa; the separate full-system workflow retains the complete build",
+    "normal CI evaluates RADV and pinned application derivations without compiling packages; the separate full-system workflow retains the complete build",
 )
 
 print("All Mesa/RADV configuration regression checks passed.")
