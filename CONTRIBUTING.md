@@ -44,7 +44,6 @@ nix develop ./nixos --command bash -euo pipefail -c '
   python3 scripts/test-lsfg-vk-v2.py
   python3 scripts/test-mako-renderer.py
   python3 scripts/test-documentation-integrity.py
-  (cd nixos && nix build --no-link --no-update-lock-file .#kernel-manager)
   python3 scripts/test-release-workflow-python.py
   python3 scripts/test-optiscaler-manager.py
   python3 scripts/test-home-snapper-layout.py
@@ -75,14 +74,12 @@ nix develop ./nixos --command bash -euo pipefail -c '
   fi
   shellcheck -S warning "${embedded_scripts[@]}"
   (cd nixos && nix flake check --no-build --show-trace --no-update-lock-file --option warn-dirty false)
-  (cd nixos && nix build --no-link --no-update-lock-file .#lsfg-vk-v2)
-  (cd nixos && nix build --no-link --no-update-lock-file .#mako-renderer)
   statix check .
   deadnix .
 '
 ```
 
-The `scripts/test-release-workflow-python.py` helper extracts and syntax-compiles every embedded Python heredoc in `.github/workflows/release.yml`; this covers workflow code that Actionlint does not parse. The `scripts/pci-address.sh` helper is included in ShellCheck because the installer sources it. The local checks mirror CI's pinned Actionlint command, ShellCheck of the source VFIO hook (`nixos/hosts/nixos/hooks/qemu`), and `luac -p` validation of the generated Hyprland Lua configuration. The normal CI workflow does not build the Nix-generated VFIO wrapper solely to lint it; the source hook and VFIO driver-state regression remain covered. `statix check .` and `deadnix .` are required CI gates; `statix.toml` disables only the style-only repeated-key lint, not actionable static-analysis findings.
+The `scripts/test-release-workflow-python.py` helper extracts and syntax-compiles every embedded Python heredoc in `.github/workflows/release.yml`; this covers workflow code that Actionlint does not parse. The `scripts/pci-address.sh` helper is included in ShellCheck because the installer sources it. The local checks mirror CI's pinned Actionlint command, ShellCheck of the source VFIO hook (`nixos/hosts/nixos/hooks/qemu`), and `luac -p` validation of the generated Hyprland Lua configuration. The normal CI workflow does not compile Nix package outputs or build the Nix-generated VFIO wrapper solely to lint it; it resolves package derivation paths and runs the source-hook/VFIO driver-state regressions instead. Targeted `nix build` commands remain optional when changing a package expression; the separate Full NixOS System Build remains the compile-time gate for the active default system closure. `statix check .` and `deadnix .` are required CI gates; `statix.toml` disables only the style-only repeated-key lint, not actionable static-analysis findings.
 
 ## Target-host GameMode GPU index
 
