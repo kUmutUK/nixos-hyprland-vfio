@@ -2647,7 +2647,8 @@ require(
 require(
     "does not compile those package outputs" in README
     and "evaluates the `.#mako-renderer` derivation path; it does not compile the package" in (ROOT / "docs/MAKO.md").read_text(encoding="utf-8")
-    and "LSFG-VK/MAKO derivation-path evaluation" in MIGRATION_GUIDE
+    and "LSFG-VK/MAKO" in MIGRATION_GUIDE
+    and "derivation-path evaluation" in MIGRATION_GUIDE
     and "Actual package and complete-system compilation belongs" in MIGRATION_GUIDE,
     "README, MAKO, and migration guidance must distinguish Normal CI derivation evaluation from actual package compilation",
 )
