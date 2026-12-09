@@ -624,7 +624,7 @@ for eac_source in easyanticheat-eos-module.nix easyanticheat-eos-package.nix; do
   fi
 done
 if [ "$(grep -Fc 'for file in hosts/nixos/configuration.nix hosts/nixos/home.nix hosts/nixos/host-settings.nix flake.nix flake.lock lsfg-vk-v2.nix mesa-radv-pfp.nix mako-renderer.nix helium.nix kernel-manager.nix kernel-manager.cpp fastfetch/config.jsonc fastfetch/fastfetch-red-v8.png easyanticheat-eos-module.nix easyanticheat-eos-package.nix; do' "$README")" -lt 2 ]; then
-  echo "FAIL: README manual migration loops must include all thirteen Nix configuration, Mesa/RADV, and Qt application sources." >&2
+  echo "FAIL: README manual migration loops must include all fifteen Nix configuration, Mesa/RADV, Fastfetch, and Qt application sources." >&2
   exit 1
 fi
 if ! grep -Fq 'nixfmt --check' "$README" \
