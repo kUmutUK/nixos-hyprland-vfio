@@ -224,7 +224,7 @@ require(
     and "'.#packages.x86_64-linux.kernel-manager.drvPath'" in CHECK_WORKFLOW
     and "easyanticheat-eos.package.drvPath" in CHECK_WORKFLOW
     and "workflow_dispatch:" in MESA_CACHE_WORKFLOW
-    and "if: github.ref == 'refs/heads/main'" in MESA_CACHE_WORKFLOW
+    and "if: ${{ github.ref == 'refs/heads/main' }}" in MESA_CACHE_WORKFLOW
     and "'.#mesa-radv^*'" in MESA_CACHE_WORKFLOW
     and "'.#mesa-radv-32^*'" in MESA_CACHE_WORKFLOW
     and "cache64_drv" in MESA_CACHE_WORKFLOW
