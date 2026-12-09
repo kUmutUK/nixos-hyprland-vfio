@@ -657,6 +657,19 @@ in
   virtualisation.waydroid.enable = true;
   virtualisation.waydroid.package = pkgs.waydroid-nftables;
   security.polkit.enable = true;
+  # GameMode's per-user daemon runs host-profile -> scxctl for scheduler changes.
+  # Limit the grant to its dedicated Unix account and this one Polkit action;
+  # it is not a general sudo or passwordless-root rule.
+  security.polkit.extraConfig = ''
+    polkit.addRule(function(action, subject) {
+      if (
+        action.id == "org.scx.loader.manage-schedulers" &&
+        subject.user == "localhost"
+      ) {
+        return polkit.Result.YES;
+      }
+    });
+  '';
   # NixOS keeps the setuid pkexec entry point outside the Nix store; the app's
   # restricted Polkit helper and Btrfs Assistant launcher use this wrapper.
   security.polkit.enablePkexecWrapper = true;
