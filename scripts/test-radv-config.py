@@ -12,6 +12,8 @@ HOME = (ROOT / "nixos/hosts/nixos/home.nix").read_text(encoding="utf-8")
 FLAKE = (ROOT / "nixos/flake.nix").read_text(encoding="utf-8")
 GAMING = (ROOT / "docs/GAMING.md").read_text(encoding="utf-8")
 PFP_PACKAGE = (ROOT / "nixos/mesa-radv-pfp.nix").read_text(encoding="utf-8")
+CHECK_WORKFLOW = (ROOT / ".github/workflows/check.yml").read_text(encoding="utf-8")
+FULL_SYSTEM_BUILD = (ROOT / ".github/workflows/full-system-build.yml").read_text(encoding="utf-8")
 
 
 def require(condition: bool, message: str) -> None:
@@ -139,6 +141,15 @@ require(
     and "Patched RADV-PFP source and package" in GAMING
     and "sha256-Tk5Djqx7hAqTg5iMu3wI2tgEHaVEuTGfwm0xn6c0iWE=" in GAMING,
     "gaming guide documents explicit builds and the pinned system-wide PFP package",
+)
+
+require(
+    "nix build --no-link --no-update-lock-file .#mesa-radv .#mesa-radv-32" not in CHECK_WORKFLOW
+    and "'.#packages.x86_64-linux.mesa-radv.drvPath'" in CHECK_WORKFLOW
+    and "'.#packages.x86_64-linux.mesa-radv-32.drvPath'" in CHECK_WORKFLOW
+    and "nix build --no-link --show-trace --no-update-lock-file" in FULL_SYSTEM_BUILD
+    and ".#nixosConfigurations.nixos.config.system.build.toplevel" in FULL_SYSTEM_BUILD,
+    "normal CI evaluates both RADV ABIs without compiling Mesa; the separate full-system workflow retains the complete build",
 )
 
 print("All Mesa/RADV configuration regression checks passed.")
