@@ -1107,6 +1107,10 @@ in
   };
 
   xdg.configFile = {
+    # Keep the Fastfetch profile and Kitty logo together in the NixOS Flake.
+    "fastfetch/config.jsonc".source = ../../fastfetch/config.jsonc;
+    "fastfetch/fastfetch-red-v8.png".source = ../../fastfetch/fastfetch-red-v8.png;
+
     # A compact Rofi theme inspired by the public dotfiles. The Super+A binding
     # uses this managed theme rather than forcibly selecting Rofi's stock `arthur`.
     "rofi/config.rasi".text = ''

@@ -333,7 +333,7 @@ state_test_dir="$(mktemp -d)"
 
 # Exercise the actual installer source preflight against temporary repository trees.
 preflight_dir="$state_test_dir/source-preflight"
-mkdir -p "$preflight_dir/repo/nixos/hosts/nixos/hooks" "$preflight_dir/repo/scripts"
+mkdir -p "$preflight_dir/repo/nixos/hosts/nixos/hooks" "$preflight_dir/repo/nixos/fastfetch" "$preflight_dir/repo/scripts"
 preflight_function="$preflight_dir/validate-source.sh"
 awk '/^validate_nixos_source_files\(\) \{/ { capture=1 } capture { print } capture && /^}/ { exit }' "$INSTALLER" \
   > "$preflight_function"
@@ -341,21 +341,21 @@ if ! grep -q '^validate_nixos_source_files() {' "$preflight_function"; then
   echo "FAIL: could not locate validate_nixos_source_files() for its regression test." >&2
   exit 1
 fi
-if ! grep -Fq 'REQUIRED_NIXOS_SOURCE_FILES=(hosts/nixos/configuration.nix hosts/nixos/home.nix hosts/nixos/host-settings.nix flake.nix flake.lock lsfg-vk-v2.nix mesa-radv-pfp.nix mako-renderer.nix helium.nix kernel-manager.nix kernel-manager.cpp easyanticheat-eos-module.nix easyanticheat-eos-package.nix)' "$INSTALLER"; then
-  echo "FAIL: installer source preflight must declare thirteen deployed source files (including Mesa/RADV and the Qt application) and a separate QEMU hook list." >&2
+if ! grep -Fq 'REQUIRED_NIXOS_SOURCE_FILES=(hosts/nixos/configuration.nix hosts/nixos/home.nix hosts/nixos/host-settings.nix flake.nix flake.lock lsfg-vk-v2.nix mesa-radv-pfp.nix mako-renderer.nix helium.nix kernel-manager.nix kernel-manager.cpp fastfetch/config.jsonc fastfetch/fastfetch-red-v8.png easyanticheat-eos-module.nix easyanticheat-eos-package.nix)' "$INSTALLER"; then
+  echo "FAIL: installer source preflight must declare fifteen deployed source files (including Mesa/RADV, Fastfetch assets, and the Qt application) and a separate QEMU hook list." >&2
   exit 1
 fi
 cat > "$preflight_dir/harness.sh" <<'BASH'
 set -euo pipefail
 REPO_DIR="$1"
-REQUIRED_NIXOS_SOURCE_FILES=(hosts/nixos/configuration.nix hosts/nixos/home.nix hosts/nixos/host-settings.nix flake.nix flake.lock lsfg-vk-v2.nix mesa-radv-pfp.nix mako-renderer.nix helium.nix kernel-manager.nix kernel-manager.cpp easyanticheat-eos-module.nix easyanticheat-eos-package.nix)
+REQUIRED_NIXOS_SOURCE_FILES=(hosts/nixos/configuration.nix hosts/nixos/home.nix hosts/nixos/host-settings.nix flake.nix flake.lock lsfg-vk-v2.nix mesa-radv-pfp.nix mako-renderer.nix helium.nix kernel-manager.nix kernel-manager.cpp fastfetch/config.jsonc fastfetch/fastfetch-red-v8.png easyanticheat-eos-module.nix easyanticheat-eos-package.nix)
 REQUIRED_NIXOS_RUNTIME_FILES=(hosts/nixos/hooks/qemu)
 REQUIRED_REPOSITORY_SCRIPT_FILES=(host-profile.sh automated-vm-backup.sh backup-vm.sh waybar-amdgpu.sh)
 error() { printf '%s\\n' "$*" >&2; return 1; }
 source "$2"
 validate_nixos_source_files
 BASH
-for file in hosts/nixos/configuration.nix hosts/nixos/home.nix hosts/nixos/host-settings.nix flake.nix flake.lock lsfg-vk-v2.nix mesa-radv-pfp.nix mako-renderer.nix helium.nix kernel-manager.nix kernel-manager.cpp easyanticheat-eos-module.nix easyanticheat-eos-package.nix hosts/nixos/hooks/qemu; do
+for file in hosts/nixos/configuration.nix hosts/nixos/home.nix hosts/nixos/host-settings.nix flake.nix flake.lock lsfg-vk-v2.nix mesa-radv-pfp.nix mako-renderer.nix helium.nix kernel-manager.nix kernel-manager.cpp fastfetch/config.jsonc fastfetch/fastfetch-red-v8.png easyanticheat-eos-module.nix easyanticheat-eos-package.nix hosts/nixos/hooks/qemu; do
   printf 'valid %s\\n' "$file" > "$preflight_dir/repo/nixos/$file"
 done
 for file in host-profile.sh automated-vm-backup.sh backup-vm.sh waybar-amdgpu.sh; do
@@ -367,7 +367,7 @@ if ! bash "$preflight_dir/harness.sh" "$preflight_dir/repo" "$preflight_function
 fi
 
 # Every required Nix source and the QEMU hook must fail closed when missing or empty.
-for file in hosts/nixos/configuration.nix hosts/nixos/home.nix hosts/nixos/host-settings.nix flake.nix flake.lock lsfg-vk-v2.nix mesa-radv-pfp.nix mako-renderer.nix helium.nix kernel-manager.nix kernel-manager.cpp easyanticheat-eos-module.nix easyanticheat-eos-package.nix hosts/nixos/hooks/qemu; do
+for file in hosts/nixos/configuration.nix hosts/nixos/home.nix hosts/nixos/host-settings.nix flake.nix flake.lock lsfg-vk-v2.nix mesa-radv-pfp.nix mako-renderer.nix helium.nix kernel-manager.nix kernel-manager.cpp fastfetch/config.jsonc fastfetch/fastfetch-red-v8.png easyanticheat-eos-module.nix easyanticheat-eos-package.nix hosts/nixos/hooks/qemu; do
   source_file="$preflight_dir/repo/nixos/$file"
   mv "$source_file" "$source_file.saved"
   if bash "$preflight_dir/harness.sh" "$preflight_dir/repo" "$preflight_function" >/dev/null 2>&1; then
@@ -561,10 +561,14 @@ if [ ! -s "$ROOT/nixos/kernel-manager.nix" ] || [ ! -s "$ROOT/nixos/kernel-manag
   echo "FAIL: native Qt Kernel Manager sources are missing or empty." >&2
   exit 1
 fi
-if ! grep -Fq 'REQUIRED_NIXOS_SOURCE_FILES=(hosts/nixos/configuration.nix hosts/nixos/home.nix hosts/nixos/host-settings.nix flake.nix flake.lock lsfg-vk-v2.nix mesa-radv-pfp.nix mako-renderer.nix helium.nix kernel-manager.nix kernel-manager.cpp easyanticheat-eos-module.nix easyanticheat-eos-package.nix)' "$INSTALLER" \
+if [ ! -s "$ROOT/nixos/fastfetch/config.jsonc" ] || [ ! -s "$ROOT/nixos/fastfetch/fastfetch-red-v8.png" ]; then
+  echo "FAIL: Fastfetch config and custom PNG logo must both exist and be non-empty." >&2
+  exit 1
+fi
+if ! grep -Fq 'REQUIRED_NIXOS_SOURCE_FILES=(hosts/nixos/configuration.nix hosts/nixos/home.nix hosts/nixos/host-settings.nix flake.nix flake.lock lsfg-vk-v2.nix mesa-radv-pfp.nix mako-renderer.nix helium.nix kernel-manager.nix kernel-manager.cpp fastfetch/config.jsonc fastfetch/fastfetch-red-v8.png easyanticheat-eos-module.nix easyanticheat-eos-package.nix)' "$INSTALLER" \
   || ! grep -Fq 'for file in "${REQUIRED_NIXOS_SOURCE_FILES[@]}" "${REQUIRED_NIXOS_RUNTIME_FILES[@]}"; do' "$INSTALLER" \
   || ! grep -Fq 'for f in "${REQUIRED_NIXOS_SOURCE_FILES[@]}"; do' "$INSTALLER"; then
-  echo "FAIL: installer preflight and deployment must require/copy the thirteen deployed sources, including the Mesa/RADV package and Qt application." >&2
+  echo "FAIL: installer preflight and deployment must require/copy the fifteen deployed sources, including Mesa/RADV, Fastfetch assets, and the Qt application." >&2
   exit 1
 fi
 transaction_block="$(sed -n '/^TRANSACTION_PATHS=(/,/^)/p' "$INSTALLER")"
@@ -574,6 +578,12 @@ if ! grep -Fq '"$NIXOS_FLAKE_DIR/scripts"' <<< "$transaction_block" \
   echo "FAIL: flake-local scripts/ must be included in both installer backup and rollback." >&2
   exit 1
 fi
+for target in '"$NIXOS_FLAKE_DIR/fastfetch"' '"$NIXOS_FLAKE_DIR/fastfetch/config.jsonc"' '"$NIXOS_FLAKE_DIR/fastfetch/fastfetch-red-v8.png"'; do
+  if ! grep -Fq "$target" <<< "$transaction_block" || ! grep -Fq "$target" <<< "$backup_block"; then
+    echo "FAIL: Fastfetch directory, config, and logo must participate in installer backup and rollback ($target)." >&2
+    exit 1
+  fi
+done
 if ! grep -Fq '"$NIXOS_FLAKE_DIR/lsfg-vk-v2.nix"' <<< "$transaction_block"; then
   echo "FAIL: installer rollback transaction must include lsfg-vk-v2.nix." >&2
   exit 1
@@ -613,7 +623,7 @@ for eac_source in easyanticheat-eos-module.nix easyanticheat-eos-package.nix; do
     exit 1
   fi
 done
-if [ "$(grep -Fc 'for file in hosts/nixos/configuration.nix hosts/nixos/home.nix hosts/nixos/host-settings.nix flake.nix flake.lock lsfg-vk-v2.nix mesa-radv-pfp.nix mako-renderer.nix helium.nix kernel-manager.nix kernel-manager.cpp easyanticheat-eos-module.nix easyanticheat-eos-package.nix; do' "$README")" -lt 2 ]; then
+if [ "$(grep -Fc 'for file in hosts/nixos/configuration.nix hosts/nixos/home.nix hosts/nixos/host-settings.nix flake.nix flake.lock lsfg-vk-v2.nix mesa-radv-pfp.nix mako-renderer.nix helium.nix kernel-manager.nix kernel-manager.cpp fastfetch/config.jsonc fastfetch/fastfetch-red-v8.png easyanticheat-eos-module.nix easyanticheat-eos-package.nix; do' "$README")" -lt 2 ]; then
   echo "FAIL: README manual migration loops must include all thirteen Nix configuration, Mesa/RADV, and Qt application sources." >&2
   exit 1
 fi
