@@ -4,13 +4,14 @@ This file summarizes notable changes in English. The separate Turkish release-by
 
 ## [Unreleased]
 
-### Make Mesa/RADV package selection explicit and system-wide — 2026-12-09
+### Promote the custom RADV PFP patch into the system Mesa packages — 2026-12-09
 
-- Select the root-lock Mesa package explicitly for both `hardware.graphics.package` and `hardware.graphics.package32`, keeping RADV/OpenGL/Vulkan consumers on one declarative 64-bit/32-bit package set.
-- Expose the exact selected host packages as `.#mesa-radv` and `.#mesa-radv-32` build outputs; add static regression coverage and CI evaluation for the graphics-package contract.
-- Retain `AMD_VULKAN_ICD=RADV`, `RADV_PERFTEST=gpl`, and the 12 GiB per-user Mesa shader-cache limit. Do not restore the ineffective `nggc` flag or enable Reflex globally.
-- Record the local `~/radv-pfp/install` output as an isolated experiment, not a system package. Its source revision, patch series, Meson configuration, and 32-bit counterpart must be captured before it can safely replace the pinned Nixpkgs Mesa packages.
-- Validation boundary: Normal CI now builds both host-selected Mesa/RADV ABI outputs (`.#mesa-radv` and `.#mesa-radv-32`) as well as evaluating the full NixOS toplevel dependency graph. This does not claim a full system toplevel build, target-host activation, or live Vulkan-loader qualification; those remain required before treating the driver change as deployed.
+- Add `nixos/mesa-radv-pfp.nix`, using the exact Mesa 26.3.1 source archive from the local build, pinned by SHA-256 `sha256-Tk5Djqx7hAqTg5iMu3wI2tgEHaVEuTGfwm0xn6c0iWE=`.
+- Carry the exact local `PFP_SYNC_ME` restoration into `radv_cs.c` and apply it to both `pkgs.mesa` and `pkgs.pkgsi686Linux.mesa`. Select those patched packages through `hardware.graphics.package` and `package32` system-wide.
+- Preserve the full Nixpkgs Mesa build configuration and feature set; do not copy the minimal local test's disabled OpenGL, Gallium, EGL, GLX, or GBM options into the desktop's system Mesa packages.
+- Keep `AMD_VULKAN_ICD=RADV`, `RADV_PERFTEST=gpl`, and the 12 GiB per-user Mesa shader-cache limit. Do not restore the ineffective `nggc` flag or enable Reflex globally.
+- Extend installer source preflight, deployment backup/rollback, documentation, and regression checks for the new flake-root package expression.
+- Validation boundary: repository changes now describe the intended patched system package and CI builds both host-selected Mesa/RADV ABI outputs (`.#mesa-radv` and `.#mesa-radv-32`) while evaluating the NixOS dependency graph. This entry does not claim CI success, a completed full-system toplevel build, target-host activation, or live Vulkan-loader qualification.
 
 ### Align USB passthrough validation with the current VM templates — 2026-12-09
 
