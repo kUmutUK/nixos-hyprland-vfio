@@ -7,7 +7,7 @@ This file summarizes notable changes in English. The separate Turkish release-by
 ### Gate Kernel Manager startup and make GameMode profile changes non-interactive — 2026-12-09
 
 - Keep the native Kernel Manager window hidden while its one restricted Polkit helper session is authenticating; show the GUI only after the helper emits its authenticated-session marker. Cancelling authentication exits without opening the manager.
-- Add a Polkit rule for only `org.scx.loader.manage-schedulers`, and only for the `localhost` user in an active local session, so GameMode can switch and restore sched_ext without a password prompt. This also covers manual `scxctl` scheduler-management calls in that same session; it grants no general sudo or root access.
+- Add a Polkit rule for only `org.scx.loader.manage-schedulers` and the `localhost` Unix account, so GameMode's per-user daemon can switch and restore sched_ext without a password prompt. This also covers manual `scxctl` scheduler-management calls made as that account; it grants no general sudo or root access.
 - Add regression assertions and update the Kernel Manager/GameMode guides to record the authentication flow and permission boundary.
 - Validation boundary: repository source, regression guard, and documentation are updated; a target-host rebuild and live Polkit/GameMode test are still required.
 
