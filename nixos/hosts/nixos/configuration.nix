@@ -846,15 +846,34 @@ in
   # The second rule opens the ntsync character device to the default `users`
   # group (0660, tighter than the 0666 used by some upstream examples) so
   # Steam/Proton do not need root for NT sync objects.
-  # The remaining rules pin per-device-class I/O schedulers: rotational disks
-  # get BFQ, while NVMe policy is selected in host-settings. The pinned
-  # CachyOS kernel includes ADIOS; none remains the default until benchmarks
-  # on the reference MP600 CORE XT justify a change.
+  #
+  # Storage policy follows CachyOS Settings 1.4.9: NVMe uses none, SATA SSD/eMMC
+  # uses mq-deadline, and rotational disks use BFQ. Slow/removable media also
+  # receives a per-device dirty-page cap to prevent very large writeback queues
+  # from delaying sync, unmount, or suspend. The MP600 NVMe is not writeback-capped.
   services.udev.extraRules = ''
     ACTION=="add", SUBSYSTEM=="input", KERNEL=="event*", ENV{ID_INPUT_MOUSE}=="1", ATTRS{idVendor}=="1532", ATTRS{idProduct}=="0098", TAG+="systemd", ENV{SYSTEMD_WANTS}+="mouse-hardware-fix@%k.service"
     KERNEL=="ntsync", MODE="0660", GROUP="users"
+
+    # HDDs
     ACTION=="add|change", KERNEL=="sd[a-z]*|mmcblk[0-9]*", ATTR{queue/rotational}=="1", ATTR{queue/scheduler}="bfq"
+    # SATA SSDs and eMMC
+    ACTION=="add|change", KERNEL=="sd[a-z]*|mmcblk[0-9]*", ATTR{queue/rotational}=="0", ATTR{queue/scheduler}="mq-deadline"
+    # NVMe: retain the upstream-recommended no-op scheduler by default.
     ACTION=="add|change", KERNEL=="nvme[0-9]*", ATTR{queue/rotational}=="0", ATTR{queue/scheduler}="${config.kumutuk.host.nvmeScheduler}"
+
+    # Cap dirty page cache on removable media (256 MiB).
+    ACTION=="add|change", SUBSYSTEM=="block", ENV{DEVTYPE}=="disk", ATTR{removable}=="1", \
+        ATTR{bdi/strict_limit}="1", ATTR{bdi/max_bytes}="268435456"
+    # Cap rotational HDD writeback (256 MiB).
+    ACTION=="add|change", SUBSYSTEM=="block", ENV{DEVTYPE}=="disk", KERNEL=="sd[a-z]*", \
+        ATTR{queue/rotational}=="1", ATTR{bdi/strict_limit}="1", ATTR{bdi/max_bytes}="268435456"
+    # Cap SD card/eMMC writeback (256 MiB).
+    ACTION=="add|change", SUBSYSTEM=="block", ENV{DEVTYPE}=="disk", KERNEL=="mmcblk[0-9]*", \
+        ATTR{bdi/strict_limit}="1", ATTR{bdi/max_bytes}="268435456"
+    # Keep USB writeback small (16 MiB); this override must remain last.
+    ACTION=="add|change", SUBSYSTEM=="block", ENV{DEVTYPE}=="disk", ENV{ID_BUS}=="usb", \
+        ATTR{bdi/strict_limit}="1", ATTR{bdi/max_bytes}="16777216"
   '';
 
   # The udev rule starts this template for the matching physical Razer pointer.
