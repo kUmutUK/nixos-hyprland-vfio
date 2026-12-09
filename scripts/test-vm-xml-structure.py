@@ -433,7 +433,9 @@ class VirtiofsShareTests(unittest.TestCase):
             for item in self.root.findall("./devices/filesystem[@type='mount']")
             if item.find("target").get("dir") == "host-share"
         )
-        devices.append(ET.fromstring(ET.tostring(host_share)))
+        duplicate = ET.fromstring(ET.tostring(host_share))
+        duplicate.find("source").set("dir", "/tmp/duplicate-host-share")
+        devices.append(duplicate)
         result = self.run_validator()
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("target tag 'host-share' must be unique", result.stderr)

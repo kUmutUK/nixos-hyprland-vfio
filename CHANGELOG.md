@@ -15,7 +15,7 @@ This file summarizes notable changes in English. The separate Turkish release-by
 ### Align USB passthrough validation with the current VM templates — 2026-12-09
 
 - Update the VM XML validator to accept either numeric vendor/product IDs or explicit host bus/device source addresses, with uniqueness and range checks.
-- Match the checked-in templates: Win10 has two required host-address USB devices; the unbooted Win11 template has one. Any additional USB hostdev must be marked `startupPolicy='optional'`.
+- Match the checked-in templates: Win10 has two required host-address USB devices; the unbooted Win11 template has two required VID/PID devices and two optional VID/PID entries. Any additional USB hostdev must be marked `startupPolicy='optional'`.
 - Refresh README and INSTALLATION guidance to map the reference-host Razer/Apple devices to their current bus/device values while warning that these locators change on other hosts and after USB re-enumeration.
 - Preserve both VM XML payloads unchanged; this is validation and documentation reconciliation only.
 

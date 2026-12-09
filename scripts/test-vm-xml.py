@@ -314,12 +314,12 @@ def main() -> int:
 
     # USB sources may identify a host device either by vendor/product IDs or
     # by its current host bus/device address. The committed reference templates
-    # use bus/device locators: win10 has two required devices and win11 has one.
+    # use bus/device locators: win10 has two required host addresses; win11 uses VID/PID IDs.
     # Host bus/device numbers are not portable and must be rechecked after USB
     # re-enumeration. Additional devices are accepted only as optional.
     usb_hostdevs = root.findall("./devices/hostdev[@type='usb']")
     expected_usb_ids = {(0x1532, 0x0098), (0x05AC, 0x024F)}
-    expected_required_usb_count = {"win10": 2, "win11": 1}[args.guest]
+    expected_required_usb_count = {"win10": 2, "win11": 2}[args.guest]
     required_usb_identities: list[tuple[str, int, int]] = []
     optional_usb_identities: list[tuple[str, int, int]] = []
     all_usb_identities: list[tuple[str, int, int]] = []

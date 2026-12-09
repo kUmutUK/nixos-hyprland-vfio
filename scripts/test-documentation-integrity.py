@@ -1387,12 +1387,35 @@ require(
 )
 require(len(usb_source_identities) == len(set(usb_source_identities)), "VM XML USB hostdev source identities must be unique")
 win11_usb_hostdevs = ET.parse(ROOT / "vm-xml/win11.xml").getroot().findall("./devices/hostdev[@type='usb']")
+win11_required_usb_ids = []
+win11_optional_usb_ids = []
+win11_usb_sources_valid = True
+for hostdev in win11_usb_hostdevs:
+    source = hostdev.find("./source")
+    vendor_node = source.find("vendor") if source is not None else None
+    product_node = source.find("product") if source is not None else None
+    if source is None or source.find("address") is not None or vendor_node is None or product_node is None:
+        win11_usb_sources_valid = False
+        continue
+    try:
+        pair = (int(vendor_node.get("id", ""), 0), int(product_node.get("id", ""), 0))
+    except ValueError:
+        win11_usb_sources_valid = False
+        continue
+    if source.get("startupPolicy") == "optional":
+        win11_optional_usb_ids.append(pair)
+    elif source.get("startupPolicy") is None:
+        win11_required_usb_ids.append(pair)
+    else:
+        win11_usb_sources_valid = False
 require(
-    len(win11_usb_hostdevs) == 1
-    and win11_usb_hostdevs[0].find("./source/address") is not None
-    and win11_usb_hostdevs[0].find("./source/vendor") is None
-    and win11_usb_hostdevs[0].find("./source/product") is None,
-    "Win11 XML must retain its one host bus/device USB source address",
+    len(win11_usb_hostdevs) == 4
+    and win11_usb_sources_valid
+    and set(win11_required_usb_ids) == {(0x1532, 0x0098), (0x05AC, 0x024F)}
+    and set(win11_optional_usb_ids) == {(0x12D1, 0x107D), (0x18D1, 0xD00D)}
+    and len(win11_required_usb_ids) == 2
+    and len(win11_optional_usb_ids) == 2,
+    "Win11 XML must keep two required and two optional numeric VID/PID USB hostdev entries",
 )
 require(
     "lsusb -d 1532:0098" in README and "lsusb -d 05ac:024f" in README
