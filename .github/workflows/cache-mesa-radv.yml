@@ -63,8 +63,14 @@ jobs:
 
           mesa64_version="$(nix --accept-flake-config eval --raw --no-update-lock-file '.#mesa-radv.version')"
           mesa32_version="$(nix --accept-flake-config eval --raw --no-update-lock-file '.#mesa-radv-32.version')"
-          if [[ "$mesa64_version" != "$mesa32_version" || "$mesa64_version" != "26.3.1-radv-pfp" ]]; then
-            echo "::error::Unexpected Mesa versions: 64-bit=$mesa64_version 32-bit=$mesa32_version"
+          if [[ "$mesa64_version" != "$mesa32_version" ]]; then
+            echo "::error::The 64-bit and 32-bit Mesa package versions do not match."
+            echo "64-bit version: $mesa64_version"
+            echo "32-bit version: $mesa32_version"
+            exit 1
+          fi
+          if [[ "$mesa64_version" != "26.3.1-radv-pfp" ]]; then
+            echo "::error::Unexpected pinned Mesa version: $mesa64_version"
             exit 1
           fi
 
