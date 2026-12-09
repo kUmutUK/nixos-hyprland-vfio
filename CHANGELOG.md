@@ -12,6 +12,12 @@ This file summarizes notable changes in English. The separate Turkish release-by
 - Record the local `~/radv-pfp/install` output as an isolated experiment, not a system package. Its source revision, patch series, Meson configuration, and 32-bit counterpart must be captured before it can safely replace the pinned Nixpkgs Mesa packages.
 - Validation boundary: this source change does not claim a successful target-host graphics rebuild or runtime qualification. The full system toplevel build and live Vulkan-loader checks remain required before activation.
 
+### Align VM VirtIOFS validation with the current multi-share templates — 2026-12-09
+
+- Update the Windows 10 VirtIOFS validator and regression suite for the five checked-in tags (`host-share`, `home-localhost`, `etc-root`, `etc-nixos`, `nix-store`) and their explicit read/write modes; retain the separate single read-only `host-share` policy for the unbooted Windows 11 template.
+- Update the documentation-integrity gate, README, installation guide, and NixOS host comments to match the committed XML and the existing `virtualisation.libvirtd.qemu.vhostUserPackages` daemon declaration.
+- Preserve `vm-xml/win10.xml` and `vm-xml/win11.xml` unchanged in this PR; this is test/documentation reconciliation, not a new VM identity, disk, PCI, USB, or firmware change.
+
 
 ### Weekly flake lock refresh — 2026-12-06
 

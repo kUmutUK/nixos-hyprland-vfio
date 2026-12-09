@@ -651,7 +651,7 @@ sudo virsh define /var/lib/libvirt/win10.xml
 
 VNC listens only on `127.0.0.1`. Use an SSH tunnel for remote viewing; do not expose VNC on all interfaces.
 
-### Windows 11 template and the read-only host file share
+### Windows 11 template and Windows VirtIOFS shares
 
 `vm-xml/win11.xml` is an experimental, unbooted Windows 11 template for
 post-ESU migration. It describes the planned GPU/USB topology, TPM 2.0
@@ -665,15 +665,33 @@ per-guest VFIO state, host desktop/GPU handoff, rollback and a real Windows 11
 boot are implemented and tested. It remains outside the release allowlist and
 under the changed-XML attestation gate.
 
-Both templates now carry a read-only virtiofs share: the host directory
-`/mnt/media/win-share` (created at boot by a tmpfiles rule when missing)
-appears in the guest as the `host-share` tag. On Windows, install the
-virtio-fs driver from the VirtIO driver ISO; the share mounts as a read-only
-network drive. libvirt spawns the Rust `virtiofsd` from the libvirtd service
-PATH (`systemd.services.libvirtd.path`), so no extra daemon configuration is
-needed. The `<readonly/>` element is enforced by the validator: the guest can
-read host files but cannot write them. Removing read-only mode is an owner
-decision and requires a new `vm_xml_validated` attestation before release.
+The active Windows 10 template has five VirtIOFS shares. Windows 11 retains
+only the read-only `host-share` entry:
+
+| Guest tag | Host source | Access from Windows 10 |
+|---|---|---|
+| `host-share` | `/mnt/media/win-share` | Read/write |
+| `home-localhost` | `/home/localhost` | Read/write |
+| `etc-root` | `/etc` | Read-only |
+| `etc-nixos` | `/etc/nixos` | Read/write |
+| `nix-store` | `/nix/store` | Read-only |
+
+The host-share directory is created at boot by a tmpfiles rule when missing.
+On Windows, install the virtio-fs driver from the VirtIO driver ISO and mount
+each tag from the guest. Drive-letter assignment is guest-side configuration;
+the host XML defines the tags and access modes.
+
+**Trust boundary:** `home-localhost` exposes the host user's home directory
+read/write, and `etc-nixos` lets the guest modify the host NixOS checkout.
+Use these writable shares only with a trusted Windows guest; a compromised
+guest can change files in those host directories. The `/etc` and `/nix/store`
+shares are explicitly read-only.
+
+NixOS supplies the Rust `virtiofsd` through
+`virtualisation.libvirtd.qemu.vhostUserPackages = [ pkgs.virtiofsd ];`.
+The validator enforces the exact per-guest tag/source/read-only map rather than
+assuming every share is read-only. The current VM XML change remains subject
+to the repository's changed-XML attestation and real guest validation.
 
 ## Keyboard shortcuts
 

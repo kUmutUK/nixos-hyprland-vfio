@@ -1123,11 +1123,9 @@ in
     hooks.qemu.vfio = vfioHook;
   };
 
-  # The Windows templates carry a read-only virtiofs share of /mnt/media/win-share
-  # (guest tag `host-share`). libvirt spawns the Rust virtiofsd from the
-  # libvirtd service PATH; the module has no dedicated option for it, so it is
-  # added here. The share is deliberately read-only in the XML: a compromised
-  # guest cannot write host files.
+  # The active win10 XML uses five VirtIOFS shares with per-share read/write
+  # policies; the experimental win11 XML keeps only the read-only host-share.
+  # The dedicated vhostUserPackages option supplies the Rust virtiofsd daemon.
   virtualisation.libvirtd.qemu.vhostUserPackages = [
     pkgs.virtiofsd
   ];

@@ -220,33 +220,76 @@ def main() -> int:
     if nixos_tray_source is not None and (nixos_tray_source.attrib or len(nixos_tray_source)):
         return fail("NixOS CD-ROM tray must start empty; attach the installer ISO on demand")
 
-    # The read-only virtiofs share: libvirt spawns the Rust virtiofsd from the
-    # libvirtd service PATH (see configuration.nix), and the guest may only
-    # read the shared host directory. `readonly` is mandatory so a compromised
-    # guest cannot write to host files.
+    # Match the checked-in per-guest VirtIOFS contract. Windows 10 has five
+    # deliberate shares (including two writable host paths); the unbooted
+    # Windows 11 template keeps only the read-only host-share. Keep the
+    # vhostUserPackages declaration in configuration.nix in sync with this.
+    share_policies = {
+        "win10": {
+            "host-share": ("/mnt/media/win-share", False),
+            "home-localhost": ("/home/localhost", False),
+            "etc-root": ("/etc", True),
+            "etc-nixos": ("/etc/nixos", False),
+            "nix-store": ("/nix/store", True),
+        },
+        "win11": {
+            "host-share": ("/mnt/media/win-share", True),
+        },
+    }
+    all_filesystems = root.findall("./devices/filesystem")
     filesystems = root.findall("./devices/filesystem[@type='mount']")
-    if len(filesystems) != 1:
-        return fail("VM XML must contain exactly one mount filesystem device (the virtiofs host share)")
-    virtiofs = filesystems[0]
-    virtiofs_driver = virtiofs.find("driver")
-    if virtiofs_driver is None or virtiofs_driver.get("type") != "virtiofs":
-        return fail("the filesystem device must use driver type='virtiofs'")
-    if virtiofs.get("accessmode") != "passthrough":
-        return fail("the virtiofs device must use accessmode='passthrough'")
-    if virtiofs.find("readonly") is None:
-        return fail("the virtiofs device must be read-only; remove <readonly/> only with a new validation attestation")
-    share_source = virtiofs.find("source")
-    share_dir = share_source.get("dir", "").strip() if share_source is not None else ""
-    if not share_dir or not Path(share_dir).is_absolute():
-        return fail(f"the virtiofs source dir must be a non-empty absolute path, found {share_dir!r}")
-    share_target_element = virtiofs.find("target")
-    share_target = (
-        share_target_element.get("dir", "").strip()
-        if share_target_element is not None
-        else ""
-    )
-    if not share_target:
-        return fail("the virtiofs target dir must be a non-empty tag name")
+    if len(all_filesystems) != len(filesystems):
+        return fail("every filesystem device must use type='mount'")
+    if not filesystems:
+        return fail("VM XML must contain at least one VirtIOFS mount filesystem device")
+
+    actual_shares: dict[str, tuple[str, bool]] = {}
+    normalized_sources: set[str] = set()
+    for virtiofs in filesystems:
+        virtiofs_driver = virtiofs.find("driver")
+        if virtiofs_driver is None or virtiofs_driver.get("type") != "virtiofs":
+            return fail("every filesystem device must use driver type='virtiofs'")
+        if virtiofs.get("accessmode") != "passthrough":
+            return fail("every virtiofs device must use accessmode='passthrough'")
+        share_source = virtiofs.find("source")
+        share_dir = share_source.get("dir", "").strip() if share_source is not None else ""
+        if not share_dir or not Path(share_dir).is_absolute():
+            return fail(f"the virtiofs source dir must be a non-empty absolute path, found {share_dir!r}")
+        normalized_source = os.path.normpath(share_dir)
+        if normalized_source in normalized_sources:
+            return fail(f"virtiofs source directories must be unique; duplicate: {normalized_source!r}")
+        normalized_sources.add(normalized_source)
+
+        share_target_element = virtiofs.find("target")
+        share_target = (
+            share_target_element.get("dir", "").strip()
+            if share_target_element is not None
+            else ""
+        )
+        if not share_target or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]*", share_target):
+            return fail(f"the virtiofs target dir must be a valid non-empty tag name, found {share_target!r}")
+        if share_target in actual_shares:
+            return fail(f"virtiofs target tag {share_target!r} must be unique")
+        readonly_nodes = virtiofs.findall("readonly")
+        if len(readonly_nodes) > 1:
+            return fail(f"virtiofs share {share_target!r} must not contain multiple readonly elements")
+        actual_shares[share_target] = (normalized_source, bool(readonly_nodes))
+
+    expected_shares = share_policies[args.guest]
+    if set(actual_shares) != set(expected_shares):
+        return fail(
+            f"{args.guest} virtiofs target tags must match the declared share set; "
+            f"expected={sorted(expected_shares)}, found={sorted(actual_shares)}"
+        )
+    for share_target, (expected_source, expected_readonly) in expected_shares.items():
+        actual_source, actual_readonly = actual_shares[share_target]
+        if actual_source != expected_source or actual_readonly != expected_readonly:
+            expected_mode = "read-only" if expected_readonly else "read-write"
+            actual_mode = "read-only" if actual_readonly else "read-write"
+            return fail(
+                f"virtiofs share {share_target!r} must map {expected_source!r} as {expected_mode}; "
+                f"found {actual_source!r} as {actual_mode}"
+            )
 
     # Every PCI address in the device topology must be unique. Controllers sit
     # on bus 0x00 slots; plugged devices sit on the root-port buses, so a
@@ -373,7 +416,7 @@ def main() -> int:
             f"XML={sorted(xml_bdfs)}, hook={[hook_gpu, hook_audio]}"
         )
 
-    print("OK: VM XML invariants passed (Q35, separate Windows/NixOS VirtIO disks, optional NixOS disk, three SATA CD-ROMs with an empty NixOS tray, ICH9-to-PipeWire audio association, USB passthrough, GPU/audio PCI addresses matching the QEMU hook, swtpm TPM 2.0, and the read-only virtiofs host share).")
+    print("OK: VM XML invariants passed (Q35, separate Windows/NixOS VirtIO disks, optional NixOS disk, three SATA CD-ROMs with an empty NixOS tray, ICH9-to-PipeWire audio association, USB passthrough, GPU/audio PCI addresses matching the QEMU hook, swtpm TPM 2.0, and the per-guest VirtIOFS share/access policy).")
     print("NOTE: this test does not replace a libvirt/QEMU semantic validation or a real VM boot test.")
     return 0
 

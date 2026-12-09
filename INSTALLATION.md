@@ -1265,9 +1265,14 @@ VM only after the first successful boot.
 > helper only manages the win10 default). The current QEMU hook explicitly refuses
 > win11 prepare/restore, so do not define or start this template as a GPU-passthrough VM
 > until per-guest hook state and the host recovery lifecycle are implemented and tested.
-> Both templates also expect the virtiofs share
-> directory `/mnt/media/win-share` to exist; a tmpfiles rule creates it at boot when
-> missing.
+> The active Windows 10 XML defines five VirtIOFS tags: `host-share` (`/mnt/media/win-share`, read/write),
+> `home-localhost` (`/home/localhost`, read/write), `etc-root` (`/etc`, read-only),
+> `etc-nixos` (`/etc/nixos`, read/write), and `nix-store` (`/nix/store`, read-only).
+> Windows 11 currently has only the read-only `host-share` entry and remains an
+> unbooted template. The tmpfiles rule creates `/mnt/media/win-share` at boot when
+> it is missing; the other host paths must already exist. The two writable Windows 10
+> shares expose the home directory and NixOS checkout to the guest, so use them only
+> with a trusted guest.
 > A missing Windows or VirtIO ISO prevents the VM from starting or completing Windows setup. The third SATA CD-ROM (`sdd`) is intentionally an empty tray for optional NixOS installation media; it is not a required path until you insert an ISO. The command block below runs `scripts/check-vm-iso-paths.py` against the staged XML before creating a VM disk and before `virsh define`; it checks file-backed CD-ROM source paths and accepts the unused empty tray.
 >
 > Regression test: run `bash -n scripts/test-manual-vm-bootstrap.sh && bash scripts/test-manual-vm-bootstrap.sh` from the repository root. It exercises missing-ISO retry, failed/partial disk creation, orphan-disk refusal, safe rollback when another process creates the final XML path concurrently, and successful bootstrap using isolated temporary paths and mocked libvirt/qemu-img/mv commands.

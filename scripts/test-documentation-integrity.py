@@ -1934,18 +1934,42 @@ require(
     and "win10.xml" not in WIN11_XML_TEXT.replace("win11", ""),
     "the Windows 11 template must keep its distinct identity, Secure Boot firmware, SMM, and its own disk/ISO paths",
 )
+win10_xml_root = ET.fromstring(VM_XML_TEXT)
+win10_share_policy = {
+    filesystem.find("target").get("dir"): (
+        filesystem.find("source").get("dir"),
+        filesystem.find("readonly") is not None,
+    )
+    for filesystem in win10_xml_root.findall("./devices/filesystem[@type='mount']")
+}
+win11_share_policy = {
+    filesystem.find("target").get("dir"): (
+        filesystem.find("source").get("dir"),
+        filesystem.find("readonly") is not None,
+    )
+    for filesystem in win11_root.findall("./devices/filesystem[@type='mount']")
+}
+expected_win10_share_policy = {
+    "host-share": ("/mnt/media/win-share", False),
+    "home-localhost": ("/home/localhost", False),
+    "etc-root": ("/etc", True),
+    "etc-nixos": ("/etc/nixos", False),
+    "nix-store": ("/nix/store", True),
+}
 require(
-    "type='virtiofs'" in VM_XML_TEXT
-    and "type='virtiofs'" in WIN11_XML_TEXT
-    and "/mnt/media/win-share" in VM_XML_TEXT
-    and "dir='host-share'" in VM_XML_TEXT
-    and "<readonly/>" in VM_XML_TEXT
-    and "systemd.services.libvirtd.path = [ pkgs.virtiofsd ];" in CONFIG
+    win10_share_policy == expected_win10_share_policy
+    and win11_share_policy == {"host-share": ("/mnt/media/win-share", True)}
+    and "virtualisation.libvirtd.qemu.vhostUserPackages = [" in CONFIG
+    and "pkgs.virtiofsd" in CONFIG
     and '"d /mnt/media/win-share 0755 root root -"' in CONFIG
-    and "/mnt/media/win-share" in README
-    and "read-only virtiofs" in README
+    and "home-localhost" in README
+    and "etc-nixos" in README
+    and "nix-store" in README
+    and "read-write" in README
+    and "read-only" in README
+    and "virtualisation.libvirtd.qemu.vhostUserPackages" in README
     and "/mnt/media/win-share" in GAMING_DOC,
-    "both VM templates and the host must keep the read-only virtiofs share wiring",
+    "Win10 five-share and Win11 read-only VirtIOFS contracts must match the host daemon configuration and docs",
 )
 require(
     "services.usbguard = {" in CONFIG

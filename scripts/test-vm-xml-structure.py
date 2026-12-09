@@ -321,16 +321,17 @@ class Win11TemplateTests(unittest.TestCase):
 
 
 class VirtiofsShareTests(unittest.TestCase):
-    """Both templates must keep the read-only virtiofs host share; removing it,
-    making it writable, or breaking its paths must fail the validator."""
+    """Validate the five-share Win10 contract and the read-only Win11 share."""
 
     def setUp(self) -> None:
         self.root = ET.parse(TEMPLATE).getroot()
 
-    def run_validator(self) -> subprocess.CompletedProcess[str]:
+    def run_validator(
+        self, root: ET.Element | None = None, guest: str = "win10"
+    ) -> subprocess.CompletedProcess[str]:
         with tempfile.TemporaryDirectory(prefix="vm-xml-structure-") as temp:
-            xml_path = Path(temp) / "custom-win10.xml"
-            ET.ElementTree(self.root).write(xml_path, encoding="unicode")
+            xml_path = Path(temp) / f"custom-{guest}.xml"
+            ET.ElementTree(root if root is not None else self.root).write(xml_path, encoding="unicode")
             return subprocess.run(
                 [
                     sys.executable,
@@ -339,6 +340,8 @@ class VirtiofsShareTests(unittest.TestCase):
                     str(xml_path),
                     "--hook-path",
                     str(HOOK),
+                    "--guest",
+                    guest,
                 ],
                 check=False,
                 capture_output=True,
@@ -346,33 +349,86 @@ class VirtiofsShareTests(unittest.TestCase):
                 timeout=TIMEOUT_SECONDS,
             )
 
-    def test_removing_the_share_is_rejected(self) -> None:
-        devices = self.root.find("./devices")
-        devices.remove(self.root.find("./devices/filesystem"))
+    def test_win10_declares_five_shares_with_explicit_access_modes(self) -> None:
+        expected = {
+            "host-share": ("/mnt/media/win-share", False),
+            "home-localhost": ("/home/localhost", False),
+            "etc-root": ("/etc", True),
+            "etc-nixos": ("/etc/nixos", False),
+            "nix-store": ("/nix/store", True),
+        }
+        actual = {
+            filesystem.find("target").get("dir"): (
+                filesystem.find("source").get("dir"),
+                filesystem.find("readonly") is not None,
+            )
+            for filesystem in self.root.findall("./devices/filesystem[@type='mount']")
+        }
+        self.assertEqual(actual, expected)
+        result = self.run_validator()
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+    def test_win11_keeps_one_read_only_host_share(self) -> None:
+        root = ET.parse(WIN11_TEMPLATE).getroot()
+        filesystems = root.findall("./devices/filesystem[@type='mount']")
+        self.assertEqual(len(filesystems), 1)
+        self.assertEqual(filesystems[0].find("source").get("dir"), "/mnt/media/win-share")
+        self.assertEqual(filesystems[0].find("target").get("dir"), "host-share")
+        self.assertIsNotNone(filesystems[0].find("readonly"))
+        result = self.run_validator(root=root, guest="win11")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+    def test_removing_the_required_host_share_is_rejected(self) -> None:
+        host_share = next(
+            filesystem
+            for filesystem in self.root.findall("./devices/filesystem[@type='mount']")
+            if filesystem.find("target").get("dir") == "host-share"
+        )
+        self.root.find("./devices").remove(host_share)
         result = self.run_validator()
         self.assertNotEqual(result.returncode, 0)
-        self.assertIn("exactly one mount filesystem device", result.stderr)
+        self.assertIn("virtiofs target tags must match", result.stderr)
 
-    def test_writable_share_is_rejected(self) -> None:
-        filesystem = self.root.find("./devices/filesystem")
+    def test_read_only_etc_root_share_cannot_become_writable(self) -> None:
+        filesystem = next(
+            item
+            for item in self.root.findall("./devices/filesystem[@type='mount']")
+            if item.find("target").get("dir") == "etc-root"
+        )
         filesystem.remove(filesystem.find("readonly"))
         result = self.run_validator()
         self.assertNotEqual(result.returncode, 0)
-        self.assertIn("must be read-only", result.stderr)
+        self.assertIn("etc-root", result.stderr)
+        self.assertIn("read-only", result.stderr)
 
     def test_relative_share_source_dir_is_rejected(self) -> None:
-        self.root.find("./devices/filesystem/source").set("dir", "win-share")
+        host_share = next(
+            item
+            for item in self.root.findall("./devices/filesystem[@type='mount']")
+            if item.find("target").get("dir") == "host-share"
+        )
+        host_share.find("source").set("dir", "win-share")
         result = self.run_validator()
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("absolute path", result.stderr)
 
+    def test_duplicate_virtiofs_target_tags_are_rejected(self) -> None:
+        devices = self.root.find("./devices")
+        host_share = next(
+            item
+            for item in self.root.findall("./devices/filesystem[@type='mount']")
+            if item.find("target").get("dir") == "host-share"
+        )
+        devices.append(ET.fromstring(ET.tostring(host_share)))
+        result = self.run_validator()
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("target tag 'host-share' must be unique", result.stderr)
+
     def test_duplicate_pci_address_is_rejected(self) -> None:
-        # Move the share onto the memballoon's bus to force a PCI collision.
         self.root.find("./devices/filesystem/address").set("bus", "0x08")
         result = self.run_validator()
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("PCI addresses must be unique", result.stderr)
-
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
