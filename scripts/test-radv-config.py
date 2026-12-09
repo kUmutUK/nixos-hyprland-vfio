@@ -244,7 +244,7 @@ require(
     and "nix build --no-link --show-trace --no-update-lock-file" in FULL_SYSTEM_BUILD
     and ".#nixosConfigurations.nixos.config.system.build.toplevel" in FULL_SYSTEM_BUILD
     and "cache-mesa-radv.yml" in FULL_SYSTEM_BUILD
-    and "MESA caches (read-only)" in FULL_SYSTEM_BUILD,
+    and "Mesa caches (read-only)" in FULL_SYSTEM_BUILD,
     "normal CI evaluates Mesa without compiling it; the dedicated publisher builds and verifies both selected ABI outputs, and the separate full-system workflow retains the complete build",
 )
 
