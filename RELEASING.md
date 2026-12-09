@@ -25,9 +25,9 @@ The dual-guest VM definitions (`vm-xml/win10.xml` and the `vm-xml/win11.xml` Win
 
    The superseded archive snapshots, the retired Turkish release-history file, the retired English current-state index, the legacy `KURULUM.md` compatibility pointer, the retired repair/validation report, and the retired 2026-10-28 VM XML audit are listed only to permit deletion. The workflow requires Git status `D` for all of those paths; editing or reintroducing any of them is rejected.
 
-   **Current allowlist size:** the editable list below contains 63 unique literal paths and must match the release workflow's editable case exactly; the documentation-integrity suite enforces this equality. The 16 deletion-only paths are separate.
+   **Current allowlist size:** the editable list below contains 64 unique literal paths and must match the release workflow's editable case exactly; the documentation-integrity suite enforces this equality. The 16 deletion-only paths are separate.
 
-   **Editable-after-build allowlist (63 unique literal paths; must match the release workflow's editable case exactly):**
+   **Editable-after-build allowlist (64 unique literal paths; must match the release workflow's editable case exactly):**
    `.git-cliff.toml`,
    `RELEASING.md`,
    `README.md`,
@@ -83,6 +83,7 @@ The dual-guest VM definitions (`vm-xml/win10.xml` and the `vm-xml/win11.xml` Win
    `.github/workflows/release.yml`,
    `.github/workflows/cache.yml`,
    `.github/workflows/cache-main-kernel.yml`,
+   `.github/workflows/cache-mesa-radv.yml`,
    `.github/workflows/flake-update.yml`,
    `.github/workflows/full-system-build.yml`,
    `docs/MIGRATION-GUIDE.md`,
