@@ -2628,7 +2628,7 @@ require(
     and len(test_files_in_normal_ci) == len(test_files)
     and "**64 matching unique literal paths**" in MIGRATION_GUIDE
     and f"the {len(test_files)} `scripts/test-*` files run by normal" in MIGRATION_GUIDE,
-    "Migration guide must report the 63-path release allowlist and the complete normal-CI regression-test count",
+    "Migration guide must report the 64-path release allowlist and the complete normal-CI regression-test count",
 )
 
 require(
