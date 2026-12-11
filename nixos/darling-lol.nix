@@ -19,8 +19,7 @@ let
   };
 in
 {
-  options.programs.darling-lol.enable = lib.mkEnableOption
-    "the experimental Darling-LoL macOS compatibility launcher";
+  options.programs.darling-lol.enable = lib.mkEnableOption "the experimental Darling-LoL macOS compatibility launcher";
 
   config = lib.mkIf cfg.enable {
     environment.systemPackages = [ darlingLolLauncher ];
