@@ -756,6 +756,7 @@ It replaces Waybar, Dunst, Rofi, and `nm-applet` as the running shell; those pac
 | `MAKO Renderer` | Pinned x86_64 Vulkan renderer installed by default through Home Manager; use inside games remains optional and is enabled per game. See the [NixOS integration guide](docs/MAKO.md). It does not replace LSFG-VK or edit existing game profiles. |
 | `OptiScaler` | Optional per-game DLL proxy for supported Proton games. The manually invoked manager checks and verifies stable releases, then installs only into a selected game directory; see the [setup guide](docs/OPTISCALER.md) and [manager guide](docs/OPTISCALER-MANAGER.md). No system-wide install or global DLL override. |
 | `low_latency_layer` | Vulkan latency layer enabled globally using `LOW_LATENCY_LAYER=1`; keeps the default AMD Anti-Lag interface for native Linux games such as CS2. Compatible Proton games can opt into Reflex with `LOW_LATENCY_LAYER_REFLEX=1 %command%`; incompatible games can use `DISABLE_LOW_LATENCY_LAYER=1 %command%`. |
+| Darling-LoL (experimental, opt-in) | Pinned upstream macOS compatibility launcher; disabled by default. The upstream project currently warns of Riot suspensions and permanent account restrictions. See [the gaming guide](docs/GAMING.md#experimental-darling-lol-opt-in) before enabling. |
 | GameMode | Applies the configured game-time priority and performance settings |
 | Gamescope | Fullscreen and window rules for games |
 | MangoHud | FPS, frametime, GPU/CPU, and temperature overlay |
