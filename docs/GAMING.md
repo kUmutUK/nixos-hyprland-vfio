@@ -37,15 +37,16 @@ The system module enables `autoSubUidGidRange` for `localhost` only while the
 feature is enabled. Run the upstream `darling-lol --doctor` and
 `darling-lol --perf` diagnostics before drawing conclusions about compatibility.
 
-**Do not treat this as a supported or low-risk way to play LoL.** The upstream
-README currently reports 3-day suspensions for unsupported third-party tools
-and warns that permanent account restrictions are possible; its maintainer
-explicitly says not to use it at this time. Do not test it with a main account
-or ranked play. This repository therefore does not enable it, autostart it, or
-change any anti-cheat, kernel, Mesa/RADV, Proton, VFIO, or game-client files.
-AMD RADV has been exercised upstream, but its published performance result is
-from an RX 6600 system; that is not a performance or compatibility guarantee
-for this host's RX 6700 XT.
+**Do not launch it while this upstream warning remains in place.** The
+upstream README reports 3-day suspensions for unsupported third-party tools,
+warns that permanent account restrictions are possible, and explicitly says
+`DON'T USE IT RN`. This repository therefore exposes only an opt-in launcher:
+it does not enable or autostart it, and it does not change any anti-cheat,
+kernel, Mesa/RADV, Proton, VFIO, or game-client files. Even after the upstream
+warning changes, this integration is not Riot approval and cannot guarantee
+account safety. AMD RADV has been exercised upstream, but its published
+performance result is from an RX 6600 system; that is not a performance or
+compatibility guarantee for this host's RX 6700 XT.
 
 ## System-wide Mesa and RADV
 
