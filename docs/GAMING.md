@@ -5,6 +5,48 @@ are per-game. This guide documents the behavior introduced by the 24 November
 feature waves and the later Flake lock refresh; the README keeps provenance and
 validation records, and INSTALLATION.md keeps the machine setup steps.
 
+## Experimental Darling-LoL (opt-in)
+
+This repository can expose the upstream [Darling-LoL](https://github.com/lucannez64/darling-lol)
+launcher, but it is **disabled by default**. Darling is a macOS compatibility
+layer, not Wine/Proton and not a Windows emulator. The project targets the
+macOS League of Legends client on x86-64 Linux.
+
+To add only the pinned launcher command to the system profile, set this in
+`nixos/hosts/nixos/configuration.nix`:
+
+```nix
+programs.darling-lol.enable = true;
+```
+
+Then rebuild and launch it as the normal `localhost` user (never with
+`sudo`):
+
+```bash
+sudo nixos-rebuild switch --flake /etc/nixos/nixos#nixos
+darling-lol
+```
+
+The module pins upstream commit
+`152173b2992e301e2a6b6242b47bfa79ae775f10` and calls the upstream Nix flake;
+it does not add a moving input to this repository's lock file. The upstream
+launcher builds Darling in a writable per-user workspace on first setup; it
+does **not** provide a prebuilt Darling runtime or Riot/game files. Upstream
+currently asks for roughly 40–50 GiB for the runtime build and installation.
+The system module enables `autoSubUidGidRange` for `localhost` only while the
+feature is enabled. Run the upstream `darling-lol --doctor` and
+`darling-lol --perf` diagnostics before drawing conclusions about compatibility.
+
+**Do not treat this as a supported or low-risk way to play LoL.** The upstream
+README currently reports 3-day suspensions for unsupported third-party tools
+and warns that permanent account restrictions are possible; its maintainer
+explicitly says not to use it at this time. Do not test it with a main account
+or ranked play. This repository therefore does not enable it, autostart it, or
+change any anti-cheat, kernel, Mesa/RADV, Proton, VFIO, or game-client files.
+AMD RADV has been exercised upstream, but its published performance result is
+from an RX 6600 system; that is not a performance or compatibility guarantee
+for this host's RX 6700 XT.
+
 ## System-wide Mesa and RADV
 
 The host now selects a repository-pinned **Mesa 26.3.1 with the RADV PFP_SYNC_ME restoration** for both graphics ABIs:
