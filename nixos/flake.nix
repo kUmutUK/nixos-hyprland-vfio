@@ -188,6 +188,7 @@
         inherit system;
         modules = [
           ./easyanticheat-eos-module.nix
+          ./darling-lol.nix
           home-manager.nixosModules.home-manager
           # Serpantinum system module: registers the PAM service its lock
           # screen authenticates against, enables Ski as the default file
