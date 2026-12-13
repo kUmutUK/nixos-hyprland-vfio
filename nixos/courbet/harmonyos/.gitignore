@@ -1,0 +1,14 @@
+/flake.lock
+/result
+/build/
+/out/
+/work/
+/tools/bin/
+*.img
+*.zip
+*.tar
+*.tar.xz
+*.mbn
+*.elf
+*.dtb
+*.dtbo
