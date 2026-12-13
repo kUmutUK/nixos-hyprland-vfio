@@ -11,6 +11,9 @@ let
   # Prefer the flake-local copy and fall back to the repository-root checkout path.
   scriptsDir = if builtins.pathExists ../../scripts then ../../scripts else ../../../scripts;
 
+  # Wayland-native OCR subtitle overlay for Proton games.
+  gameTranslatorLinux = pkgs.callPackage ../../../game-translator-linux/package.nix { };
+
   # Start Hyprland under uwsm (Universal Wayland Session Manager) from the
   # greetd session command: the compositor then runs as the systemd user
   # unit wayland-wm@Hyprland.service inside a uwsm-prepared environment,
@@ -933,6 +936,7 @@ in
   security.pam.services.hyprlock = { };
 
   environment.systemPackages = with pkgs; [
+    gameTranslatorLinux
     heliumBrowser
     hostProfile
     brave-origin
