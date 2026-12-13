@@ -12,9 +12,6 @@ import sys
 import tempfile
 from pathlib import Path
 
-HERE = Path(__file__).resolve().parent
-LOCK_FILE = HERE / "sources.lock.json"
-
 
 def run_git(args: list[str], *, cwd: Path | None = None) -> str:
     result = subprocess.run(
@@ -26,14 +23,6 @@ def run_git(args: list[str], *, cwd: Path | None = None) -> str:
         stderr=subprocess.PIPE,
     )
     return result.stdout.strip()
-
-
-def load_sources() -> dict:
-    with LOCK_FILE.open(encoding="utf-8") as handle:
-        data = json.load(handle)
-    if data.get("format") != 1 or not isinstance(data.get("sources"), dict):
-        raise ValueError(f"Unsupported source-lock format: {LOCK_FILE}")
-    return data["sources"]
 
 
 def fetch_one(name: str, source: dict, root: Path) -> None:
@@ -84,6 +73,12 @@ def main() -> int:
         description="Fetch pinned Courbet HarmonyOS sources (no OTA or firmware downloads)."
     )
     parser.add_argument(
+        "--lock",
+        type=Path,
+        default=Path(__file__).resolve().parent / "sources.lock.json",
+        help="source lock JSON (provided from the Nix store by the flake app)",
+    )
+    parser.add_argument(
         "--dest",
         type=Path,
         default=Path(os.environ.get("COURBET_HMOS_SOURCES", Path.home() / "src/courbet-hmos")),
@@ -99,7 +94,11 @@ def main() -> int:
     args = parser.parse_args()
 
     try:
-        sources = load_sources()
+        with args.lock.expanduser().open(encoding="utf-8") as handle:
+            lock_data = json.load(handle)
+        if lock_data.get("format") != 1 or not isinstance(lock_data.get("sources"), dict):
+            raise ValueError(f"Unsupported source-lock format: {args.lock}")
+        sources = lock_data["sources"]
         names = args.only or list(sources)
         if args.list:
             for name in names:
