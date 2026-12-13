@@ -23,14 +23,14 @@
         name = "courbet-hmos-fetch-sources";
         runtimeInputs = [ pythonEnv pkgs.git ];
         text = ''
-          exec ${pythonEnv}/bin/python3 ${./fetch_sources.py} "$@"
+          exec ${pythonEnv}/bin/python3 ${./fetch_sources.py} --lock ${./sources.lock.json} "$@"
         '';
       };
 
       environmentCheck = pkgs.runCommand "courbet-hmos-environment-check" {
         nativeBuildInputs = [ pythonEnv ];
       } ''
-        python3 ${./tests/test_environment.py}
+        python3 ${./tests/test_environment.py} --root ${./.}
         touch "$out"
       '';
     in
