@@ -12,17 +12,8 @@ import sys
 from pathlib import Path
 
 REQUIRED_TOOLS = (
-    "git",
-    "curl",
-    "unzip",
-    "debugfs",
-    "clang",
-    "ld.lld",
-    "llvm-strip",
-    "meson",
-    "ninja",
-    "aarch64-linux-gnu-gcc",
-    "aarch64-linux-gnu-ld",
+    "git", "curl", "unzip", "debugfs", "clang", "ld.lld", "llvm-strip",
+    "meson", "ninja", "aarch64-linux-gnu-gcc", "aarch64-linux-gnu-ld",
     "arm-linux-gnueabi-gcc",
 )
 PYTHON_MODULES = ("brotli", "mako", "yaml")
@@ -53,8 +44,18 @@ def audit_source(source: Path) -> list[str]:
         blockers.append("boot command line still identifies the device as hardware=sweet")
     if "xiaomi-sdmmagpie.dtb" in builder_text:
         blockers.append("boot image builder still embeds the Sweet sdmmagpie DTB")
-    if "fstab.sweet" in builder_text:
-        blockers.append("builder still references a Sweet-specific fstab")
+
+    core_patch = source / "patches/00-core/patch.json"
+    if core_patch.is_file():
+        core_text = core_patch.read_text(encoding="utf-8", errors="replace")
+        if "fstab.sweet" in core_text:
+            blockers.append("core patch still installs a Sweet-specific fstab")
+
+    kernel_script = source / "build/build_kernel.sh"
+    if kernel_script.is_file():
+        kernel_text = kernel_script.read_text(encoding="utf-8", errors="replace")
+        if "vendor/sweet.config" in kernel_text or "xiaomi-sdmmagpie" in kernel_text:
+            blockers.append("kernel build script still uses Sweet configuration or DTB names")
 
     geometry = source / "patches/12-display-geometry/hook.py"
     if geometry.is_file():
@@ -99,7 +100,9 @@ def main() -> int:
     parser.add_argument(
         "--source",
         type=Path,
-        default=Path(os.environ.get("COURBET_HMOS_SOURCE", Path.home() / "src/courbet-hmos/hmos-courbet")),
+        default=Path(os.environ.get(
+            "COURBET_HMOS_SOURCE", Path.home() / "src/courbet-hmos/hmos-courbet"
+        )),
         help="path to qualixxe/hmos-courbet checkout",
     )
     parser.add_argument(
