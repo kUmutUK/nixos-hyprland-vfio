@@ -64,10 +64,10 @@
               libxshmfence
               wayland
               wayland-protocols
-              llvmPackages_20.clang
-              llvmPackages_20.lld
-              llvmPackages_20.llvm
-              llvmPackages_20.bintools
+              llvmPackages.clang
+              llvmPackages.lld
+              llvmPackages.llvm
+              llvmPackages.bintools
               binutils
               gcc
               pkgsCross.aarch64-multiplatform.stdenv.cc
