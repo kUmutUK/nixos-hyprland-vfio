@@ -44,7 +44,7 @@ stdenvNoCC.mkDerivation {
     makeWrapper ${runtimePython}/bin/python "$out/bin/game-translator-linux" \
       --add-flags "$out/share/game-translator-linux/game_translator_linux.py" \
       --prefix PATH : ${lib.makeBinPath [grim slurp tesseract translate-shell]} \
-      --prefix GI_TYPELIB_PATH : "${gtk4-layer-shell}/lib/girepository-1.0" \
+      --prefix GI_TYPELIB_PATH : ${lib.makeSearchPath "lib/girepository-1.0" [ gtk4 gtk4-layer-shell ]} \
       --prefix LD_LIBRARY_PATH : ${lib.makeLibraryPath [gtk4 gtk4-layer-shell]}
 
     runHook postInstall
