@@ -4,6 +4,12 @@ This file summarizes notable changes in English. The separate Turkish release-by
 
 ## [Unreleased]
 
+### GameTranslator Linux OCR overlay MVP — 2026-12-13
+
+- Add a Nix-packaged GTK4 Layer Shell application for Hyprland/Wayland. It selects a subtitle region, samples it with grim, reads English text with Tesseract, stabilizes repeated OCR results, translates with translate-shell, and displays a click-through Turkish subtitle overlay.
+- Install the command through the host's existing NixOS system package list. It is launched manually as the desktop user; no game process injection, memory reading, game-file patching, VM XML edits, kernel changes, or Vulkan-layer changes are introduced.
+- The current capture backend uses repeated grim/wlroots screenshots rather than a continuous PipeWire stream. The Silver Palace profile/glossary, real-time target-host build, and gameplay validation remain follow-up work.
+
 ### Reconcile audit findings and current release provenance — 2026-12-10
 
 - Clarify that Serpantinum's `general.language = "tr"` controls the shell UI only; repository documentation remains English.
