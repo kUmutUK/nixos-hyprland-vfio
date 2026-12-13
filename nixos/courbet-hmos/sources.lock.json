@@ -1,0 +1,26 @@
+{
+  "format": 1,
+  "sources": {
+    "hmos-courbet": {
+      "repository": "qualixxe/hmos-courbet",
+      "url": "https://github.com/qualixxe/hmos-courbet.git",
+      "commit": "a233bc3d86b024982ca6da6dde96c1620498e2e3",
+      "directory": "hmos-courbet",
+      "role": "Primary experimental HarmonyOS 5 port for Xiaomi Mi 11 Lite 4G"
+    },
+    "hmos2sweet": {
+      "repository": "tsryzenstech/hmos2sweet",
+      "url": "https://github.com/tsryzenstech/hmos2sweet.git",
+      "commit": "1be080c325fee50622d4fdbd996e1dc96717feba",
+      "directory": "hmos2sweet",
+      "role": "Upstream Sweet porting framework and patch reference"
+    },
+    "mainline-courbet": {
+      "repository": "qualixxe/mainline-courbet",
+      "url": "https://github.com/qualixxe/mainline-courbet.git",
+      "commit": "0bb80febd2b99d0db5807b75e845ba11f8051778",
+      "directory": "mainline-courbet",
+      "role": "Courbet hardware, DTS, DSI/DSC panel and mainline bring-up reference"
+    }
+  }
+}
