@@ -199,6 +199,10 @@ class TranslationRunner:
 def run_overlay(runner_factory: Callable[[Callable[[str, str], None]], TranslationRunner]) -> int:
     try:
         import cairo
+        from ctypes import CDLL
+
+        # gtk4-layer-shell must load before PyGObject initializes Wayland.
+        CDLL("libgtk4-layer-shell.so")
         import gi
 
         gi.require_version("Gtk", "4.0")
@@ -230,7 +234,9 @@ def run_overlay(runner_factory: Callable[[Callable[[str, str], None]], Translati
             Gtk4LayerShell.set_margin(self.window, Gtk4LayerShell.Edge.LEFT, 90)
             Gtk4LayerShell.set_margin(self.window, Gtk4LayerShell.Edge.RIGHT, 90)
             Gtk4LayerShell.set_exclusive_zone(self.window, 0)
-            Gtk4LayerShell.set_keyboard_interactivity(self.window, False)
+            Gtk4LayerShell.set_keyboard_mode(
+                self.window, Gtk4LayerShell.KeyboardMode.NONE
+            )
 
             panel = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=5)
             panel.set_halign(Gtk.Align.CENTER)
