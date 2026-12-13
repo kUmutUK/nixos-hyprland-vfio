@@ -759,6 +759,7 @@ It replaces Waybar, Dunst, Rofi, and `nm-applet` as the running shell; those pac
 | GameMode | Applies the configured game-time priority and performance settings |
 | Gamescope | Fullscreen and window rules for games |
 | MangoHud | FPS, frametime, GPU/CPU, and temperature overlay |
+| GameTranslator Linux | Optional Wayland OCR translator for Proton games; launch `game-translator-linux` manually and select the subtitle region. See [the MVP guide](game-translator-linux/README.md). |
 | Waybar AMD GPU telemetry (manual fallback) | The read-only AMDGPU sysfs reader and tests remain available when manually starting Waybar; Serpantinum's active bar does not currently include this module. |
 | sched_ext / `scx_bpfland` | BPF-Land is loaded by `scx-loader`; `scxctl stop` returns scheduling to the kernel's RT-Bore/BORE fallback |
 | power-profiles-daemon | Power profile / CPU governor management |
